@@ -18,8 +18,6 @@ use easytier_core::{
 };
 
 use crate::common::global_ctx::GlobalCtxEvent;
-#[cfg(any(test, feature = "web-client"))]
-use crate::instance::host::native_instance_host;
 #[cfg(feature = "public-ipv6-provider")]
 use crate::instance::public_ipv6_provider::runtime_public_ipv6_provider_platform;
 use crate::{
@@ -57,12 +55,15 @@ pub(super) fn compose_native_core_instance(
     compact_runtime: bool,
     executor: Option<Arc<NativeInstanceExecutor>>,
 ) -> anyhow::Result<Arc<NativeCoreInstance>> {
-    let awg = RuntimeAwgConfig::load(&toml_config)?;
-    #[cfg(feature = "amneziawg")]
-    anyhow::ensure!(
-        !compact_runtime || awg.profile.is_none(),
-        "AmneziaWG requires the full native instance runtime"
-    );
+    let awg = if compact_runtime {
+        anyhow::ensure!(
+            !RuntimeAwgConfig::is_configured(&toml_config),
+            "AmneziaWG requires the full native instance runtime"
+        );
+        RuntimeAwgConfig::default()
+    } else {
+        RuntimeAwgConfig::load(&toml_config)?
+    };
     let host_config = if compact_runtime {
         compact_runtime_core_host_config()
     } else {
@@ -203,15 +204,12 @@ pub(crate) fn runtime_core_host_adapters(
     process_runtime: Arc<CoreProcessRuntime>,
     packet_sink: Arc<dyn PacketSink>,
 ) -> CoreHostAdapters<NativeInstanceHost> {
-    let host = native_instance_host(global_ctx.clone());
+    let awg = RuntimeAwgConfig::load(global_ctx.config.as_ref())
+        .expect("test AmneziaWG configuration should be valid");
+    let host = native_instance_host_with_awg(global_ctx.clone(), &awg);
     let runtime_dns = native_host_runtime();
     let adapters = CoreHostAdapters::new(host, runtime_dns, packet_sink, process_runtime);
-    configure_runtime_core_host_adapters(
-        global_ctx,
-        adapters,
-        runtime_core_host_config(),
-        &RuntimeAwgConfig::default(),
-    )
+    configure_runtime_core_host_adapters(global_ctx, adapters, runtime_core_host_config(), &awg)
 }
 
 #[cfg(test)]
@@ -220,16 +218,13 @@ pub(crate) fn runtime_core_host_adapters_with_packet_egress(
     process_runtime: Arc<CoreProcessRuntime>,
     packet_egress: Arc<dyn PacketEgressHost>,
 ) -> CoreHostAdapters<NativeInstanceHost> {
-    let host = native_instance_host(global_ctx.clone());
+    let awg = RuntimeAwgConfig::load(global_ctx.config.as_ref())
+        .expect("test AmneziaWG configuration should be valid");
+    let host = native_instance_host_with_awg(global_ctx.clone(), &awg);
     let runtime_dns = native_host_runtime();
     let adapters =
         CoreHostAdapters::new_with_packet_egress(host, runtime_dns, packet_egress, process_runtime);
-    configure_runtime_core_host_adapters(
-        global_ctx,
-        adapters,
-        runtime_core_host_config(),
-        &RuntimeAwgConfig::default(),
-    )
+    configure_runtime_core_host_adapters(global_ctx, adapters, runtime_core_host_config(), &awg)
 }
 
 fn runtime_core_host_adapters_with_packet_egress_and_config(
@@ -314,7 +309,8 @@ pub(crate) fn runtime_one_shot_manual_connector(
     process_runtime: Arc<CoreProcessRuntime>,
 ) -> anyhow::Result<ManualTunnelConnector<NativeInstanceHost>> {
     let normalized = CoreInstanceConfig::from_toml_with_host(config, &runtime_core_host_config())?;
-    let host = native_instance_host(global_ctx.clone());
+    let awg = RuntimeAwgConfig::load(config)?;
+    let host = native_instance_host_with_awg(global_ctx.clone(), &awg);
     let runtime_dns = native_host_runtime();
     let dns: Arc<dyn DnsResolver> = runtime_dns.clone();
     let dns_records: Arc<dyn DnsRecordResolver> = runtime_dns;

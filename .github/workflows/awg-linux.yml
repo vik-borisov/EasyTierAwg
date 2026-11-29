@@ -85,9 +85,16 @@ jobs:
 
       - name: Test AWG through system TUN interfaces in Linux namespaces
         run: |
-          cargo build --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --bin easytier-core
+          cargo build --locked -p easytier --features "$EASYTIER_TEST_FEATURES" \
+            --bin easytier-core --bin easytier-cli
           sudo bash .github/scripts/test-awg-linux-netns.sh \
             "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")"
+
+      - name: Compare WireGuard and AWG on a three-node Linux mesh
+        run: |
+          sudo bash .github/scripts/test-wg-awg-linux-parity.sh \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")" \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-cli")"
 
       - name: Check out current amneziawg-go
         uses: actions/checkout@v5

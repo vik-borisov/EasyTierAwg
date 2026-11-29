@@ -3,7 +3,7 @@ use std::{
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicU32, Ordering},
     },
     time::Duration,
 };
@@ -17,11 +17,10 @@ use boringtun_amneziawg::{
     },
     x25519::PublicKey,
 };
-use bytes::BytesMut;
 use easytier_core::{
-    connectivity::protocol::validate_awg_url,
+    connectivity::protocol::{protocol_default_port, validate_awg_url},
     listener::transport::AcceptedTransport,
-    packet::{PEER_MANAGER_HEADER_SIZE, WG_TUNNEL_HEADER_SIZE, ZCPacket, ZCPacketType},
+    packet::ZCPacket,
     socket::{
         IpVersion, ListenerConnectionCounter, SocketContext, SocketListener,
         udp::{UdpBindOptions, UdpSocketSendMeta, VirtualUdpSocket, VirtualUdpSocketFactory},
@@ -32,7 +31,7 @@ use easytier_proto::common::TunnelInfo;
 use futures::{SinkExt, stream};
 use tokio::{
     sync::mpsc,
-    time::{self, Instant, MissedTickBehavior},
+    time::{self, MissedTickBehavior},
 };
 use tokio_util::{sync::PollSender, task::AbortOnDropHandle};
 use url::Url;
@@ -42,15 +41,19 @@ use crate::{
 };
 
 pub(crate) mod config;
+mod framing;
+mod listener;
+#[cfg(test)]
+mod sessions_tests;
 #[cfg(test)]
 mod tests;
 use config::AwgConfig;
+use framing::FrameCodec;
 
 // A 1280-byte IPv6 path has 1232 bytes available after the IPv6 and UDP headers.
 const MAX_UDP_PAYLOAD: usize = 1232;
 // 16-byte aligned plaintext, plus a 32-byte WireGuard envelope and up to 64 bytes of S4.
 pub(super) const MAX_INNER_IP: usize = MAX_UDP_PAYLOAD - 32 - 64;
-const MIN_MESH_FRAME: usize = WG_TUNNEL_HEADER_SIZE + PEER_MANAGER_HEADER_SIZE;
 const QUEUE_CAPACITY: usize = 32;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(12);
 
@@ -58,12 +61,12 @@ type Accepted = AcceptedTransport<RuntimeTcpSocket>;
 
 #[derive(Debug, Default)]
 struct ConnectionCounter {
-    active: AtomicBool,
+    active: AtomicU32,
 }
 
 impl ListenerConnectionCounter for ConnectionCounter {
     fn get(&self) -> Option<u32> {
-        Some(u32::from(self.active.load(Ordering::Relaxed)))
+        Some(self.active.load(Ordering::Relaxed))
     }
 }
 
@@ -111,20 +114,21 @@ impl SocketListener for AwgListener {
             .bind_udp(
                 UdpBindOptions::port_bound_listener(address)
                     .with_context(self.context.clone())
+                    .with_bind_device(super::TunnelUrl::from(self.url.clone()).bind_dev())
                     .with_only_v6(address.is_ipv6()),
             )
             .await
             .context("bind dedicated AmneziaWG UDP listener")?;
         let local = socket.local_addr()?;
         self.url = awg_url(local);
-        let (incoming, receiver) = mpsc::channel(1);
+        let (incoming, receiver) = mpsc::channel(QUEUE_CAPACITY);
         self.incoming = Some(receiver);
         let config = self.config.clone();
         let counter = self.counter.clone();
         let bound_url = self.url.clone();
         self.task = Some(AbortOnDropHandle::new(tokio::spawn(async move {
             if let Err(error) =
-                run_listener(socket, local, bound_url, config, counter, &incoming).await
+                listener::run(socket, local, bound_url, config, counter, &incoming).await
             {
                 let _ = incoming.send(Err(error)).await;
             }
@@ -193,7 +197,7 @@ pub(crate) async fn connect(
 }
 
 async fn resolve(url: &Url, ip_version: IpVersion) -> Result<SocketAddr> {
-    socket_addrs(url, || None)
+    socket_addrs(url, || protocol_default_port("awg"))
         .await?
         .into_iter()
         .find(|addr| match ip_version {
@@ -206,59 +210,6 @@ async fn resolve(url: &Url, ip_version: IpVersion) -> Result<SocketAddr> {
 
 fn awg_url(address: SocketAddr) -> Url {
     super::build_url_from_socket_addr(&address.to_string(), "awg")
-}
-
-async fn run_listener(
-    socket: Arc<dyn VirtualUdpSocket>,
-    local: SocketAddr,
-    bound_url: Url,
-    config: Arc<AwgConfig>,
-    counter: Arc<ConnectionCounter>,
-    incoming: &mpsc::Sender<Result<Accepted>>,
-) -> Result<()> {
-    // A single engine at a time, including before authentication. Keep the
-    // shared cookie limiter across attempts and active session replacements.
-    let limiter = Arc::new(RateLimiter::new(&PublicKey::from(&config.private_key), 10));
-    loop {
-        let mut session = Session::new(&config, Some(limiter.clone()))?;
-        let Some((path, first_frame)) = session.wait_for_peer(&socket).await? else {
-            continue;
-        };
-        let actual_local = SocketAddr::new(path.source_ip.unwrap_or(local.ip()), local.port());
-        let (tunnel, io) = tunnel_channels(actual_local, path.remote, awg_url(path.remote));
-        io.incoming
-            .try_send(Ok(first_frame))
-            .context("queue first AmneziaWG frame")?;
-        let _active = ActiveConnection::new(&counter);
-        if incoming
-            .send(Ok(AcceptedTransport::Tunnel {
-                tunnel,
-                local_url: bound_url.clone(),
-            }))
-            .await
-            .is_err()
-        {
-            return Ok(());
-        }
-        if let Err(error) = session.run(path, io).await {
-            tracing::debug!(%error, "AmneziaWG accepted session closed");
-        }
-    }
-}
-
-struct ActiveConnection<'a>(&'a ConnectionCounter);
-
-impl<'a> ActiveConnection<'a> {
-    fn new(counter: &'a ConnectionCounter) -> Self {
-        counter.active.store(true, Ordering::Relaxed);
-        Self(counter)
-    }
-}
-
-impl Drop for ActiveConnection<'_> {
-    fn drop(&mut self) {
-        self.0.active.store(false, Ordering::Relaxed);
-    }
 }
 
 struct TunnelIo {
@@ -275,18 +226,23 @@ fn tunnel_channels(
     let (sender, outgoing) = mpsc::channel(QUEUE_CAPACITY);
     let reader = stream::poll_fn(move |cx| receiver.poll_recv(cx));
     let writer = PollSender::new(sender).sink_map_err(|_| TunnelError::Shutdown);
-    let info = TunnelInfo {
-        tunnel_type: "awg".to_owned(),
-        local_addr: Some(awg_url(local).into()),
-        remote_addr: Some(remote_url.into()),
-        resolved_remote_addr: Some(awg_url(remote).into()),
-    };
+    let info = tunnel_info(local, remote, remote_url);
     (
         Box::new(TunnelWrapper::new(reader, writer, Some(info))),
         TunnelIo { incoming, outgoing },
     )
 }
 
+fn tunnel_info(local: SocketAddr, remote: SocketAddr, remote_url: Url) -> TunnelInfo {
+    TunnelInfo {
+        tunnel_type: "awg".to_owned(),
+        local_addr: Some(awg_url(local).into()),
+        remote_addr: Some(remote_url.into()),
+        resolved_remote_addr: Some(awg_url(remote).into()),
+    }
+}
+
+#[derive(Clone)]
 struct UdpPath {
     socket: Arc<dyn VirtualUdpSocket>,
     remote: SocketAddr,
@@ -358,23 +314,50 @@ async fn receive(
 struct Session {
     engine: Tunn,
     output: [u8; MAX_UDP_PAYLOAD],
-    limiter: Option<Arc<RateLimiter>>,
+    frames: FrameCodec,
+}
+
+#[derive(Default)]
+struct Ingress {
+    kind: Option<AuthenticatedPacketKind>,
+    frame: Option<ZCPacket>,
+    replied: bool,
+}
+
+impl Ingress {
+    fn handled(&self) -> bool {
+        self.kind.is_some() || self.replied
+    }
+
+    fn moves_endpoint(&self) -> bool {
+        self.kind
+            .is_some_and(AuthenticatedPacketKind::moves_endpoint)
+    }
 }
 
 impl Session {
     fn new(config: &AwgConfig, responder: Option<Arc<RateLimiter>>) -> Result<Self> {
+        Self::with_index(config, responder, rand::random::<u32>() & 0x00ff_ffff)
+    }
+
+    fn with_index(
+        config: &AwgConfig,
+        responder: Option<Arc<RateLimiter>>,
+        index: u32,
+    ) -> Result<Self> {
         let profile = if responder.is_some() {
             config.profile.clone().as_responder()
         } else {
             config.profile.clone()
         };
+        let (local_key, peer_key) = config.keys(responder.is_some());
         let engine = Tunn::new_with_obfuscation(
-            config.private_key.clone(),
-            config.peer_public_key,
+            local_key.clone(),
+            peer_key,
             None,
             None,
-            rand::random::<u32>() & 0x00ff_ffff,
-            responder.clone(),
+            index,
+            responder,
             config.obfuscation,
             profile,
         )
@@ -382,7 +365,7 @@ impl Session {
         Ok(Self {
             engine,
             output: [0; MAX_UDP_PAYLOAD],
-            limiter: responder,
+            frames: FrameCodec::default(),
         })
     }
 
@@ -400,8 +383,8 @@ impl Session {
                     if remote != path.remote {
                         continue;
                     }
-                    let (kind, _) = self.ingest(path, &buffer[..size]).await?;
-                    if kind == Some(AuthenticatedPacketKind::HandshakeResponse) {
+                    let result = self.ingest(path, &buffer[..size]).await?;
+                    if result.kind == Some(AuthenticatedPacketKind::HandshakeResponse) {
                         let local = path.socket.local_addr()?;
                         return Ok(SocketAddr::new(local_ip.unwrap_or(local.ip()), local.port()));
                     }
@@ -411,53 +394,24 @@ impl Session {
         }
     }
 
-    async fn wait_for_peer(
-        &mut self,
-        socket: &Arc<dyn VirtualUdpSocket>,
-    ) -> Result<Option<(UdpPath, ZCPacket)>> {
-        let mut clock = tick_interval();
-        let mut buffer = [0; MAX_UDP_PAYLOAD + 1];
-        let mut pending = None;
-        loop {
-            tokio::select! {
-                received = receive(socket.as_ref(), &mut buffer) => {
-                    let (size, remote, source_ip) = received?;
-                    let path = UdpPath { socket: socket.clone(), remote, source_ip };
-                    let (kind, frame) = match self.ingest(&path, &buffer[..size]).await {
-                        Ok(inbound) => inbound,
-                        Err(error) => {
-                            tracing::trace!(%error, "could not reply on pending AmneziaWG path");
-                            continue;
-                        }
-                    };
-                    if kind == Some(AuthenticatedPacketKind::HandshakeInitiation) {
-                        pending = Some(Instant::now());
-                    }
-                    if let Some(frame) = frame {
-                        return Ok(Some((path, frame)));
-                    }
-                }
-                _ = clock.tick() => {
-                    self.reset_limiter();
-                    if pending.is_some_and(|started| started.elapsed() >= HANDSHAKE_TIMEOUT) {
-                        return Ok(None);
-                    }
-                }
-            }
-        }
-    }
-
-    async fn run(&mut self, path: UdpPath, mut io: TunnelIo) -> Result<()> {
+    async fn run(&mut self, mut path: UdpPath, mut io: TunnelIo) -> Result<()> {
         let mut clock = tick_interval();
         let mut buffer = [0; MAX_UDP_PAYLOAD + 1];
         loop {
             tokio::select! {
                 received = receive(path.socket.as_ref(), &mut buffer) => {
-                    let (size, remote, _) = received?;
-                    if remote != path.remote {
-                        continue;
+                    let (size, remote, source_ip) = received?;
+                    let candidate = UdpPath {
+                        socket: path.socket.clone(),
+                        remote,
+                        // This outbound socket need not rely on packet-info to send.
+                        source_ip: path.source_ip.and(source_ip),
+                    };
+                    let result = self.ingest(&candidate, &buffer[..size]).await?;
+                    if result.moves_endpoint() {
+                        path = candidate;
                     }
-                    if let (_, Some(frame)) = self.ingest(&path, &buffer[..size]).await? {
+                    if let Some(frame) = result.frame {
                         match io.incoming.try_send(Ok(frame)) {
                             Ok(()) => (),
                             Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
@@ -475,75 +429,53 @@ impl Session {
         }
     }
 
-    async fn ingest(
-        &mut self,
-        path: &UdpPath,
-        datagram: &[u8],
-    ) -> Result<(Option<AuthenticatedPacketKind>, Option<ZCPacket>)> {
+    async fn ingest(&mut self, path: &UdpPath, datagram: &[u8]) -> Result<Ingress> {
         let (action, kind) = self.engine.decapsulate_from_with_metadata(
             Some(path.remote),
             datagram,
             &mut self.output,
         );
-        let frame = match action {
+        let mut result = Ingress {
+            kind,
+            ..Ingress::default()
+        };
+        result.frame = match action {
             TunnResult::Err(error) => {
                 tracing::trace!(?error, "discard AmneziaWG datagram");
-                return Ok((None, None));
+                return Ok(Ingress::default());
             }
             TunnResult::WriteToNetwork(packet) => {
                 path.send(packet).await?;
+                result.replied = true;
                 None
             }
-            TunnResult::WriteToTunnelV4(packet, _) => unwrap_mesh_frame(packet),
+            TunnResult::WriteToTunnelV4(packet, _) => self.frames.decode(packet),
             TunnResult::Done | TunnResult::WriteToTunnelV6(..) => None,
         };
         // A cookie or junk datagram must not drain application data to a source.
-        if kind.is_some_and(|packet| packet.moves_endpoint()) {
+        if result.moves_endpoint() {
             while let TunnResult::WriteToNetwork(packet) =
                 self.engine.decapsulate_from(None, &[], &mut self.output)
             {
                 path.send(packet).await?;
             }
         }
-        Ok((kind, frame))
+        Ok(result)
     }
 
     async fn encapsulate(&mut self, path: &UdpPath, frame: ZCPacket) -> Result<()> {
-        let mut frame = frame.convert_type(ZCPacketType::WG);
-        let len = frame.buf_len();
-        if !(MIN_MESH_FRAME..=MAX_INNER_IP).contains(&len) {
-            tracing::debug!(
-                len,
-                max = MAX_INNER_IP,
-                "drop mesh frame outside AmneziaWG inner size limit"
-            );
+        let Some(records) = self.frames.encode(frame, MAX_INNER_IP) else {
+            tracing::debug!("drop invalid AmneziaWG mesh frame");
             return Ok(());
+        };
+        for record in records {
+            send_output(path, self.engine.encapsulate(&record, &mut self.output)).await?;
         }
-        let ip = &mut frame
-            .mut_wg_tunnel_header()
-            .context("missing AmneziaWG mesh envelope")?
-            .ipv4_header;
-        ip.fill(0);
-        ip[0] = 0x45;
-        ip[2..4].copy_from_slice(&(len as u16).to_be_bytes());
-        ip[8] = 64;
-        send_output(
-            path,
-            self.engine
-                .encapsulate(&frame.into_bytes(), &mut self.output),
-        )
-        .await
+        Ok(())
     }
 
     async fn tick(&mut self, path: &UdpPath) -> Result<()> {
-        self.reset_limiter();
         send_output(path, self.engine.update_timers(&mut self.output)).await
-    }
-
-    fn reset_limiter(&self) {
-        if let Some(limiter) = &self.limiter {
-            limiter.reset_count();
-        }
     }
 }
 
@@ -569,17 +501,4 @@ async fn send_output(path: &UdpPath, result: TunnResult<'_>) -> Result<()> {
         TunnResult::Err(error) => anyhow::bail!("AmneziaWG engine output failed: {error:?}"),
         _ => anyhow::bail!("unexpected AmneziaWG engine output"),
     }
-}
-
-fn unwrap_mesh_frame(packet: &[u8]) -> Option<ZCPacket> {
-    if !(MIN_MESH_FRAME..=MAX_INNER_IP).contains(&packet.len())
-        || packet[0] != 0x45
-        || usize::from(u16::from_be_bytes([packet[2], packet[3]])) != packet.len()
-    {
-        return None;
-    }
-    Some(ZCPacket::new_from_buf(
-        BytesMut::from(packet),
-        ZCPacketType::WG,
-    ))
 }

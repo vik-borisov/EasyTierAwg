@@ -104,6 +104,10 @@ pub trait ConfigLoader: Send + Sync {
     fn get_mapped_listeners(&self) -> Vec<url::Url>;
     fn set_mapped_listeners(&self, listeners: Option<Vec<url::Url>>);
 
+    fn amneziawg_profile(&self) -> Option<PathBuf> {
+        None
+    }
+
     fn get_vpn_portal_config(&self) -> Option<VpnPortalConfig>;
     fn set_vpn_portal_config(&self, config: VpnPortalConfig);
 
@@ -652,6 +656,10 @@ impl TomlConfig {
 mod snapshot;
 
 impl ConfigLoader for TomlConfig {
+    fn amneziawg_profile(&self) -> Option<PathBuf> {
+        TomlConfig::amneziawg_profile(self)
+    }
+
     fn get_inst_name(&self) -> String {
         self.config
             .lock()

@@ -547,18 +547,32 @@ impl Cli {
         count
     }
 
-    fn gen_listeners(addr: SocketAddr) -> impl Iterator<Item = String> {
+    fn gen_listeners(addr: SocketAddr, awg_default: bool) -> impl Iterator<Item = String> {
         let dynamic = addr.port() == 0;
-        IpScheme::VARIANTS.iter().map(move |proto| {
-            let mut addr = addr;
-            if !dynamic {
-                addr.set_port(addr.port() + proto.port_offset());
-            }
-            format!("{}://{}", proto, addr)
-        })
+        IpScheme::VARIANTS
+            .iter()
+            .filter(move |proto| {
+                let scheme: &'static str = (**proto).into();
+                match scheme {
+                    "awg" => awg_default,
+                    "wg" => !awg_default,
+                    _ => true,
+                }
+            })
+            .map(move |proto| {
+                let mut addr = addr;
+                if !dynamic {
+                    addr.set_port(addr.port() + proto.port_offset());
+                }
+                format!("{}://{}", proto, addr)
+            })
     }
 
-    fn parse_listeners(no_listener: bool, listeners: Vec<String>) -> anyhow::Result<Vec<String>> {
+    fn parse_listeners(
+        no_listener: bool,
+        listeners: Vec<String>,
+        awg_default: bool,
+    ) -> anyhow::Result<Vec<String>> {
         if no_listener || listeners.is_empty() {
             return Ok(vec![]);
         }
@@ -567,28 +581,30 @@ impl Cli {
 
         for l in listeners.into_iter() {
             if let Ok(port) = l.parse::<u16>() {
-                parsed.extend(Self::gen_listeners(SocketAddr::new(
-                    "0.0.0.0".parse()?,
-                    port,
-                )));
+                parsed.extend(Self::gen_listeners(
+                    SocketAddr::new("0.0.0.0".parse()?, port),
+                    awg_default,
+                ));
                 continue;
             }
 
             if let Ok(ip) = l.trim_matches(|c| c == '[' || c == ']').parse::<IpAddr>() {
-                parsed.extend(Self::gen_listeners(SocketAddr::new(ip, 11010)));
+                parsed.extend(Self::gen_listeners(SocketAddr::new(ip, 11010), awg_default));
                 continue;
             }
 
             if let Ok(addr) = l.parse::<SocketAddr>() {
-                parsed.extend(Self::gen_listeners(addr));
+                parsed.extend(Self::gen_listeners(addr, awg_default));
                 continue;
             }
 
             let (scheme, rest) = l.split_once(':').unwrap_or((&l, ""));
-            if scheme.eq_ignore_ascii_case("awg") {
-                let url = parse_awg_endpoint(&l, true)?;
-                parsed.push(url.to_string());
-                continue;
+            let awg = scheme.eq_ignore_ascii_case("awg");
+            if awg {
+                anyhow::ensure!(
+                    cfg!(feature = "amneziawg"),
+                    "AmneziaWG requires a build with the amneziawg feature"
+                );
             }
             let Ok(scheme) = scheme.parse::<IpScheme>() else {
                 anyhow::bail!("invalid listener: {}", l);
@@ -608,6 +624,10 @@ impl Cli {
                 continue;
             }
 
+            if awg {
+                parsed.push(parse_awg_endpoint(&l, true)?.to_string());
+                continue;
+            }
             if !l.parse::<url::Url>()?.has_authority() {
                 anyhow::bail!("invalid listener: {}", l);
             }
@@ -814,9 +834,23 @@ impl NetworkOptions {
             cfg.set_peers(peers);
         }
 
+        let awg_default = self
+            .flags
+            .default_protocol
+            .clone()
+            .unwrap_or_else(|| cfg.get_flags().default_protocol)
+            == "awg"
+            || cfg
+                .get_peers()
+                .iter()
+                .any(|peer| peer.uri.scheme() == "awg")
+            || self.external_node.as_ref().is_some_and(|node| {
+                node.split_once(':')
+                    .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("awg"))
+            });
         if self.no_listener || !self.listeners.is_empty() {
             cfg.set_listeners(
-                Cli::parse_listeners(self.no_listener, self.listeners.clone())
+                Cli::parse_listeners(self.no_listener, self.listeners.clone(), awg_default)
                     .context("failed to parse configured listeners")?
                     .into_iter()
                     .map(|s| s.parse().unwrap())
@@ -824,7 +858,7 @@ impl NetworkOptions {
             );
         } else if cfg.get_listeners().is_none() {
             cfg.set_listeners(
-                Cli::parse_listeners(false, vec!["11010".to_string()])?
+                Cli::parse_listeners(false, vec!["11010".to_string()], awg_default)?
                     .into_iter()
                     .map(|s| s.parse().unwrap())
                     .collect(),
@@ -1765,6 +1799,7 @@ mod tests {
     #[test]
     fn test_parse_listeners() {
         type IpSchemeMap = fn(&IpScheme) -> String;
+        let implicit_schemes = || IpScheme::VARIANTS.iter().filter(|s| s.to_string() != "awg");
 
         let cases: [(&str, IpSchemeMap); _] = [
             ("0", |s| format!("{}://0.0.0.0:0", s)),
@@ -1787,17 +1822,17 @@ mod tests {
 
         for (input, output) in cases {
             assert_eq!(
-                Cli::parse_listeners(false, vec![input.to_string()]).unwrap(),
-                IpScheme::VARIANTS.iter().map(output).collect::<Vec<_>>()
+                Cli::parse_listeners(false, vec![input.to_string()], false).unwrap(),
+                implicit_schemes().map(output).collect::<Vec<_>>()
             );
         }
 
         let input = cases.iter().map(|(i, _)| i.to_string()).collect::<Vec<_>>();
         let output = cases
             .iter()
-            .flat_map(|(_, o)| IpScheme::VARIANTS.iter().map(o))
+            .flat_map(|(_, o)| implicit_schemes().map(o))
             .collect::<Vec<_>>();
-        assert_eq!(Cli::parse_listeners(false, input).unwrap(), output);
+        assert_eq!(Cli::parse_listeners(false, input, false).unwrap(), output);
 
         let cases: [(IpSchemeMap, IpSchemeMap); _] = [
             (
@@ -1819,6 +1854,7 @@ mod tests {
                 Cli::parse_listeners(
                     false,
                     IpScheme::VARIANTS.iter().map(input).collect::<Vec<_>>(),
+                    false,
                 )
                 .unwrap(),
                 IpScheme::VARIANTS.iter().map(output).collect::<Vec<_>>()
@@ -1833,12 +1869,12 @@ mod tests {
             .iter()
             .flat_map(|(_, o)| IpScheme::VARIANTS.iter().map(o))
             .collect::<Vec<_>>();
-        assert_eq!(Cli::parse_listeners(false, input).unwrap(), output);
+        assert_eq!(Cli::parse_listeners(false, input, false).unwrap(), output);
 
         let cases = ["tcp://[::1", "xxx", "tcp:/abc", "tcp:abc"];
         for input in cases {
             assert!(
-                Cli::parse_listeners(false, vec![input.to_string()]).is_err(),
+                Cli::parse_listeners(false, vec![input.to_string()], false).is_err(),
                 "input: {}",
                 input
             );
@@ -1846,20 +1882,54 @@ mod tests {
     }
 
     #[test]
-    fn cli_amneziawg_requires_explicit_urls() {
+    fn cli_amneziawg_uses_standard_listener_and_default_port_rules() {
         let enabled = cfg!(feature = "amneziawg");
         let listener = "awg://127.0.0.1:0";
         let peer = "awg://[::1]:11885";
         assert_eq!(
-            Cli::parse_listeners(false, vec![listener.to_owned()]).is_ok(),
+            Cli::parse_listeners(false, vec![listener.to_owned()], false).is_ok(),
             enabled
         );
         assert_eq!(parse_cli_peer(peer).is_ok(), enabled);
         assert!(parse_cli_peer(listener).is_err());
-        assert!(Cli::parse_listeners(false, vec!["awg".to_owned()]).is_err());
-        assert!(Cli::parse_listeners(false, vec!["awg://127.0.0.1".to_owned()]).is_err());
+        assert_eq!(
+            Cli::parse_listeners(false, vec!["awg".to_owned()], false).is_ok(),
+            enabled
+        );
+        assert_eq!(
+            Cli::parse_listeners(false, vec!["awg://127.0.0.1".to_owned()], false).is_ok(),
+            enabled
+        );
+        assert_eq!(parse_cli_peer("awg://127.0.0.1").is_ok(), enabled);
+        if enabled {
+            let urls = Cli::parse_listeners(false, vec!["12340".to_owned()], true).unwrap();
+            assert!(urls.contains(&"awg://0.0.0.0:12341".to_owned()));
+            assert!(!urls.iter().any(|url| url.starts_with("wg://")));
+        }
         let err = parse_cli_peer("awg://127.0.0.1:11885?key=secret-value").unwrap_err();
         assert!(!format!("{err:#}").contains("secret-value"));
+    }
+
+    #[cfg(feature = "amneziawg")]
+    #[test]
+    fn cli_amneziawg_peer_opts_in_to_standard_listener_slot() {
+        let config = TomlConfigLoader::new_from_str("").unwrap();
+        let cli = Cli::try_parse_from(["easytier-core", "--peers", "awg://127.0.0.1"]).unwrap();
+        cli.network_options.merge_into(&config).unwrap();
+        let urls = config.get_listener_uris();
+        assert!(urls.iter().any(|url| url.as_str() == "awg://0.0.0.0:11011"));
+        assert!(!urls.iter().any(|url| url.scheme() == "wg"));
+
+        let config = TomlConfigLoader::new_from_str("").unwrap();
+        let cli = Cli::try_parse_from([
+            "easytier-core",
+            "--peers",
+            "awg://127.0.0.1",
+            "--no-listener",
+        ])
+        .unwrap();
+        cli.network_options.merge_into(&config).unwrap();
+        assert!(config.get_listener_uris().is_empty());
     }
 
     #[test]

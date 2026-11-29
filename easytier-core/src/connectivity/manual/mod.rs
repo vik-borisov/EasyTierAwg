@@ -54,7 +54,7 @@ fn is_manual_endpoint_scheme(scheme: &str) -> bool {
 /// Checks supported connector and discovery schemes without resolving the URL.
 pub fn validate_manual_url(url: &Url) -> anyhow::Result<()> {
     if url.scheme() == "awg" {
-        anyhow::bail!("AmneziaWG requires an explicit native static connector");
+        validate_awg_url(url, false)
     } else if ManualTransport::from_url(url).is_ok() || is_manual_endpoint_scheme(url.scheme()) {
         Ok(())
     } else {
@@ -63,11 +63,12 @@ pub fn validate_manual_url(url: &Url) -> anyhow::Result<()> {
 }
 
 fn validate_host_manual_url(url: &Url, has_awg_connector: bool) -> anyhow::Result<()> {
-    if url.scheme() == "awg" && has_awg_connector {
-        validate_awg_url(url, false)
-    } else {
-        validate_manual_url(url)
-    }
+    validate_manual_url(url)?;
+    anyhow::ensure!(
+        url.scheme() != "awg" || has_awg_connector,
+        "AmneziaWG transport is unavailable"
+    );
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,7 +213,27 @@ where
             ));
         }
 
-        if let Some(tunnel) = self.host.connect_external_tunnel(&endpoint.url).await? {
+        let external_url =
+            if endpoint.url.scheme() == "awg" && self.host.supports_external_tunnel("awg") {
+                let remote_addr = resolve_url_addrs(
+                    &endpoint.url,
+                    manual_default_port(&endpoint.url),
+                    self.options
+                        .udp_bind
+                        .context
+                        .clone()
+                        .with_ip_version(ip_version),
+                    self.dns.as_ref(),
+                )
+                .await?
+                .choose(&mut rand::thread_rng())
+                .copied()
+                .ok_or(TunnelError::NoDnsRecordFound(ip_version))?;
+                super::protocol::awg_resolved_url(endpoint.url.clone(), remote_addr)?
+            } else {
+                endpoint.url.clone()
+            };
+        if let Some(tunnel) = self.host.connect_external_tunnel(&external_url).await? {
             return Ok(apply_resolved_endpoint_info(
                 tunnel,
                 requested_url,
@@ -686,10 +707,6 @@ async fn resolve_manual_endpoint(
             anyhow::bail!("manual endpoint resolution cycle detected at {url}");
         }
         if url.scheme() == "awg" {
-            anyhow::ensure!(
-                tunnel_prefixes.is_empty(),
-                "AmneziaWG requires an explicitly configured peer URL"
-            );
             validate_awg_url(&url, false)?;
         }
         if url.scheme() == "awg" || ManualTransport::from_url(&url).is_ok() {
@@ -761,13 +778,18 @@ async fn resolve_reconnect_ip_versions(
         return Ok(vec![IpVersion::Both]);
     }
 
+    let preflight_port = if url.scheme() == "awg" {
+        manual_default_port(url)
+    } else {
+        MANUAL_PREFLIGHT_DEFAULT_PORT
+    };
     let addrs = with_timeout_budget(
         "resolve",
         Instant::now(),
         connect_timeout,
         resolve_url_addrs(
             url,
-            MANUAL_PREFLIGHT_DEFAULT_PORT,
+            preflight_port,
             context.with_ip_version(IpVersion::Both),
             dns,
         ),
@@ -799,16 +821,22 @@ where
             return Err(error);
         }
     };
-    let ip_versions = match if data.host.supports_external_tunnel(normalized_url.scheme()) {
+    let ip_versions = match if data.host.supports_external_tunnel(normalized_url.scheme())
+        && normalized_url.scheme() != "awg"
+    {
         Ok(vec![IpVersion::Both])
     } else {
         resolve_reconnect_ip_versions(
             &normalized_url,
             connect_timeout,
-            ManualTransport::from_url(&normalized_url)
-                .ok()
-                .map(|transport| data.options.socket_context(transport, IpVersion::Both))
-                .unwrap_or_default(),
+            if normalized_url.scheme() == "awg" {
+                data.options.udp_bind.context.clone()
+            } else {
+                ManualTransport::from_url(&normalized_url)
+                    .ok()
+                    .map(|transport| data.options.socket_context(transport, IpVersion::Both))
+                    .unwrap_or_default()
+            },
             data.dns.as_ref(),
         )
         .await
@@ -920,9 +948,30 @@ where
             return connect_ring_tunnel(&data.ring_registry, &endpoint.url);
         }
         if uses_external_tunnel {
+            let url = if endpoint.url.scheme() == "awg" {
+                let peer_manager = data.peer_manager.upgrade().ok_or_else(|| {
+                    anyhow::anyhow!("peer manager is gone, cannot resolve connector")
+                })?;
+                let remote_addr = resolve_remote_addr(
+                    peer_manager.as_ref(),
+                    data.host.as_ref(),
+                    data.dns.as_ref(),
+                    &endpoint.url,
+                    manual_default_port(&endpoint.url),
+                    data.options
+                        .udp_bind
+                        .context
+                        .clone()
+                        .with_ip_version(ip_version),
+                )
+                .await?;
+                super::protocol::awg_resolved_url(endpoint.url.clone(), remote_addr)?
+            } else {
+                endpoint.url.clone()
+            };
             return data
                 .host
-                .connect_external_tunnel(&endpoint.url)
+                .connect_external_tunnel(&url)
                 .await?
                 .ok_or_else(|| {
                     anyhow::anyhow!("host did not provide external tunnel for {}", endpoint.url)

@@ -42,9 +42,11 @@ impl NativeInstanceEnvironment {
     }
 }
 
-#[cfg(any(test, feature = "web-client"))]
+#[cfg(test)]
 pub(crate) fn native_instance_host(global_ctx: ArcGlobalCtx) -> Arc<NativeInstanceHost> {
-    native_instance_host_with_awg(global_ctx, &RuntimeAwgConfig::default())
+    let awg = RuntimeAwgConfig::load(global_ctx.config.as_ref())
+        .expect("test AmneziaWG configuration should be valid");
+    native_instance_host_with_awg(global_ctx, &awg)
 }
 
 pub(crate) fn native_instance_host_with_awg(
@@ -57,9 +59,8 @@ pub(crate) fn native_instance_host_with_awg(
     #[cfg(not(feature = "amneziawg"))]
     let _ = awg;
     #[cfg(feature = "amneziawg")]
-    let host = if let (Some(endpoint), Some(profile)) = (&awg.endpoint, &awg.profile) {
+    let host = if let Some(profile) = &awg.profile {
         host.with_external_tunnel_connector(Arc::new(AwgConnector {
-            endpoint: endpoint.clone(),
             profile: profile.clone(),
             socket_context: environment.socket_context(),
         }))
@@ -71,7 +72,6 @@ pub(crate) fn native_instance_host_with_awg(
 
 #[cfg(feature = "amneziawg")]
 struct AwgConnector {
-    endpoint: url::Url,
     profile: Arc<AwgConfig>,
     socket_context: SocketContext,
 }
@@ -84,10 +84,6 @@ impl ExternalTunnelConnector for AwgConnector {
     }
 
     async fn connect(&self, url: &url::Url) -> anyhow::Result<Box<dyn Tunnel>> {
-        anyhow::ensure!(
-            *url == self.endpoint,
-            "AmneziaWG peer URL differs from the instance's configured static endpoint"
-        );
         amneziawg::connect(url, self.socket_context.clone(), self.profile.clone()).await
     }
 }

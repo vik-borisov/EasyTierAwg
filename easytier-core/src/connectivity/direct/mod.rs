@@ -427,7 +427,14 @@ where
             .clone()
             .into_iter()
             .map(Into::<Url>::into)
-            .filter(|listener| !matches!(listener.scheme(), "ring" | "awg"))
+            .filter(|listener| match listener.scheme() {
+                "ring" => false,
+                "awg" => {
+                    self.host.supports_external_tunnel("awg")
+                        && super::protocol::validate_awg_url(listener, false).is_ok()
+                }
+                _ => true,
+            })
             .filter(|listener| {
                 mapped_listener_port(listener).is_some() && listener.host().is_some()
             })
@@ -678,7 +685,9 @@ where
 
     async fn connect_to_url_once(&self, dst_peer_id: PeerId, raw_url: &str) -> anyhow::Result<()> {
         let url = Url::parse(raw_url)?;
-        let (peer_id, conn_id) = if url.scheme() == "udp" {
+        let (peer_id, conn_id) = if url.scheme() == "awg" {
+            self.connect_awg(dst_peer_id, url.clone()).await?
+        } else if url.scheme() == "udp" {
             match url.host() {
                 Some(Host::Ipv6(_)) => self.connect_public_ipv6(dst_peer_id, &url).await?,
                 Some(Host::Ipv4(ip)) if is_public_ipv4(ip) => {
@@ -701,6 +710,36 @@ where
             anyhow::bail!("direct peer mismatch for {url}: expected {dst_peer_id}, got {peer_id}");
         }
         Ok(())
+    }
+
+    async fn connect_awg(
+        &self,
+        dst_peer_id: PeerId,
+        url: Url,
+    ) -> anyhow::Result<(PeerId, PeerConnId)> {
+        super::protocol::validate_awg_url(&url, false)?;
+        let url = convert_idn_to_ascii(url)?;
+        let default_port = mapped_listener_port(&url)
+            .ok_or_else(|| anyhow::anyhow!("listener has no port: {url}"))?;
+        let remote_addr = resolve_remote_addr(
+            self.peer_manager.as_ref(),
+            self.host.as_ref(),
+            self.dns.as_ref(),
+            &url,
+            default_port,
+            self.options.udp_bind.context.clone(),
+        )
+        .await?;
+        let url = super::protocol::awg_resolved_url(url, remote_addr)?;
+        crate::foundation::time::timeout(DIRECT_CONNECT_TIMEOUT, async {
+            let tunnel = self
+                .host
+                .connect_external_tunnel(&url)
+                .await?
+                .ok_or_else(|| anyhow::anyhow!("AmneziaWG transport is unavailable"))?;
+            self.admit(tunnel, dst_peer_id).await
+        })
+        .await?
     }
 
     async fn connect_ordinary(

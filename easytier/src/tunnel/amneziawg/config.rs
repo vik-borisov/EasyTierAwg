@@ -20,6 +20,10 @@ pub(crate) struct AwgConfig {
     pub(super) peer_public_key: PublicKey,
     pub(super) obfuscation: ObfuscationRanges,
     pub(super) profile: AmneziaConfig,
+    responder_keys: Option<(StaticSecret, PublicKey)>,
+    prefixes: [u16; 4],
+    random_trailers: bool,
+    header_key: Option<[u8; 32]>,
 }
 
 #[derive(Default, Deserialize)]
@@ -45,6 +49,80 @@ struct ProfileFile {
 }
 
 impl AwgConfig {
+    pub(crate) fn for_network(name: &str, secret: Option<&str>) -> anyhow::Result<Self> {
+        // These role keys bootstrap the transport. A credential-only network has
+        // no shared secret, so its bootstrap keys are public and never establish
+        // a peer's identity. EasyTier still performs its normal credential handshake.
+        let kdf = hkdf::Hkdf::<sha2::Sha256>::new(
+            Some(b"EasyTier AmneziaWG mesh v1"),
+            secret.unwrap_or_default().as_bytes(),
+        );
+        let mut initiator = [0; 32];
+        let mut responder = [0; 32];
+        kdf.expand_multi_info(&[b"initiator\0", name.as_bytes()], &mut initiator)
+            .map_err(|_| anyhow!("could not derive AmneziaWG initiator key"))?;
+        kdf.expand_multi_info(&[b"responder\0", name.as_bytes()], &mut responder)
+            .map_err(|_| anyhow!("could not derive AmneziaWG responder key"))?;
+        let initiator = StaticSecret::from(initiator);
+        let responder = StaticSecret::from(responder);
+        let responder_public = PublicKey::from(&responder);
+        let initiator_public = PublicKey::from(&initiator);
+        let prefixes = [20, 24, 16, 32];
+        let profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
+            .with_pre_handshake_junk(2, 73, 90, 0)
+            .with_random_trailers(true);
+        profile.validate().map_err(anyhow::Error::msg)?;
+        let obfuscation = ObfuscationRanges::new(100, 115, 200, 215, 300, 315, 400, 415)
+            .map_err(anyhow::Error::msg)?;
+        Ok(Self {
+            private_key: initiator,
+            peer_public_key: responder_public,
+            obfuscation,
+            profile,
+            responder_keys: Some((responder, initiator_public)),
+            prefixes,
+            random_trailers: true,
+            header_key: None,
+        })
+    }
+
+    pub(super) fn keys(&self, responder: bool) -> (&StaticSecret, PublicKey) {
+        if responder && let Some((secret, peer)) = &self.responder_keys {
+            return (secret, *peer);
+        }
+        (&self.private_key, self.peer_public_key)
+    }
+
+    pub(super) fn ingress_profile(&self) -> ([u16; 4], bool, Option<&[u8; 32]>) {
+        (
+            self.prefixes,
+            self.random_trailers,
+            self.header_key.as_ref(),
+        )
+    }
+
+    #[cfg(test)]
+    pub(super) fn test_peer(
+        private_key: StaticSecret,
+        peer_public_key: PublicKey,
+        obfuscation: ObfuscationRanges,
+        profile: AmneziaConfig,
+        prefixes: [u16; 4],
+        random_trailers: bool,
+        header_key: Option<[u8; 32]>,
+    ) -> Self {
+        Self {
+            private_key,
+            peer_public_key,
+            obfuscation,
+            profile,
+            responder_keys: None,
+            prefixes,
+            random_trailers,
+            header_key,
+        }
+    }
+
     pub(crate) fn load(path: &Path) -> anyhow::Result<Self> {
         let input = std::fs::read_to_string(path).context("failed to read AmneziaWG profile")?;
         // TOML's formatted parse error may contain the line with a private key.
@@ -100,8 +178,13 @@ impl AwgConfig {
             .with_content_padding_addition(padding_min, padding_max, MAX_INNER_IP as u16)
             .with_random_trailers(file.random_trailers)
             .with_disable_cookies(file.disable_cookies);
-        if let Some(key) = file.header_protection_key {
-            profile = profile.with_header_protection(decode_key(&key, "header_protection_key")?);
+        let header_key = file
+            .header_protection_key
+            .as_deref()
+            .map(|key| decode_key(key, "header_protection_key"))
+            .transpose()?;
+        if let Some(key) = header_key {
+            profile = profile.with_header_protection(key);
         }
         profile
             .validate()
@@ -112,6 +195,10 @@ impl AwgConfig {
             peer_public_key,
             obfuscation,
             profile,
+            responder_keys: None,
+            prefixes: [s1, s2, s3, s4],
+            random_trailers: file.random_trailers,
+            header_key,
         })
     }
 }

@@ -2559,6 +2559,7 @@ dependencies = [
  "byteorder",
  "bytes",
  "cfg_aliases",
+ "chacha20 0.9.1",
  "chrono",
  "cidr",
  "clap",

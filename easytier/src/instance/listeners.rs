@@ -22,10 +22,7 @@ impl RuntimeExternalListenerFactory {
         let _ = settings;
         Self {
             #[cfg(feature = "amneziawg")]
-            awg: settings
-                .profile
-                .clone()
-                .filter(|_| settings.listener_enabled),
+            awg: settings.profile.clone(),
         }
     }
 }

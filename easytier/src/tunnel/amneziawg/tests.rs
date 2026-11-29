@@ -2,34 +2,50 @@ use boringtun_amneziawg::{
     noise::{amnezia::AmneziaConfig, handshake::ObfuscationRanges},
     x25519::StaticSecret,
 };
+use easytier_core::packet::{PEER_MANAGER_HEADER_SIZE, WG_TUNNEL_HEADER_SIZE};
 use futures::StreamExt;
 use rstest::rstest;
 use tokio::net::UdpSocket;
 
+use super::framing::FrameCodec;
 use super::*;
 
-fn profiles() -> (AwgConfig, AwgConfig) {
+fn profiles(obfuscate: bool) -> (AwgConfig, AwgConfig) {
     let a = StaticSecret::from([11; 32]);
     let b = StaticSecret::from([22; 32]);
     let obfuscation = ObfuscationRanges::new(100, 101, 200, 201, 300, 301, 400, 401).unwrap();
-    let profile = AmneziaConfig::new(20, 24, 16, 64)
-        .with_pre_handshake_junk(2, 73, 90, 0)
-        .with_header_protection([33; 32])
-        .with_content_padding_addition(4, 18, MAX_INNER_IP as u16)
-        .with_random_trailers(true);
-    profile.validate().unwrap();
-    let server = AwgConfig {
-        peer_public_key: PublicKey::from(&a),
-        private_key: b.clone(),
-        obfuscation,
-        profile: profile.clone(),
+    let (profile, prefixes, header_key) = if obfuscate {
+        (
+            AmneziaConfig::new(20, 24, 16, 64)
+                .with_pre_handshake_junk(2, 73, 90, 0)
+                .with_header_protection([33; 32])
+                .with_content_padding_addition(4, 18, MAX_INNER_IP as u16)
+                .with_random_trailers(true),
+            [20, 24, 16, 64],
+            Some([33; 32]),
+        )
+    } else {
+        (AmneziaConfig::default(), [0; 4], None)
     };
-    let client = AwgConfig {
-        peer_public_key: PublicKey::from(&b),
-        private_key: a,
+    profile.validate().unwrap();
+    let server = AwgConfig::test_peer(
+        b.clone(),
+        PublicKey::from(&a),
+        obfuscation,
+        profile.clone(),
+        prefixes,
+        obfuscate,
+        header_key,
+    );
+    let client = AwgConfig::test_peer(
+        a,
+        PublicKey::from(&b),
         obfuscation,
         profile,
-    };
+        prefixes,
+        obfuscate,
+        header_key,
+    );
     (client, server)
 }
 
@@ -38,7 +54,7 @@ fn profiles() -> (AwgConfig, AwgConfig) {
 #[case("[::1]:0")]
 #[tokio::test]
 async fn awg_transport_bounds_and_bidirectional_frames(#[case] loopback: SocketAddr) {
-    let (client, server) = profiles();
+    let (client, server) = profiles(true);
     let mut listener = AwgListener::new(awg_url(loopback), SocketContext::new(), Arc::new(server));
     listener.listen().await.unwrap();
     let endpoint = listener.local_url();
@@ -64,12 +80,13 @@ async fn awg_transport_bounds_and_bidirectional_frames(#[case] loopback: SocketA
         .await
         .unwrap();
     let (mut client_rx, mut client_tx) = client.split();
-    let capacity = MAX_INNER_IP - MIN_MESH_FRAME;
+    let capacity = MAX_INNER_IP - WG_TUNNEL_HEADER_SIZE - PEER_MANAGER_HEADER_SIZE;
+    let fragmented = vec![0x7E; 1500];
+    let boundary = vec![0x6D; capacity];
     client_tx
-        .send(ZCPacket::new_with_payload(&vec![0; capacity + 1]))
+        .send(ZCPacket::new_with_payload(&fragmented))
         .await
         .unwrap();
-    let boundary = vec![0x6D; capacity];
     client_tx
         .send(ZCPacket::new_with_payload(&boundary))
         .await
@@ -85,12 +102,20 @@ async fn awg_transport_bounds_and_bidirectional_frames(#[case] loopback: SocketA
     assert_eq!(tunnel.info().unwrap().tunnel_type, "awg");
     assert_eq!(listener.connection_counter().get(), Some(1));
     let (mut server_rx, mut server_tx) = tunnel.split();
-    let packet = time::timeout(Duration::from_secs(1), server_rx.next())
+    let first = time::timeout(Duration::from_secs(1), server_rx.next())
         .await
         .unwrap()
         .unwrap()
         .unwrap();
-    assert_eq!(packet.payload(), boundary);
+    let second = time::timeout(Duration::from_secs(1), server_rx.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    assert!(
+        (first.payload() == fragmented && second.payload() == boundary)
+            || (first.payload() == boundary && second.payload() == fragmented)
+    );
     server_tx
         .send(ZCPacket::new_with_payload(b"return"))
         .await
@@ -116,7 +141,7 @@ async fn awg_transport_bounds_and_bidirectional_frames(#[case] loopback: SocketA
 
 #[tokio::test]
 async fn awg_transport_rejects_mismatched_profile() {
-    let (mut client, server) = profiles();
+    let (mut client, server) = profiles(true);
     client.obfuscation = ObfuscationRanges::new(110, 111, 200, 201, 300, 301, 400, 401).unwrap();
     let mut listener = AwgListener::new(
         Url::parse("awg://127.0.0.1:0").unwrap(),
@@ -138,9 +163,7 @@ async fn awg_transport_rejects_mismatched_profile() {
 
 #[tokio::test]
 async fn awg_transport_retries_lost_handshake() {
-    let (mut client, mut server) = profiles();
-    client.profile = AmneziaConfig::default();
-    server.profile = AmneziaConfig::default();
+    let (client, server) = profiles(false);
     let loopback = Url::parse("awg://127.0.0.1:0").unwrap();
     let mut listener = AwgListener::new(loopback, SocketContext::new(), Arc::new(server));
     listener.listen().await.unwrap();
@@ -182,4 +205,104 @@ async fn awg_transport_retries_lost_handshake() {
         .unwrap()
         .unwrap();
     assert_eq!(packet.payload(), b"after retry");
+}
+
+#[test]
+fn awg_fragments_are_reassembled_out_of_order() {
+    let mut sender = FrameCodec::default();
+    let mut receiver = FrameCodec::default();
+    let payload: Vec<u8> = (0..1600).map(|index| index as u8).collect();
+    let fragments = sender
+        .encode(ZCPacket::new_with_payload(&payload), 400)
+        .unwrap();
+    assert!(fragments.len() > 2);
+    assert!(fragments.iter().all(|fragment| fragment.len() <= 400));
+    for fragment in fragments.iter().skip(1).rev() {
+        assert!(receiver.decode(fragment).is_none());
+    }
+    assert!(receiver.decode(&fragments[1]).is_none());
+    let packet = receiver.decode(&fragments[0]).unwrap();
+    assert_eq!(packet.payload(), payload);
+}
+
+#[test]
+fn awg_malformed_fragments_do_not_poison_valid_reassembly() {
+    let mut sender = FrameCodec::default();
+    let mut receiver = FrameCodec::default();
+    let payload = [0x26; 1400];
+    let fragments = sender
+        .encode(ZCPacket::new_with_payload(&payload), MAX_INNER_IP)
+        .unwrap();
+    let mut invalid = fragments[0].to_vec();
+    let ip_header_len = usize::from(invalid[0] & 0x0f) * 4;
+    invalid[ip_header_len + 8..ip_header_len + 10].copy_from_slice(&u16::MAX.to_be_bytes());
+    assert!(receiver.decode(&invalid).is_none());
+    assert!(receiver.decode(&fragments[0]).is_none());
+    assert_eq!(receiver.decode(&fragments[1]).unwrap().payload(), payload);
+}
+
+#[test]
+fn awg_network_keys_match_across_roles_and_separate_networks() {
+    for secret in [Some("mesh-test-secret"), None] {
+        let a = AwgConfig::for_network("network-one", secret).unwrap();
+        let b = AwgConfig::for_network("network-one", secret).unwrap();
+        let other = AwgConfig::for_network("network-two", secret).unwrap();
+        let (initiator, expected_responder) = a.keys(false);
+        let (responder, expected_initiator) = b.keys(true);
+        assert_eq!(PublicKey::from(initiator), expected_initiator);
+        assert_eq!(PublicKey::from(responder), expected_responder);
+        assert_ne!(expected_initiator, expected_responder);
+        assert_ne!(other.keys(false).1, expected_responder);
+    }
+}
+
+#[tokio::test]
+async fn awg_network_default_accepts_two_live_peers() {
+    let config = Arc::new(AwgConfig::for_network("multi-peer", Some("mesh-test-secret")).unwrap());
+    let mut listener = AwgListener::new(
+        Url::parse("awg://127.0.0.1:0").unwrap(),
+        SocketContext::new(),
+        config.clone(),
+    );
+    listener.listen().await.unwrap();
+    let endpoint = listener.local_url();
+    let connect_peers = tokio::join!(
+        connect(&endpoint, SocketContext::new(), config.clone()),
+        connect(&endpoint, SocketContext::new(), config),
+    );
+    let first = connect_peers.0.unwrap();
+    let second = connect_peers.1.unwrap();
+    let (_first_rx, mut first_tx) = first.split();
+    let (_second_rx, mut second_tx) = second.split();
+    first_tx
+        .send(ZCPacket::new_with_payload(b"first"))
+        .await
+        .unwrap();
+    second_tx
+        .send(ZCPacket::new_with_payload(b"second"))
+        .await
+        .unwrap();
+
+    let mut received = Vec::new();
+    let mut keep_open = Vec::new();
+    for _ in 0..2 {
+        let accepted = time::timeout(Duration::from_secs(2), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let AcceptedTransport::Tunnel { tunnel, .. } = accepted else {
+            panic!("expected AWG tunnel")
+        };
+        let (mut rx, tx) = tunnel.split();
+        let packet = time::timeout(Duration::from_secs(1), rx.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        received.push(packet.payload().to_vec());
+        keep_open.push((rx, tx));
+    }
+    received.sort_unstable();
+    assert_eq!(received, [b"first".to_vec(), b"second".to_vec()]);
+    assert_eq!(listener.connection_counter().get(), Some(2));
 }

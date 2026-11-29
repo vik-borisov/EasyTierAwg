@@ -187,6 +187,7 @@ sha2 = { workspace = true, optional = true }
 
 # AmneziaWG uses a separate userspace engine from the WireGuard transport and portal.
 boringtun-amneziawg = { package = "boringtun", git = "https://github.com/Wiresock-Foundation/wiresock-boringtun.git", rev = "ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d", default-features = false, optional = true }
+chacha20 = { version = "0.9", optional = true }
 
 # for cli
 tabled = { version = "0.22", optional = true }
@@ -370,7 +371,7 @@ full = [
 ]
 cli = ["management", "dep:tabled", "dep:humansize", "dep:terminal_size", "dep:unicode-width", "dep:sha2"]
 wireguard = ["vpn-portal", "dep:boringtun", "dep:hkdf", "dep:sha2", "ring-crypto", "easytier-proto/wireguard"]
-amneziawg = ["dep:boringtun-amneziawg"]
+amneziawg = ["dep:boringtun-amneziawg", "dep:chacha20", "dep:hkdf", "dep:sha2"]
 quic = ["wrapped-transport", "easytier-core/proxy-packet", "dep:quinn", "dep:quinn-proto", "dep:seahash", "dep:rustls", "easytier-proto/quic"]
 kcp = ["wrapped-transport", "easytier-core/proxy-packet", "dep:kcp-sys"]
 mimalloc = ["dep:mimalloc"]

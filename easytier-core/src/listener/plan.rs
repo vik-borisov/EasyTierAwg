@@ -161,9 +161,7 @@ where
         schemes = schemes.support("unix", ListenerKind::External);
     }
     if external_factory.is_some_and(|factory| factory.supports_scheme("awg")) {
-        schemes = schemes
-            .support("awg", ListenerKind::External)
-            .disable_ipv6_shadow("awg");
+        schemes = schemes.support("awg", ListenerKind::External);
     }
     schemes = schemes.disable_ipv6_shadow("faketcp");
 

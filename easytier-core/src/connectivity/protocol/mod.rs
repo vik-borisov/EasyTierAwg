@@ -40,22 +40,34 @@ pub(crate) const fn protocol_uses_udp(scheme: &str) -> bool {
         || matches!(protocol_transport(scheme), Some(ProtocolTransport::Udp(_)))
 }
 
-/// Validates an explicit native AmneziaWG listener or static peer endpoint.
+/// Validates an AmneziaWG listener or peer endpoint.
 pub fn validate_awg_url(url: &Url, allow_ephemeral_port: bool) -> anyhow::Result<()> {
     anyhow::ensure!(
         url.scheme() == "awg"
             && url.host().is_some()
             && url
                 .port()
-                .is_some_and(|port| allow_ephemeral_port || port != 0)
+                .is_none_or(|port| allow_ephemeral_port || port != 0)
             && url.username().is_empty()
             && url.password().is_none()
-            && url.path().is_empty()
+            && (url.path().is_empty()
+                || (allow_ephemeral_port
+                    && percent_encoding::percent_decode_str(url.path())
+                        .decode_utf8()
+                        .is_ok()))
             && url.query().is_none()
             && url.fragment().is_none(),
-        "AmneziaWG requires awg://host:port without credentials, path, query, or fragment"
+        "AmneziaWG requires an awg://host endpoint without URL credentials, query, or fragment"
     );
     Ok(())
+}
+
+pub(crate) fn awg_resolved_url(mut url: Url, remote: std::net::SocketAddr) -> anyhow::Result<Url> {
+    url.set_ip_host(remote.ip())
+        .map_err(|_| anyhow::anyhow!("invalid AmneziaWG peer address"))?;
+    url.set_port(Some(remote.port()))
+        .map_err(|_| anyhow::anyhow!("invalid AmneziaWG peer port"))?;
+    Ok(url)
 }
 
 /// Returns the listener-port offset used when expanding a single base port
@@ -63,7 +75,7 @@ pub fn validate_awg_url(url: &Url, allow_ephemeral_port: bool) -> anyhow::Result
 pub const fn protocol_port_offset(scheme: &str) -> Option<u16> {
     match scheme.as_bytes() {
         b"tcp" | b"udp" => Some(0),
-        b"wg" | b"ws" => Some(1),
+        b"wg" | b"awg" | b"ws" => Some(1),
         b"quic" | b"wss" => Some(2),
         b"faketcp" => Some(3),
         _ => None,

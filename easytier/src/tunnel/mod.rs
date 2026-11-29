@@ -134,6 +134,8 @@ pub enum IpScheme {
     Udp,
     #[cfg(feature = "wireguard")]
     Wg,
+    #[cfg(feature = "amneziawg")]
+    Awg,
     #[cfg(feature = "quic")]
     Quic,
     #[cfg(feature = "websocket")]
