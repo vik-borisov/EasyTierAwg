@@ -1,0 +1,73 @@
+name: EasyTier iOS AWG archive
+
+on:
+  push:
+    branches:
+      - ci/ios-awg-archive
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      RUSTUP_TOOLCHAIN: "1.95"
+    steps:
+      - name: Check out the AWG core
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: EasyTier
+          persist-credentials: false
+
+      - name: Check out the official iOS client
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: EasyTier/EasyTier-iOS
+          ref: 17c74db5e1248a5e4242bfa71892aed6ec210ec3
+          path: EasyTier-iOS
+          persist-credentials: false
+
+      - name: Apply the iOS integration
+        working-directory: EasyTier-iOS
+        run: |
+          patch_file="$GITHUB_WORKSPACE/EasyTier/ci/ios/easytier-ios-awg.patch"
+          git apply --check "$patch_file"
+          git apply "$patch_file"
+
+      - name: Prepare the iOS toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-ios
+          if ! command -v protoc >/dev/null 2>&1; then
+            brew install protobuf
+          fi
+
+      - name: Archive the unsigned AWG build for iPhone
+        working-directory: EasyTier-iOS
+        run: |
+          archive="$RUNNER_TEMP/EasyTier-AWG.xcarchive"
+          xcodebuild archive \
+            -project EasyTier.xcodeproj \
+            -scheme EasyTier \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$archive" \
+            EASYTIER_AMNEZIAWG=YES \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=NO
+
+          test -d "$archive/Products/Applications/EasyTier.app/PlugIns/EasyTierNetworkExtension.appex"
+          ditto -c -k --keepParent "$archive" "$RUNNER_TEMP/EasyTier-AWG-unsigned.zip"
+          shasum -a 256 "$RUNNER_TEMP/EasyTier-AWG-unsigned.zip"
+
+      - name: Upload the unsigned archive
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: EasyTier-AWG-unsigned-xcarchive
+          path: ${{ runner.temp }}/EasyTier-AWG-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
