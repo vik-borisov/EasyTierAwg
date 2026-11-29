@@ -11,6 +11,7 @@ const { t } = useI18n()
 
 const props = defineProps<{
     api: Api.RemoteClient;
+    amneziawgEnabled?: boolean;
     newConfigGenerator?: () => NetworkTypes.NetworkConfig;
     pauseAutoRefresh?: boolean;
 }>();
@@ -577,6 +578,7 @@ onUnmounted(() => {
                 <Divider />
 
                 <Config :cur-network="currentNetworkConfig" :config-invalid="!currentNetworkConfig"
+                    :amneziawg-enabled="amneziawgEnabled"
                     @run-network="saveAndRunNewNetwork"></Config>
             </div>
 

@@ -146,7 +146,7 @@ class TauriVpnService : VpnService() {
     }
 
     private fun setMainForegroundServiceEnabled(enabled: Boolean) {
-        val intent = Intent().setClassName(packageName, "$packageName.MainForegroundService")
+        val intent = Intent().setClassName(packageName, "com.kkrainbow.easytier.MainForegroundService")
         if (!enabled) {
             stopService(intent)
             return

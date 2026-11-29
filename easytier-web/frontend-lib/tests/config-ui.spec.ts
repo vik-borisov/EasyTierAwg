@@ -236,6 +236,7 @@ const UrlListInputStub = defineComponent({
     modelValue: Array,
     id: String,
     addLabel: String,
+    protos: Object,
   },
   emits: ['update:modelValue'],
   setup(props, { attrs, emit }) {
@@ -401,6 +402,20 @@ async function setInput(wrapper: VueWrapper, selector: string, value: string) {
 }
 
 describe('Config.vue network config projection', () => {
+  it('offers the AWG protocol only when the client supports it', async () => {
+    const { wrapper } = mountConfig()
+    const inputs = wrapper.findAllComponents(UrlListInputStub)
+    expect(inputs).toHaveLength(3)
+    for (const input of inputs) {
+      expect(input.props('protos')).not.toHaveProperty('awg')
+    }
+
+    await wrapper.setProps({ amneziawgEnabled: true })
+    for (const input of inputs) {
+      expect(input.props('protos')).toHaveProperty('awg', 11011)
+    }
+  })
+
   it('projects config values into the visible form controls', async () => {
     const { curNetwork, wrapper } = mountConfig()
     await nextTick()

@@ -30,6 +30,7 @@ class StartVpnArgs {
     var ipv4Addrs: Array<String> = emptyArray()
     var routes: Array<String> = emptyArray()
     var dns: String? = null
+    var excludeOwnApplication: Boolean = false
     var disallowedApplications: Array<String> = emptyArray()
     var mtu: Int? = null
 }
@@ -140,7 +141,12 @@ class VpnServicePlugin(private val activity: Activity) : Plugin(activity) {
                 intent.putExtra(TauriVpnService.IPV4_ADDRS, args.ipv4Addrs)
                 intent.putExtra(TauriVpnService.ROUTES, args.routes)
                 intent.putExtra(TauriVpnService.DNS, args.dns)
-                intent.putExtra(TauriVpnService.DISALLOWED_APPLICATIONS, args.disallowedApplications)
+                val disallowedApplications = if (args.excludeOwnApplication) {
+                    (args.disallowedApplications + activity.packageName).distinct().toTypedArray()
+                } else {
+                    args.disallowedApplications
+                }
+                intent.putExtra(TauriVpnService.DISALLOWED_APPLICATIONS, disallowedApplications)
                 intent.putExtra(TauriVpnService.MTU, args.mtu)
 
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

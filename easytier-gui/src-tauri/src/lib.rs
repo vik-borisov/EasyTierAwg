@@ -97,6 +97,11 @@ fn easytier_version() -> Result<String, String> {
 }
 
 #[tauri::command]
+fn supports_amneziawg() -> bool {
+    cfg!(feature = "amneziawg")
+}
+
+#[tauri::command]
 fn set_dock_visibility(app: tauri::AppHandle, visible: bool) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
@@ -1069,6 +1074,7 @@ pub fn run_gui() -> std::process::ExitCode {
             set_tun_fd,
             get_mobile_tun_config,
             easytier_version,
+            supports_amneziawg,
             set_dock_visibility,
             list_network_instance_ids,
             remove_network_instance,

@@ -10,7 +10,7 @@ import {
   formFlags,
   NetworkConfig,
   normalizeNetworkConfig,
-  PEER_PROTOCOLS as protos,
+  PEER_PROTOCOLS,
   removeRow,
 } from '../types/network'
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
@@ -24,6 +24,7 @@ const props = defineProps<{
   actionLabel?: string
   configInvalid?: boolean
   hostname?: string
+  amneziawgEnabled?: boolean
   /// Hide the secure-mode switch and the temporary-credential entry; for
   /// callers where secure mode is a network-level property managed
   /// elsewhere.
@@ -85,10 +86,11 @@ const secureModeEnabled = computed({
 
 const { t } = useI18n()
 
+const protos = computed(() => props.amneziawgEnabled ? { ...PEER_PROTOCOLS, awg: 11011 } : PEER_PROTOCOLS)
 const listenerExcludedProtos = new Set(['http', 'https', 'txt', 'srv'])
-const listenerProtos: { [proto: string]: number } = Object.fromEntries(
-  Object.entries(protos).filter(([proto]) => !listenerExcludedProtos.has(proto))
-)
+const listenerProtos = computed(() => Object.fromEntries(
+  Object.entries(protos.value).filter(([proto]) => !listenerExcludedProtos.has(proto))
+))
 
 const inetSuggestions = ref([''])
 

@@ -42,6 +42,7 @@ const editingMode = ref<Mode>({ mode: 'normal' })
 const isModeSaving = ref(false)
 const manualDisconnect = ref(false)
 const managementReady = ref(type() !== 'android')
+const supportsAmneziawg = ref(false)
 
 const configServerDialogVisible = ref(false)
 const configServerConnected = ref(false)
@@ -263,6 +264,7 @@ onMounted(async () => {
 
   cleanupFns.push(await listenGlobalEvents())
   cleanupFns.push(await listen<OperationOutcome>('management_warning', event => reportManagementWarning(event.payload)))
+  supportsAmneziawg.value = await invoke<boolean>('supports_amneziawg').catch(() => false)
   currentMode.value = loadMode()
   try {
     await initWithMode(currentMode.value);
@@ -591,6 +593,7 @@ const configServerConnectionStatus = computed(() => {
     <Menu ref="log_menu" :model="log_menu_items_popup" :popup="true" />
 
     <RemoteManagement v-if="clientRunning" class="flex-1 overflow-y-auto" :api="remoteClient"
+      :amneziawg-enabled="supportsAmneziawg && currentMode.mode !== 'remote'"
       :pause-auto-refresh="isModeSaving" v-model:instance-id="instanceId" />
     <div v-else class="empty-state flex-1 flex flex-col items-center py-12">
       <i class="pi pi-server text-5xl text-secondary mb-4 opacity-50"></i>

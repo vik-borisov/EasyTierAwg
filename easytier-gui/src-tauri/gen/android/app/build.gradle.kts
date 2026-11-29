@@ -50,6 +50,9 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.kkrainbow.easytier"
+        if (providers.gradleProperty("easytierAwgPreview").orNull == "true") {
+            applicationIdSuffix = ".awgpreview"
+        }
         minSdk = 24
         targetSdk = 34
         versionCode = tauriVersionCode
