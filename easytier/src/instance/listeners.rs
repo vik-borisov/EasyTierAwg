@@ -10,7 +10,25 @@ use easytier_core::socket::SocketListener;
 use crate::common::netns::NetNS;
 use crate::socket::tcp::RuntimeTcpSocket;
 
-pub(crate) struct RuntimeExternalListenerFactory;
+#[derive(Default)]
+pub(crate) struct RuntimeExternalListenerFactory {
+    #[cfg(feature = "amneziawg")]
+    awg: Option<std::sync::Arc<crate::tunnel::amneziawg::config::AwgConfig>>,
+}
+
+impl RuntimeExternalListenerFactory {
+    pub(crate) fn new(settings: &super::config::RuntimeAwgConfig) -> Self {
+        #[cfg(not(feature = "amneziawg"))]
+        let _ = settings;
+        Self {
+            #[cfg(feature = "amneziawg")]
+            awg: settings
+                .profile
+                .clone()
+                .filter(|_| settings.listener_enabled),
+        }
+    }
+}
 
 impl ExternalListenerFactory<AcceptedTransport<RuntimeTcpSocket>>
     for RuntimeExternalListenerFactory
@@ -20,6 +38,8 @@ impl ExternalListenerFactory<AcceptedTransport<RuntimeTcpSocket>>
         match scheme {
             "faketcp" => cfg!(feature = "faketcp"),
             "unix" => cfg!(unix),
+            #[cfg(feature = "amneziawg")]
+            "awg" => self.awg.is_some(),
             _ => false,
         }
     }
@@ -29,6 +49,12 @@ impl ExternalListenerFactory<AcceptedTransport<RuntimeTcpSocket>>
         request: ExternalListenerRequest,
     ) -> Box<dyn SocketListener<Accepted = AcceptedTransport<RuntimeTcpSocket>>> {
         match request.url.scheme() {
+            #[cfg(feature = "amneziawg")]
+            "awg" => Box::new(crate::tunnel::amneziawg::AwgListener::new(
+                request.url,
+                request.socket_context,
+                self.awg.clone().expect("validated AWG listener profile"),
+            )),
             #[cfg(feature = "faketcp")]
             "faketcp" => Box::new(RuntimeFakeTcpSocketListener::new(
                 request.url,
@@ -170,13 +196,14 @@ mod tests {
 
     #[test]
     fn external_listener_capabilities_follow_native_build() {
-        let factory = RuntimeExternalListenerFactory;
+        let factory = RuntimeExternalListenerFactory::default();
 
         assert_eq!(
             factory.supports_scheme("faketcp"),
             cfg!(feature = "faketcp")
         );
         assert_eq!(factory.supports_scheme("unix"), cfg!(unix));
+        assert!(!factory.supports_scheme("awg"));
         assert!(!factory.supports_scheme("tcp"));
     }
 

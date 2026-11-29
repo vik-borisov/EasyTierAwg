@@ -427,7 +427,7 @@ where
             .clone()
             .into_iter()
             .map(Into::<Url>::into)
-            .filter(|listener| listener.scheme() != "ring")
+            .filter(|listener| !matches!(listener.scheme(), "ring" | "awg"))
             .filter(|listener| {
                 mapped_listener_port(listener).is_some() && listener.host().is_some()
             })

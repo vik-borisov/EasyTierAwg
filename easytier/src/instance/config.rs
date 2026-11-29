@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use easytier_core::{
-    config::peers::HostRoutingPolicy,
+    config::{
+        peers::HostRoutingPolicy,
+        toml::{ConfigLoader, TomlConfig},
+    },
     instance::{CoreConnectivityMode, CoreInstanceHostConfig},
     peers::credential_manager::CredentialStorage,
 };
@@ -15,6 +18,116 @@ use crate::{
     common::{constants::EASYTIER_VERSION, global_ctx::ArcGlobalCtx},
     tunnel::IpScheme,
 };
+
+#[cfg(feature = "amneziawg")]
+use crate::tunnel::amneziawg::config::AwgConfig;
+
+#[derive(Default)]
+pub(crate) struct RuntimeAwgConfig {
+    #[cfg(feature = "amneziawg")]
+    pub profile: Option<Arc<AwgConfig>>,
+    #[cfg(feature = "amneziawg")]
+    pub listener_enabled: bool,
+    #[cfg(feature = "amneziawg")]
+    pub endpoint: Option<url::Url>,
+}
+
+impl RuntimeAwgConfig {
+    #[cfg(feature = "cli")]
+    pub(crate) fn validate_urls_before_logging(config: &TomlConfig) -> anyhow::Result<()> {
+        use easytier_core::connectivity::protocol::validate_awg_url;
+
+        for (url, listener) in config
+            .get_listeners()
+            .unwrap_or_default()
+            .into_iter()
+            .chain(config.get_mapped_listeners())
+            .map(|url| (url, true))
+            .chain(config.get_peers().into_iter().map(|peer| (peer.uri, false)))
+            .filter(|(url, _)| url.scheme() == "awg")
+        {
+            validate_awg_url(&url, listener)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn load(config: &TomlConfig) -> anyhow::Result<Self> {
+        let profile_path = config.amneziawg_profile();
+        let listeners: Vec<_> = config
+            .get_listeners()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|url| url.scheme() == "awg")
+            .collect();
+        let peers: Vec<_> = config
+            .get_peers()
+            .into_iter()
+            .map(|peer| peer.uri)
+            .filter(|url| url.scheme() == "awg")
+            .collect();
+        anyhow::ensure!(
+            config
+                .get_mapped_listeners()
+                .iter()
+                .all(|url| url.scheme() != "awg"),
+            "AmneziaWG requires an explicit listener and does not support mapped listeners"
+        );
+        if listeners.is_empty() && peers.is_empty() && profile_path.is_none() {
+            return Ok(Self::default());
+        }
+
+        #[cfg(not(feature = "amneziawg"))]
+        anyhow::bail!("AmneziaWG requires a build with the amneziawg feature");
+
+        #[cfg(feature = "amneziawg")]
+        {
+            use easytier_core::{
+                config::toml::ConfigSource,
+                connectivity::{manual::convert_idn_to_ascii, protocol::validate_awg_url},
+            };
+
+            anyhow::ensure!(
+                config.get_network_config_source() == ConfigSource::User,
+                "AmneziaWG profiles require a local configuration"
+            );
+            anyhow::ensure!(
+                listeners.len() <= 1 && peers.len() <= 1,
+                "AmneziaWG supports one explicit listener and one static peer URL per instance"
+            );
+            anyhow::ensure!(
+                !listeners.is_empty() || !peers.is_empty(),
+                "AmneziaWG profile requires an explicit listener or static peer URL"
+            );
+            if let Some(url) = listeners.first() {
+                validate_awg_url(url, true)?;
+            }
+            let endpoint = peers
+                .into_iter()
+                .next()
+                .map(|url| {
+                    validate_awg_url(&url, false)?;
+                    convert_idn_to_ascii(url)
+                })
+                .transpose()?;
+            let path = profile_path.ok_or_else(|| {
+                anyhow::anyhow!("AmneziaWG requires a local amneziawg_profile file")
+            })?;
+            #[cfg(feature = "tun")]
+            {
+                let flags = config.get_flags();
+                anyhow::ensure!(
+                    flags.no_tun || flags.mtu <= 1080,
+                    "AmneziaWG requires TUN MTU at most 1080; set flags.mtu or disable TUN"
+                );
+            }
+            Ok(Self {
+                profile: Some(Arc::new(AwgConfig::load(&path)?)),
+                listener_enabled: !listeners.is_empty(),
+                endpoint,
+            })
+        }
+    }
+}
 
 /// Projects only native Host policy and build capabilities. All TOML-derived
 /// Instance configuration is normalized by `easytier-core`.
@@ -127,6 +240,18 @@ pub(crate) fn test_runtime_instance_config(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn amneziawg_requires_runtime_profile() {
+        let config = TomlConfig::new_from_str(r#"listeners = ["awg://127.0.0.1:0"]"#).unwrap();
+        let error = RuntimeAwgConfig::load(&config).err().unwrap().to_string();
+        let expected = if cfg!(feature = "amneziawg") {
+            "requires a local amneziawg_profile file"
+        } else {
+            "requires a build with the amneziawg feature"
+        };
+        assert!(error.contains(expected), "{error}");
+    }
+
     use easytier_core::{
         config::toml::TomlConfig,
         events::{CoreEvent, CoreEventSink},

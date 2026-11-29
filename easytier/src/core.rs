@@ -11,7 +11,10 @@ use crate::{
         constants::EASYTIER_VERSION,
         log,
     },
-    instance::factory::{NativeInstanceManager, native_cli_instance_manager},
+    instance::{
+        config::RuntimeAwgConfig,
+        factory::{NativeInstanceManager, native_cli_instance_manager},
+    },
     proto::common::{CompressionAlgoPb, Flags, FlagsPatch, SecureModeConfig},
     rpc_service::ApiRpcServer,
     utils::panic::setup_panic_handler,
@@ -23,6 +26,7 @@ use clap::{
     Arg, ArgMatches, CommandFactory, FromArgMatches, Parser, builder::TypedValueParser as _,
 };
 use easytier_core::config::{DhcpConfig, EncryptionAlgorithm, normalize_secure_mode_config};
+use easytier_core::connectivity::protocol::validate_awg_url;
 use guarden::defer;
 use prost_types::field_descriptor_proto::Type;
 use rust_i18n::t;
@@ -455,6 +459,12 @@ struct NetworkOptions {
     )]
     credential_file: Option<PathBuf>,
 
+    #[arg(
+        long,
+        help = "Local AmneziaWG profile for an explicit awg:// listener or peer"
+    )]
+    amneziawg_profile: Option<PathBuf>,
+
     #[arg(long, env = "ET_TLD_DNS_ZONE", hide = true)]
     tld_dns_zone: Option<String>,
 }
@@ -575,6 +585,11 @@ impl Cli {
             }
 
             let (scheme, rest) = l.split_once(':').unwrap_or((&l, ""));
+            if scheme.eq_ignore_ascii_case("awg") {
+                let url = parse_awg_endpoint(&l, true)?;
+                parsed.push(url.to_string());
+                continue;
+            }
             let Ok(scheme) = scheme.parse::<IpScheme>() else {
                 anyhow::bail!("invalid listener: {}", l);
             };
@@ -600,6 +615,29 @@ impl Cli {
         }
 
         Ok(parsed)
+    }
+}
+
+fn parse_awg_endpoint(value: &str, listener: bool) -> anyhow::Result<url::Url> {
+    anyhow::ensure!(
+        cfg!(feature = "amneziawg"),
+        "AmneziaWG requires a build with the amneziawg feature"
+    );
+    let url = value.parse().context("invalid AmneziaWG endpoint URL")?;
+    validate_awg_url(&url, listener)?;
+    Ok(url)
+}
+
+fn parse_cli_peer(value: &str) -> anyhow::Result<url::Url> {
+    if value
+        .split_once(':')
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("awg"))
+    {
+        parse_awg_endpoint(value, false)
+    } else {
+        value
+            .parse()
+            .with_context(|| format!("failed to parse peer URI: {value}"))
     }
 }
 
@@ -769,9 +807,7 @@ impl NetworkOptions {
             peers.reserve(peers.len() + self.peers.len());
             for p in &self.peers {
                 peers.push(PeerConfig {
-                    uri: p
-                        .parse()
-                        .with_context(|| format!("failed to parse peer uri: {}", p))?,
+                    uri: parse_cli_peer(p)?,
                     peer_public_key: None,
                 });
             }
@@ -781,7 +817,7 @@ impl NetworkOptions {
         if self.no_listener || !self.listeners.is_empty() {
             cfg.set_listeners(
                 Cli::parse_listeners(self.no_listener, self.listeners.clone())
-                    .with_context(|| format!("failed to parse listeners: {:?}", self.listeners))?
+                    .context("failed to parse configured listeners")?
                     .into_iter()
                     .map(|s| s.parse().unwrap())
                     .collect(),
@@ -806,9 +842,7 @@ impl NetworkOptions {
         if let Some(external_nodes) = self.external_node.as_ref() {
             let mut old_peers = cfg.get_peers();
             old_peers.push(PeerConfig {
-                uri: external_nodes.parse().with_context(|| {
-                    format!("failed to parse external node uri: {}", external_nodes)
-                })?,
+                uri: parse_cli_peer(external_nodes)?,
                 peer_public_key: None,
             });
             cfg.set_peers(old_peers);
@@ -917,6 +951,9 @@ impl NetworkOptions {
 
         if let Some(ref credential_file) = self.credential_file {
             cfg.set_credential_file(Some(credential_file.clone()));
+        }
+        if let Some(profile) = &self.amneziawg_profile {
+            cfg.set_amneziawg_profile(profile.clone());
         }
 
         if let Some(ref credential_secret) = self.credential {
@@ -1396,6 +1433,7 @@ async fn run_with_manager(
             control.set_no_delete(true);
         }
 
+        RuntimeAwgConfig::validate_urls_before_logging(&cfg)?;
         log::info!(
             "\
             Starting easytier from config file {:?}({:?}) with config:\n\
@@ -1602,16 +1640,17 @@ async fn validate_config(cli: &Cli) -> anyhow::Result<()> {
         .ok_or_else(|| anyhow::anyhow!("--config-file is required when using --check-config"))?;
 
     for config_file in config_files {
-        if config_file == &PathBuf::from("-") {
+        let config = if config_file == &PathBuf::from("-") {
             let mut stdin = String::new();
             _ = tokio::io::stdin()
                 .read_to_string(&mut stdin)
                 .await
                 .context("failed to read config from stdin")?;
-            load_toml_config_from_str_with_source("stdin", stdin.as_str())?;
+            load_toml_config_from_str_with_source("stdin", stdin.as_str())?
         } else {
-            load_toml_config_from_path(config_file)?;
+            load_toml_config_from_path(config_file)?
         };
+        RuntimeAwgConfig::load(&config)?;
     }
 
     Ok(())
@@ -1804,6 +1843,23 @@ mod tests {
                 input
             );
         }
+    }
+
+    #[test]
+    fn cli_amneziawg_requires_explicit_urls() {
+        let enabled = cfg!(feature = "amneziawg");
+        let listener = "awg://127.0.0.1:0";
+        let peer = "awg://[::1]:11885";
+        assert_eq!(
+            Cli::parse_listeners(false, vec![listener.to_owned()]).is_ok(),
+            enabled
+        );
+        assert_eq!(parse_cli_peer(peer).is_ok(), enabled);
+        assert!(parse_cli_peer(listener).is_err());
+        assert!(Cli::parse_listeners(false, vec!["awg".to_owned()]).is_err());
+        assert!(Cli::parse_listeners(false, vec!["awg://127.0.0.1".to_owned()]).is_err());
+        let err = parse_cli_peer("awg://127.0.0.1:11885?key=secret-value").unwrap_err();
+        assert!(!format!("{err:#}").contains("secret-value"));
     }
 
     #[test]

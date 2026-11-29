@@ -455,6 +455,7 @@ struct Config {
     stun_servers_v6: Option<Vec<String>>,
 
     credential_file: Option<PathBuf>,
+    amneziawg_profile: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     managed_credentials: Vec<ManagedCredentialConfig>,
     source: Option<ConfigSourceConfig>,
@@ -511,6 +512,15 @@ impl Default for TomlConfig {
 }
 
 impl TomlConfig {
+    /// Local path to an AmneziaWG profile. Transport keys are stored in the profile file.
+    pub fn amneziawg_profile(&self) -> Option<PathBuf> {
+        self.config.lock().unwrap().amneziawg_profile.clone()
+    }
+
+    pub fn set_amneziawg_profile(&self, path: PathBuf) {
+        self.config.lock().unwrap().amneziawg_profile = Some(path);
+    }
+
     fn normalize_config_source(config: &mut Config) {
         if matches!(
             config.source.as_ref().map(|source| source.source),

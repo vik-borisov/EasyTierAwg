@@ -36,7 +36,26 @@ pub(crate) const fn protocol_transport(scheme: &str) -> Option<ProtocolTransport
 }
 
 pub(crate) const fn protocol_uses_udp(scheme: &str) -> bool {
-    matches!(protocol_transport(scheme), Some(ProtocolTransport::Udp(_)))
+    matches!(scheme.as_bytes(), b"awg")
+        || matches!(protocol_transport(scheme), Some(ProtocolTransport::Udp(_)))
+}
+
+/// Validates an explicit native AmneziaWG listener or static peer endpoint.
+pub fn validate_awg_url(url: &Url, allow_ephemeral_port: bool) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        url.scheme() == "awg"
+            && url.host().is_some()
+            && url
+                .port()
+                .is_some_and(|port| allow_ephemeral_port || port != 0)
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.path().is_empty()
+            && url.query().is_none()
+            && url.fragment().is_none(),
+        "AmneziaWG requires awg://host:port without credentials, path, query, or fragment"
+    );
+    Ok(())
 }
 
 /// Returns the listener-port offset used when expanding a single base port

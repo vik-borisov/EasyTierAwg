@@ -11,6 +11,9 @@ use strum::{Display, EnumString, IntoStaticStr, VariantArray};
 pub mod common;
 pub(crate) mod protocol;
 
+#[cfg(feature = "amneziawg")]
+pub(crate) mod amneziawg;
+
 #[cfg(feature = "wireguard")]
 pub mod wireguard;
 

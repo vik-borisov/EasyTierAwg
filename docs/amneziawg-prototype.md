@@ -1,0 +1,104 @@
+# Прототип AmneziaWG 3.1
+
+Сборка с `amneziawg` добавляет транспорт `awg://`. WireSock BoringTun 0.8.0 используется в библиотечном режиме на ревизии `ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d`. Штатные `wg://` и VPN-портал используют `boringtun-easytier` 0.6.1.
+
+## Запуск пары узлов
+
+```sh
+cargo build --locked -p easytier --features amneziawg --bin easytier-core
+target/debug/easytier-core --config-file /absolute/path/node.toml
+```
+
+Укажите один явный AWG-слушатель на узле B и один статический AWG peer на узле A. Порт слушателя должен быть свободен, в том числе от `udp://` и `wg://`. Используйте IP-адрес в примере. Для DNS-имени прототип выбирает первый адрес нужного семейства. На обеих машинах задайте одинаковую штатную идентичность сети EasyTier.
+
+Основной TOML для **B** выглядит так.
+
+```toml
+instance_name = "awg-b"
+ipv4 = "10.144.144.2"
+listeners = ["awg://10.0.0.2:31123"]
+amneziawg_profile = "/absolute/path/awg-b.toml"
+
+[network_identity]
+network_name = "awg-lab"
+network_secret = "<общий секрет overlay>"
+
+[flags]
+mtu = 1080
+```
+
+На **A** используйте другой `instance_name`, адрес `10.144.144.1`, пустой `listeners = []` и собственный путь `amneziawg_profile`. Укажите адрес **B** в записи `peer` в конце файла.
+
+```toml
+[[peer]]
+uri = "awg://10.0.0.2:31123"
+```
+
+Создайте отдельную пару ключей WireGuard для каждого узла (`wg genkey` и `wg pubkey`). В локальный профиль каждого узла положите его закрытый ключ и открытый ключ соседа, оба в base64. Ограничьте доступ к профилю на уровне файловой системы, например `chmod 600`. Храните его отдельно от каталога `--config-dir`, где каждый TOML запускается как экземпляр EasyTier.
+
+```toml
+private_key = "<закрытый ключ этого узла>"
+peer_public_key = "<открытый ключ соседа>"
+h1 = [100, 101]
+h2 = [200, 201]
+h3 = [300, 301]
+h4 = [400, 401]
+s1 = 20
+s2 = 24
+s3 = 16
+s4 = 32
+jc = 2
+jmin = 73
+jmax = 90
+random_trailers = true
+```
+
+Профиль поддерживает заголовки `h1`–`h4` включительными диапазонами, префиксы `s1`–`s4` до 64 байт, до 8 предварительных дейтаграмм длиной до 1200 байт, `random_trailers`, опциональный `header_protection_key` и `content_padding_addition = [min, max]` до 32 байт. Cookie-защита активна при значении `disable_cookies = false`, это значение по умолчанию. `disable_cookies` применяется локально на каждом узле. Заголовки, префиксы, защита заголовков и `random_trailers` должны быть совместимы на обоих концах. `I1`–`I5`, PSK и настройка таймеров через локальный профиль выходят за рамки прототипа.
+
+Лимит дейтаграммы UDP составляет 1232 байта, лимит внутреннего IPv4-конверта EasyTier составляет 1136 байт. Для запуска с TUN задайте MTU не выше 1080 и используйте IPv4 overlay. MTU между узлами не согласуется. Слишком крупные пакеты отбрасываются. IPv6 можно использовать для внешнего UDP-соединения. Перенос IPv6 overlay через системный TUN с таким бюджетом пакета остаётся открытым.
+
+Прототип рассчитан на фиксированный endpoint и одного ожидаемого соседа на узел. После допуска соединение закрепляется за парой IP и порта. Новый адрес принимается после закрытия сессии и новой аутентификации. Автоматический поиск AWG-соседей, AWG NAT punching и управляемое редактирование профиля остаются за рамками прототипа.
+
+## Локальные проверки
+
+```sh
+cargo check --locked -p easytier --no-default-features --features amneziawg --lib
+cargo check --locked -p easytier --all-targets
+cargo build --locked -p easytier --bin easytier-core
+cargo test --locked -p easytier --features amneziawg --lib amneziawg
+cargo test --locked -p easytier --features amneziawg --lib wireguard
+GOPROXY=https://proxy.golang.org cargo test --locked -p easytier \
+  --features amneziawg --test amneziawg_interop -- --ignored --nocapture
+```
+
+Для последней команды нужен Go 1.25 и соседний клон `amneziawg-go` на `08fe3d33bbb116be09a6183d02609311b8b0c9e8`. `AWG_GO_DIR` и `AWG_GO_REV` позволяют выбрать другой локальный клон и его ревизию. Для исторического `b5928efb6ca19f0153958460c3d141f04abc5c2e` стенд прогревает ChannelTUN пустым кадром после загрузки профиля. Без этого начальное чтение Go может использовать старое значение `S4`. Исправление `7a9b2d2` есть в новой ревизии.
+
+Стенд сравнивает переданные IPv4/IPv6-пакеты в обе стороны. Проверки выполнены на обеих ревизиях Go на macOS arm64.
+
+| Профиль или условие | Результат |
+| --- | --- |
+| Vanilla WG, AWG H/S/J, оба флага AWG 3.1 по отдельности и вместе | Доставка с инициатором Rust или Go |
+| `DisableCookies` только в Rust или только в Go | Доставка с инициатором Rust или Go |
+| Защита заголовков, CPA, совместный профиль со сменой сессионных ключей | Доставка, смена ключей подтверждена в совместном профиле |
+| Несовпадающий `H1` или неверный открытый ключ | Отказ доставки с обоими инициаторами |
+| Инициатор Go, принудительная нагрузка Rust через IPv6 UDP | С включённой защитой получен cookie challenge, с `DisableCookies` обмен идёт без него |
+
+## Проверки Linux-стенда
+
+Нужны `iproute2`, `bridge-utils`, `ping`, `/dev/net/tun`, WireGuard в ядре и права на сетевые пространства имён.
+
+Workflow `EasyTier AWG Linux` запускается на `ubuntu-24.04` при push ветки `ci/awg-linux` или `ci/awg-linux/**`. Ручной запуск в Actions будет доступен после появления workflow в ветке по умолчанию. Workflow проверяет `full,amneziawg`, штатные WG mesh и VPN-портал, обе закреплённые ревизии `amneziawg-go` и реальную передачу через TUN. [Правила запуска GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+
+Проверку TUN можно запустить отдельно на Linux. Сценарий создаёт два временных сетевых пространства, соединяет их veth с MTU 1280, генерирует ключи и проверяет маршруты и IPv4 ICMP в обе стороны через системный TUN EasyTier.
+
+```sh
+cargo build --locked -p easytier --features full,amneziawg --bin easytier-core
+sudo bash .github/scripts/test-awg-linux-netns.sh "$PWD/target/debug/easytier-core"
+```
+
+Для пилота остаются следующие проверки.
+
+- Три узла с рёбрами AWG и смешанными транспортами, резервный маршрут при отказе промежуточного узла и время сходимости. Записать маршрут и проверить настройки overlay-шифрования.
+- MTU внешнего пути 1500, падение PMTU, задержка, потеря и переупорядочивание дейтаграмм. Снять UDP-захват, нагрузочные показатели cookie, памяти и ограничения очередей.
+
+Для решения о пилоте нужны эти прогоны и сравнение с `wg://` на одинаковых MTU, топологии и нагрузке. Сохраните пропускную способность, распределения RTT и времени handshake, CPU, RSS и размер бинарников.

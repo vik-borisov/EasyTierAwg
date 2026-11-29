@@ -985,6 +985,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "boringtun"
+version = "0.8.0"
+source = "git+https://github.com/Wiresock-Foundation/wiresock-boringtun.git?rev=ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d#ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d"
+dependencies = [
+ "aes 0.8.4",
+ "base64 0.23.1",
+ "blake2 0.10.6",
+ "chacha20 0.9.1",
+ "chacha20poly1305 0.10.1",
+ "hex",
+ "hmac 0.12.1",
+ "ip_network",
+ "ip_network_table",
+ "libc",
+ "nix 0.31.3",
+ "parking_lot 0.12.5",
+ "portable-atomic",
+ "rand_chacha 0.3.1",
+ "rand_core 0.6.4",
+ "ring",
+ "subtle",
+ "tracing",
+ "untrusted",
+ "x25519-dalek 2.0.1",
+]
+
+[[package]]
 name = "boringtun-easytier"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2526,6 +2553,7 @@ dependencies = [
  "atomic_refcell",
  "base64 0.22.1",
  "bon",
+ "boringtun",
  "boringtun-easytier",
  "bytecodec",
  "byteorder",

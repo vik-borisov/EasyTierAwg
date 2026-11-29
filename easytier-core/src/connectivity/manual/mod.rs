@@ -21,7 +21,9 @@ use url::Url;
 use crate::tunnel::ring::RingTunnelRegistry;
 use crate::{
     connectivity::{
-        protocol::{ClientProtocolUpgrader, ProtocolTransport, protocol_transport},
+        protocol::{
+            ClientProtocolUpgrader, ProtocolTransport, protocol_transport, validate_awg_url,
+        },
         transport::{self, ConnectedByteStream, ConnectedTransport, UdpSessionMode},
     },
     events::{CoreEvent, CoreEventSink},
@@ -51,10 +53,20 @@ fn is_manual_endpoint_scheme(scheme: &str) -> bool {
 
 /// Checks supported connector and discovery schemes without resolving the URL.
 pub fn validate_manual_url(url: &Url) -> anyhow::Result<()> {
-    if ManualTransport::from_url(url).is_ok() || is_manual_endpoint_scheme(url.scheme()) {
+    if url.scheme() == "awg" {
+        anyhow::bail!("AmneziaWG requires an explicit native static connector");
+    } else if ManualTransport::from_url(url).is_ok() || is_manual_endpoint_scheme(url.scheme()) {
         Ok(())
     } else {
         anyhow::bail!("unsupported core manual connector URL: {url}")
+    }
+}
+
+fn validate_host_manual_url(url: &Url, has_awg_connector: bool) -> anyhow::Result<()> {
+    if url.scheme() == "awg" && has_awg_connector {
+        validate_awg_url(url, false)
+    } else {
+        validate_manual_url(url)
     }
 }
 
@@ -181,7 +193,7 @@ where
         requested_url: Url,
         ip_version: IpVersion,
     ) -> anyhow::Result<Box<dyn Tunnel>> {
-        validate_manual_url(&requested_url)?;
+        validate_host_manual_url(&requested_url, self.host.supports_external_tunnel("awg"))?;
         let endpoint = resolve_manual_endpoint(
             self.endpoint_resolver.as_ref(),
             convert_idn_to_ascii(requested_url.clone())?,
@@ -317,7 +329,9 @@ impl ManualConnectorOptions {
         url: &Url,
         protocol: &dyn ClientProtocolUpgrader<TcpSocket>,
     ) -> Duration {
-        if is_manual_endpoint_scheme(url.scheme()) {
+        if url.scheme() == "awg" {
+            Duration::from_secs(15)
+        } else if is_manual_endpoint_scheme(url.scheme()) {
             self.endpoint_discovery_timeout
         } else {
             protocol
@@ -499,7 +513,7 @@ where
     }
 
     pub fn add_connector(&self, url: Url) -> anyhow::Result<()> {
-        validate_manual_url(&url)?;
+        validate_host_manual_url(&url, self.data.host.supports_external_tunnel("awg"))?;
         let _state_guard = self.data.state.state_lock.lock().unwrap();
         self.data.state.removed.remove(&url);
         if !self.data.state.reconnecting.contains(&url) {
@@ -671,7 +685,14 @@ async fn resolve_manual_endpoint(
         if !visited.insert(url.clone()) {
             anyhow::bail!("manual endpoint resolution cycle detected at {url}");
         }
-        if ManualTransport::from_url(&url).is_ok() {
+        if url.scheme() == "awg" {
+            anyhow::ensure!(
+                tunnel_prefixes.is_empty(),
+                "AmneziaWG requires an explicitly configured peer URL"
+            );
+            validate_awg_url(&url, false)?;
+        }
+        if url.scheme() == "awg" || ManualTransport::from_url(&url).is_ok() {
             return Ok(ResolvedManualEndpoint {
                 url,
                 tunnel_prefixes,
@@ -693,11 +714,15 @@ fn apply_resolved_endpoint_info(
     requested_url: Url,
     tunnel_prefixes: Vec<String>,
 ) -> Box<dyn Tunnel> {
-    if tunnel_prefixes.is_empty() {
+    if tunnel_prefixes.is_empty() && requested_url.scheme() != "awg" {
         return tunnel;
     }
     let inner_info = tunnel.info().unwrap_or_default();
-    let tunnel_type = format!("{}-{}", tunnel_prefixes.join("-"), inner_info.tunnel_type);
+    let tunnel_type = if tunnel_prefixes.is_empty() {
+        inner_info.tunnel_type
+    } else {
+        format!("{}-{}", tunnel_prefixes.join("-"), inner_info.tunnel_type)
+    };
     Box::new(ResolvedManualTunnel {
         inner: tunnel,
         info: TunnelInfo {
@@ -764,7 +789,7 @@ async fn reconnect<H>(data: Arc<ManualConnectorData<H>>, url: Url) -> anyhow::Re
 where
     H: ManualConnectorHost,
 {
-    validate_manual_url(&url)?;
+    validate_host_manual_url(&url, data.host.supports_external_tunnel("awg"))?;
     let connect_timeout = data.options.connect_timeout(&url, data.protocol.as_ref());
     tracing::debug!(%url, "manual reconnect start");
     let normalized_url = match convert_idn_to_ascii(url.clone()) {
@@ -1104,7 +1129,8 @@ pub(crate) async fn resolve_url_addrs(
     Ok(addrs)
 }
 
-pub(crate) fn convert_idn_to_ascii(mut url: Url) -> anyhow::Result<Url> {
+/// Normalizes a connector URL's internationalized hostname for DNS and endpoint comparison.
+pub fn convert_idn_to_ascii(mut url: Url) -> anyhow::Result<Url> {
     if url.is_special() {
         return Ok(url);
     }

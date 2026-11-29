@@ -1,0 +1,125 @@
+name: EasyTier AWG Linux
+
+on:
+  push:
+    branches:
+      - ci/awg-linux
+      - 'ci/awg-linux/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EASYTIER_TEST_FEATURES: full,amneziawg
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      AMNEZIAWG_GO_CURRENT: '08fe3d33bbb116be09a6183d02609311b8b0c9e8'
+      AMNEZIAWG_GO_BASELINE: 'b5928efb6ca19f0153958460c3d141f04abc5c2e'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare the EasyTier build environment
+        uses: ./.github/actions/prepare-build
+        with:
+          gui: 'false'
+          pnpm: 'false'
+          token: ${{ github.token }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Prepare Linux networking
+        run: |
+          sudo apt-get install -y bridge-utils iproute2 iputils-ping iptables jq libssl-dev wireguard-tools
+          sudo modprobe br_netfilter
+          sudo modprobe tun
+          sudo modprobe wireguard
+          if [[ ! -e /dev/net/tun ]]; then
+            sudo install -d /dev/net
+            sudo mknod /dev/net/tun c 10 200
+          fi
+          test -c /dev/net/tun
+          sudo unshare --net true
+          sudo sysctl -w net.bridge.bridge-nf-call-iptables=0 \
+            net.bridge.bridge-nf-call-ip6tables=0 net.ipv6.conf.lo.disable_ipv6=0
+          sudo ip -6 addr replace 2001:db8::2/64 dev lo
+
+      - name: Test the AWG transport and two-node overlay
+        run: cargo test --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --lib amneziawg
+
+      - name: Test WireGuard mesh and VPN portal
+        run: |
+          test_bin="$(cargo test --locked -p easytier --features "$EASYTIER_TEST_FEATURES" \
+            --lib --no-run --message-format=json | jq -er '
+              select(.reason == "compiler-artifact" and .target.name == "easytier"
+                and .profile.test and .executable != null) | .executable
+            ')"
+          test -x "$test_bin"
+          test_list="$("$test_bin" --list)"
+          mapfile -t wg_cases < <(printf '%s\n' "$test_list" | sed -nE \
+            's/^(tests::three_node::basic_three_node_test::.*wg.*|tests::three_node::wireguard_vpn_portal[^ ]*): test$/\1/p')
+          if ! printf '%s\n' "${wg_cases[@]}" | grep -q '^tests::three_node::basic_three_node_test::'; then
+            echo '::error::No WireGuard three-node mesh tests found'
+            exit 1
+          fi
+          if ! printf '%s\n' "${wg_cases[@]}" | grep -q '^tests::three_node::wireguard_vpn_portal'; then
+            echo '::error::No WireGuard VPN portal tests found'
+            exit 1
+          fi
+          sudo "$test_bin" --test-threads=1 --exact "${wg_cases[@]}"
+
+      - name: Test AWG through system TUN interfaces in Linux namespaces
+        run: |
+          cargo build --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --bin easytier-core
+          sudo bash .github/scripts/test-awg-linux-netns.sh \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")"
+
+      - name: Check out current amneziawg-go
+        uses: actions/checkout@v5
+        with:
+          repository: amnezia-vpn/amneziawg-go
+          ref: ${{ env.AMNEZIAWG_GO_CURRENT }}
+          path: .interop/amneziawg-go-current
+          persist-credentials: false
+
+      - name: Check out baseline amneziawg-go
+        uses: actions/checkout@v5
+        with:
+          repository: amnezia-vpn/amneziawg-go
+          ref: ${{ env.AMNEZIAWG_GO_BASELINE }}
+          path: .interop/amneziawg-go-baseline
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: |
+            .interop/amneziawg-go-current/go.sum
+            .interop/amneziawg-go-baseline/go.sum
+
+      - name: Test Rust and current amneziawg-go over UDP
+        env:
+          AWG_GO_DIR: ${{ github.workspace }}/.interop/amneziawg-go-current
+          AWG_GO_REV: ${{ env.AMNEZIAWG_GO_CURRENT }}
+        run: cargo test --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --test amneziawg_interop -- --ignored --nocapture
+
+      - name: Test Rust and baseline amneziawg-go over UDP
+        env:
+          AWG_GO_DIR: ${{ github.workspace }}/.interop/amneziawg-go-baseline
+          AWG_GO_REV: ${{ env.AMNEZIAWG_GO_BASELINE }}
+        run: cargo test --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --test amneziawg_interop -- --ignored --nocapture

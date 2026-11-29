@@ -18,6 +18,8 @@ use easytier_core::{
 };
 
 use crate::common::global_ctx::GlobalCtxEvent;
+#[cfg(any(test, feature = "web-client"))]
+use crate::instance::host::native_instance_host;
 #[cfg(feature = "public-ipv6-provider")]
 use crate::instance::public_ipv6_provider::runtime_public_ipv6_provider_platform;
 use crate::{
@@ -25,7 +27,8 @@ use crate::{
     common::{config::TomlConfig, global_ctx::GlobalCtx},
     host_runtime::native_host_runtime,
     instance::config::{
-        compact_runtime_core_host_config, runtime_core_host_config, runtime_peer_credential_storage,
+        RuntimeAwgConfig, compact_runtime_core_host_config, runtime_core_host_config,
+        runtime_peer_credential_storage,
     },
     instance::listeners::RuntimeExternalListenerFactory,
     instance::runtime_host::NativeInstanceRuntimeHost,
@@ -34,7 +37,7 @@ use crate::{
 #[cfg(feature = "tun")]
 use super::shared_virtual_nic::ArcSharedVirtualNicRegistry;
 use super::{
-    host::{NativeInstanceHost, native_instance_host},
+    host::{NativeInstanceHost, native_instance_host_with_awg},
     runtime_executor::NativeInstanceExecutor,
 };
 #[cfg(feature = "kcp")]
@@ -54,6 +57,12 @@ pub(super) fn compose_native_core_instance(
     compact_runtime: bool,
     executor: Option<Arc<NativeInstanceExecutor>>,
 ) -> anyhow::Result<Arc<NativeCoreInstance>> {
+    let awg = RuntimeAwgConfig::load(&toml_config)?;
+    #[cfg(feature = "amneziawg")]
+    anyhow::ensure!(
+        !compact_runtime || awg.profile.is_none(),
+        "AmneziaWG requires the full native instance runtime"
+    );
     let host_config = if compact_runtime {
         compact_runtime_core_host_config()
     } else {
@@ -76,10 +85,15 @@ pub(super) fn compose_native_core_instance(
         process_runtime,
         runtime_host.clone(),
         host_config,
+        &awg,
     );
     adapters.instance_runtime = runtime_host;
     NativeCoreInstance::from_toml(toml_config, adapters)
 }
+
+#[cfg(all(test, feature = "amneziawg"))]
+#[path = "composition/amneziawg_tests.rs"]
+mod amneziawg_tests;
 
 impl CoreEventSink for GlobalCtx {
     fn emit(&self, event: CoreEvent) {
@@ -192,7 +206,12 @@ pub(crate) fn runtime_core_host_adapters(
     let host = native_instance_host(global_ctx.clone());
     let runtime_dns = native_host_runtime();
     let adapters = CoreHostAdapters::new(host, runtime_dns, packet_sink, process_runtime);
-    configure_runtime_core_host_adapters(global_ctx, adapters, runtime_core_host_config())
+    configure_runtime_core_host_adapters(
+        global_ctx,
+        adapters,
+        runtime_core_host_config(),
+        &RuntimeAwgConfig::default(),
+    )
 }
 
 #[cfg(test)]
@@ -205,7 +224,12 @@ pub(crate) fn runtime_core_host_adapters_with_packet_egress(
     let runtime_dns = native_host_runtime();
     let adapters =
         CoreHostAdapters::new_with_packet_egress(host, runtime_dns, packet_egress, process_runtime);
-    configure_runtime_core_host_adapters(global_ctx, adapters, runtime_core_host_config())
+    configure_runtime_core_host_adapters(
+        global_ctx,
+        adapters,
+        runtime_core_host_config(),
+        &RuntimeAwgConfig::default(),
+    )
 }
 
 fn runtime_core_host_adapters_with_packet_egress_and_config(
@@ -213,18 +237,20 @@ fn runtime_core_host_adapters_with_packet_egress_and_config(
     process_runtime: Arc<CoreProcessRuntime>,
     packet_egress: Arc<dyn PacketEgressHost>,
     host_config: easytier_core::instance::CoreInstanceHostConfig,
+    awg: &RuntimeAwgConfig,
 ) -> CoreHostAdapters<NativeInstanceHost> {
-    let host = native_instance_host(global_ctx.clone());
+    let host = native_instance_host_with_awg(global_ctx.clone(), awg);
     let runtime_dns = native_host_runtime();
     let adapters =
         CoreHostAdapters::new_with_packet_egress(host, runtime_dns, packet_egress, process_runtime);
-    configure_runtime_core_host_adapters(global_ctx, adapters, host_config)
+    configure_runtime_core_host_adapters(global_ctx, adapters, host_config, awg)
 }
 
 fn configure_runtime_core_host_adapters(
     global_ctx: ArcGlobalCtx,
     mut adapters: CoreHostAdapters<NativeInstanceHost>,
     host_config: easytier_core::instance::CoreInstanceHostConfig,
+    awg: &RuntimeAwgConfig,
 ) -> CoreHostAdapters<NativeInstanceHost> {
     #[cfg(test)]
     adapters.replace_stun_provider(Arc::new(crate::common::stun::MockStunInfoCollector {
@@ -240,7 +266,7 @@ fn configure_runtime_core_host_adapters(
         adapters.wrapped_transports = runtime_wrapped_transport_engines(&host_config);
     }
     adapters.protocol = Some(runtime_client_protocol_upgrader(global_ctx.clone()));
-    adapters.external_listener_factory = Some(Arc::new(RuntimeExternalListenerFactory));
+    adapters.external_listener_factory = Some(Arc::new(RuntimeExternalListenerFactory::new(awg)));
     adapters.server_protocol = Some(runtime_server_protocol_upgrader(global_ctx.clone()));
     #[cfg(feature = "upnp")]
     if host_config.upnp_enabled {
