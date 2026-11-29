@@ -126,6 +126,8 @@ enable_ipv6 = true
 enable_encryption = true
 encryption_algorithm = "aes-gcm"
 latency_first = false
+# Each leaf has two isolated underlay interfaces. Use the kernel route to pick the source IP.
+bind_device = false
 disable_p2p = true
 disable_upnp = true
 disable_udp_hole_punching = true
