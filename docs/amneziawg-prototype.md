@@ -57,6 +57,12 @@ random_trailers = true
 
 IPv4 и IPv6 можно использовать для внешнего UDP-соединения и внутри TUN. Внешний лимит одной дейтаграммы составляет 1232 байта. Кадры EasyTier, которые превышают допустимый размер одной дейтаграммы, AWG передаёт частями внутри зашифрованной сессии и собирает на принимающей стороне. Если ОС отклоняет отправку по размеру, AWG уменьшает бюджет для этой сессии и повторно разбивает кадр. Настраивайте TUN MTU обычным способом EasyTier.
 
+## Переход с `wg://` на `awg://`
+
+Сначала разверните сборку с `amneziawg` на концах одного ребра. Добавьте `awg://` на свободном UDP-порту принимающего узла и укажите этот адрес в списке `peer` второго узла. Сохраните идентичность сети и адреса TUN. WG-связи остальных узлов могут продолжать обслуживать тот же overlay.
+
+В `easytier-cli peer list` проверьте активное AWG-соединение с нужным соседом. В `easytier-cli route list` проверьте следующий узел для удалённых overlay-адресов и подтвердите доставку через TUN. После проверки можно убрать старую запись `wg://` на этом ребре. Для отката верните прежний WG-слушатель и запись соседа, затем повторите проверку маршрута и доставки.
+
 ## Локальные проверки
 
 ```sh
@@ -83,9 +89,9 @@ GOPROXY=https://proxy.golang.org cargo test --locked -p easytier \
 
 ## Проверки Linux-стенда
 
-Нужны `iproute2`, `bridge-utils`, `ping`, `/dev/net/tun`, WireGuard в ядре и права на сетевые пространства имён.
+Для всего набора нужны `iproute2`, `bridge-utils`, `iputils-ping`, `jq`, `iperf3`, `/dev/net/tun`, WireGuard в ядре и права на сетевые пространства имён.
 
-Workflow `EasyTier AWG Linux` запускается на `ubuntu-24.04` при push ветки `ci/awg-linux` или `ci/awg-linux/**`. Ручной запуск в Actions будет доступен после появления workflow в ветке по умолчанию. Workflow проверяет `full,amneziawg`, штатные WG mesh и VPN-портал, обе закреплённые ревизии `amneziawg-go` и парные прогоны WG и AWG на одинаковой трёхузловой топологии с системными TUN. [Правила запуска GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+Workflow `EasyTier AWG Linux` запускается на `ubuntu-24.04` при push ветки `ci/awg-linux` или `ci/awg-linux/**`. Ручной запуск в Actions доступен при наличии workflow в ветке по умолчанию. Workflow проверяет `full,amneziawg`, стандартную сборку без AWG, сборку библиотеки с AWG без WG, штатные WG mesh и VPN-портал, обе закреплённые ревизии `amneziawg-go` и TUN в Linux. [Правила запуска GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
 
 Проверку TUN можно запустить отдельно на Linux. Сценарий создаёт два временных сетевых пространства, соединяет их veth с MTU 1280, генерирует ключи и проверяет маршруты и IPv4 ICMP в обе стороны через системный TUN EasyTier.
 
@@ -102,4 +108,18 @@ sudo bash .github/scripts/test-wg-awg-linux-parity.sh \
   "$PWD/target/debug/easytier-core" "$PWD/target/debug/easytier-cli"
 ```
 
-Для нагрузочного сравнения с `wg://` используйте одинаковые MTU, топологию, задержку и потери. Сравните пропускную способность, распределения RTT и времени handshake, CPU, RSS и размер бинарников.
+Четырёхузловой тест проверяет переключение между двумя маршрутами через разных ретрансляторов. Он запускает контрольный сценарий на WG, затем ту же топологию с одним AWG- и одним WG-ребром на каждом маршруте. В обоих случаях настроено шифрование overlay AES-GCM. Стенд проверяет два перехода по таблице маршрутов, изолирует выбранный ретранслятор и фиксирует время до первого успешного ответа через резервный путь отдельно для IPv4 и IPv6 в двух направлениях. В журнале указано, где шёл обратный маршрут до отказа.
+
+```sh
+sudo bash .github/scripts/test-wg-awg-linux-failover.sh \
+  "$PWD/target/debug/easytier-core" "$PWD/target/debug/easytier-cli"
+```
+
+Парный замер запускает WG и AWG на одинаковом двухузловом стенде с IPv4 и заданным MTU 1380. Для каждого транспорта он отправляет 100 ICMP-запросов и запускает один пятисекундный поток TCP через `iperf3`. В сводку `BASELINE` попадают пропускная способность на приёме, p50/p95/p99 RTT, время запуска с подготовкой TUN и маршрута, суммарный CPU и RSS двух процессов EasyTier и размер общей debug-сборки. CI также сравнивает размер `easytier-core` с `full,amneziawg` и с `full`.
+
+```sh
+sudo bash .github/scripts/test-wg-awg-linux-baseline.sh \
+  "$PWD/target/debug/easytier-core" "$PWD/target/debug/easytier-cli"
+```
+
+Перечисленные сценарии подтверждают Linux на veth и TUN. Отдельной проверки требуют прямой AWG-путь через NAT, поведение в сетях с потерями и фильтрацией, время каждого рукопожатия по отдельности, длительные нагрузки и остальные платформы.

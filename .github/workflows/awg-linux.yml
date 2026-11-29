@@ -45,7 +45,8 @@ jobs:
 
       - name: Prepare Linux networking
         run: |
-          sudo apt-get install -y bridge-utils iproute2 iputils-ping iptables jq libssl-dev wireguard-tools
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            bridge-utils iperf3 iproute2 iputils-ping iptables jq libssl-dev wireguard-tools
           sudo modprobe br_netfilter
           sudo modprobe tun
           sudo modprobe wireguard
@@ -96,6 +97,26 @@ jobs:
             "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")" \
             "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-cli")"
 
+      - name: Test failover on a mixed WireGuard and AWG mesh
+        run: |
+          sudo bash .github/scripts/test-wg-awg-linux-failover.sh \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")" \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-cli")"
+
+      - name: Measure the WireGuard and AWG Linux baseline
+        run: |
+          sudo bash .github/scripts/test-wg-awg-linux-baseline.sh \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")" \
+            "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-cli")" \
+            | tee "$RUNNER_TEMP/wg-awg-baseline.log"
+          {
+            echo '### WireGuard and AWG baseline on Linux'
+            echo
+            echo '```text'
+            grep '^BASELINE ' "$RUNNER_TEMP/wg-awg-baseline.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check out current amneziawg-go
         uses: actions/checkout@v5
         with:
@@ -130,3 +151,13 @@ jobs:
           AWG_GO_DIR: ${{ github.workspace }}/.interop/amneziawg-go-baseline
           AWG_GO_REV: ${{ env.AMNEZIAWG_GO_BASELINE }}
         run: cargo test --locked -p easytier --features "$EASYTIER_TEST_FEATURES" --test amneziawg_interop -- --ignored --nocapture
+
+      - name: Check builds without AWG and with AWG but without WireGuard
+        run: |
+          core="${CARGO_TARGET_DIR:-target}/debug/easytier-core"
+          with_awg=$(stat -c %s "$core")
+          cargo build --locked -p easytier --features full --bin easytier-core
+          without_awg=$(stat -c %s "$core")
+          printf '\nEasyTier core debug size with AWG: %s bytes, without AWG: %s bytes.\n' \
+            "$with_awg" "$without_awg" | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo check --locked -p easytier --no-default-features --features amneziawg --lib
