@@ -1,6 +1,6 @@
 use boringtun_amneziawg::{
     noise::{amnezia::AmneziaConfig, handshake::ObfuscationRanges},
-    x25519::StaticSecret,
+    x25519::{PublicKey, StaticSecret},
 };
 use easytier_core::packet::{PEER_MANAGER_HEADER_SIZE, WG_TUNNEL_HEADER_SIZE};
 use futures::StreamExt;
@@ -212,9 +212,8 @@ fn awg_fragments_are_reassembled_out_of_order() {
     let mut sender = FrameCodec::default();
     let mut receiver = FrameCodec::default();
     let payload: Vec<u8> = (0..1600).map(|index| index as u8).collect();
-    let fragments = sender
-        .encode(ZCPacket::new_with_payload(&payload), 400)
-        .unwrap();
+    let frame = FrameCodec::prepare(ZCPacket::new_with_payload(&payload)).unwrap();
+    let fragments = sender.encode(&frame, 400).unwrap();
     assert!(fragments.len() > 2);
     assert!(fragments.iter().all(|fragment| fragment.len() <= 400));
     for fragment in fragments.iter().skip(1).rev() {
@@ -230,9 +229,8 @@ fn awg_malformed_fragments_do_not_poison_valid_reassembly() {
     let mut sender = FrameCodec::default();
     let mut receiver = FrameCodec::default();
     let payload = [0x26; 1400];
-    let fragments = sender
-        .encode(ZCPacket::new_with_payload(&payload), MAX_INNER_IP)
-        .unwrap();
+    let frame = FrameCodec::prepare(ZCPacket::new_with_payload(&payload)).unwrap();
+    let fragments = sender.encode(&frame, MAX_INNER_IP).unwrap();
     let mut invalid = fragments[0].to_vec();
     let ip_header_len = usize::from(invalid[0] & 0x0f) * 4;
     invalid[ip_header_len + 8..ip_header_len + 10].copy_from_slice(&u16::MAX.to_be_bytes());
@@ -305,4 +303,72 @@ async fn awg_network_default_accepts_two_live_peers() {
     received.sort_unstable();
     assert_eq!(received, [b"first".to_vec(), b"second".to_vec()]);
     assert_eq!(listener.connection_counter().get(), Some(2));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn awg_retries_a_frame_after_the_udp_mtu_decreases() {
+    use std::sync::atomic::AtomicUsize;
+
+    struct MtuLimitedSocket {
+        inner: UdpSocket,
+        limit: AtomicUsize,
+    }
+
+    #[async_trait]
+    impl VirtualUdpSocket for MtuLimitedSocket {
+        fn local_addr(&self) -> io::Result<SocketAddr> {
+            self.inner.local_addr()
+        }
+
+        async fn send_to(&self, payload: &[u8], remote: SocketAddr) -> io::Result<usize> {
+            if payload.len() > self.limit.load(Ordering::Relaxed) {
+                return Err(io::Error::from_raw_os_error(nix::libc::EMSGSIZE));
+            }
+            self.inner.send_to(payload, remote).await
+        }
+
+        async fn recv_from(&self, buf: &mut [u8]) -> io::Result<(usize, SocketAddr)> {
+            self.inner.recv_from(buf).await
+        }
+    }
+
+    let config = Arc::new(AwgConfig::for_network("path-mtu", Some("mesh-test-secret")).unwrap());
+    let mut listener = AwgListener::new(
+        Url::parse("awg://127.0.0.1:0").unwrap(),
+        SocketContext::new(),
+        config.clone(),
+    );
+    listener.listen().await.unwrap();
+    let socket = Arc::new(MtuLimitedSocket {
+        inner: UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        limit: AtomicUsize::new(MAX_UDP_PAYLOAD),
+    });
+    let path = UdpPath {
+        socket: socket.clone(),
+        remote: resolve(&listener.local_url(), IpVersion::V4).await.unwrap(),
+        source_ip: None,
+    };
+    let mut session = Session::new(&config, None).unwrap();
+    time::timeout(Duration::from_secs(2), session.dial(&path))
+        .await
+        .unwrap()
+        .unwrap();
+    socket.limit.store(720, Ordering::Relaxed);
+
+    let payload = [0x5F; 1380];
+    session
+        .encapsulate(&path, ZCPacket::new_with_payload(&payload))
+        .await
+        .unwrap();
+    let accepted = time::timeout(Duration::from_secs(2), listener.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    let AcceptedTransport::Tunnel { tunnel, .. } = accepted else {
+        panic!("expected AWG tunnel")
+    };
+    let (mut receiver, _sender) = tunnel.split();
+    assert_eq!(receiver.next().await.unwrap().unwrap().payload(), payload);
+    assert!(session.udp_budget < MAX_UDP_PAYLOAD);
 }

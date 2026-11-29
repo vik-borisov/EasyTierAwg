@@ -44,20 +44,25 @@ struct PendingFrame {
 }
 
 impl FrameCodec {
-    pub(super) fn encode(&mut self, frame: ZCPacket, max_inner: usize) -> Option<Vec<Bytes>> {
-        let max_inner = max_inner.min(MAX_INNER_IP);
+    pub(super) fn prepare(frame: ZCPacket) -> Option<Bytes> {
         let mut frame = frame.convert_type(ZCPacketType::WG);
         let len = frame.buf_len();
         if !(WG_TUNNEL_HEADER_SIZE + PEER_MANAGER_HEADER_SIZE..=MAX_FRAME).contains(&len) {
             return None;
         }
+        let header = &mut frame.mut_wg_tunnel_header()?.ipv4_header;
+        *header = ip_header(len, 0);
+        Some(frame.into_bytes())
+    }
+
+    pub(super) fn encode(&mut self, frame: &Bytes, max_inner: usize) -> Option<Vec<Bytes>> {
+        let max_inner = max_inner.min(MAX_INNER_IP);
+        let len = frame.len();
         if len <= max_inner {
-            let header = &mut frame.mut_wg_tunnel_header()?.ipv4_header;
-            *header = ip_header(len, 0);
-            return Some(vec![frame.into_bytes()]);
+            return Some(vec![frame.clone()]);
         }
 
-        let payload = frame.tunnel_payload_bytes();
+        let payload = &frame[WG_TUNNEL_HEADER_SIZE..];
         let headers = FRAGMENT_IP_HEADER + FRAGMENT_HEADER;
         let stride = max_inner.checked_sub(headers).filter(|size| *size > 0)?;
         let count = payload.len().div_ceil(stride);

@@ -236,6 +236,7 @@ impl Listener<'_> {
             let new_key = (peer.initiator, path.remote);
             self.by_initiator.insert(new_key, index);
             peer.path = path.clone();
+            peer.session.reset_path_budget();
         }
         let handled = result.handled();
         if let Some(frame) = result.frame {

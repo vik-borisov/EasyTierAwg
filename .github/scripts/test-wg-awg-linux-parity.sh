@@ -28,7 +28,7 @@ trap 'rm -rf -- "$work_dir"' EXIT
 
 run_case() (
     local protocol=$1 family=$2
-    local case_dir suffix node
+    local case_dir suffix node displayed_protocol=$protocol
     case_dir=$(mktemp -d "$work_dir/$protocol-v$family.XXXXXXXX")
     suffix=${case_dir##*.}
 
@@ -46,6 +46,8 @@ run_case() (
         underlay=([hub]=2001:db8:1::1 [left]=2001:db8:1::2 [right]=2001:db8:1::3)
         prefix_len=64
         new_right=2001:db8:1::4
+        # The peer table appends 6 for an IPv6 transport endpoint.
+        displayed_protocol="${protocol}6"
     fi
 
     stop_node() {
@@ -160,7 +162,7 @@ EOF
         if [[ $# == 3 ]]; then
             second=${overlay4[$3]}
         fi
-        rpc "$source" peer list 2>/dev/null | jq -e --arg protocol "$protocol" \
+        rpc "$source" peer list 2>/dev/null | jq -e --arg protocol "$displayed_protocol" \
             --arg first "$first" --arg second "$second" '
             map(select(.cost == "p2p" and (.tunnel_proto | split(",") | index($protocol) != null)))
             | map(.ipv4) as $direct

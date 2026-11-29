@@ -10,12 +10,8 @@ use std::{
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use boringtun_amneziawg::{
-    noise::{
-        AuthenticatedPacketKind, Tunn, TunnResult, errors::WireGuardError,
-        rate_limiter::RateLimiter,
-    },
-    x25519::PublicKey,
+use boringtun_amneziawg::noise::{
+    AuthenticatedPacketKind, Tunn, TunnResult, errors::WireGuardError, rate_limiter::RateLimiter,
 };
 use easytier_core::{
     connectivity::protocol::{protocol_default_port, validate_awg_url},
@@ -53,7 +49,10 @@ use framing::FrameCodec;
 // A 1280-byte IPv6 path has 1232 bytes available after the IPv6 and UDP headers.
 const MAX_UDP_PAYLOAD: usize = 1232;
 // 16-byte aligned plaintext, plus a 32-byte WireGuard envelope and up to 64 bytes of S4.
-pub(super) const MAX_INNER_IP: usize = MAX_UDP_PAYLOAD - 32 - 64;
+const MAX_DATA_OVERHEAD: usize = 32 + 64;
+pub(super) const MAX_INNER_IP: usize = MAX_UDP_PAYLOAD - MAX_DATA_OVERHEAD;
+const MIN_UDP_BUDGET: usize = 512;
+const UDP_BUDGET_STEP: usize = 128;
 const QUEUE_CAPACITY: usize = 32;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(12);
 
@@ -250,7 +249,7 @@ struct UdpPath {
 }
 
 impl UdpPath {
-    async fn send(&self, datagram: &[u8]) -> Result<()> {
+    async fn send(&self, datagram: &[u8]) -> Result<bool> {
         let result = if self.source_ip.is_some() {
             self.socket
                 .send_to_with_meta(
@@ -266,16 +265,14 @@ impl UdpPath {
             self.socket.send_to(datagram, self.remote).await
         };
         match result {
-            Ok(size) if size == datagram.len() => Ok(()),
+            Ok(size) if size == datagram.len() => Ok(true),
             Ok(_) => anyhow::bail!("partial AmneziaWG UDP send"),
-            // UDP cannot fragment when the OS enforces PMTU. Drop this packet
-            // without retrying the already committed engine operation.
             Err(error) if message_too_long(&error) => {
                 tracing::debug!(
                     size = datagram.len(),
                     "AmneziaWG datagram exceeds the UDP path MTU"
                 );
-                Ok(())
+                Ok(false)
             }
             Err(error) => Err(error).context("send AmneziaWG datagram"),
         }
@@ -315,6 +312,7 @@ struct Session {
     engine: Tunn,
     output: [u8; MAX_UDP_PAYLOAD],
     frames: FrameCodec,
+    udp_budget: usize,
 }
 
 #[derive(Default)]
@@ -366,6 +364,7 @@ impl Session {
             engine,
             output: [0; MAX_UDP_PAYLOAD],
             frames: FrameCodec::default(),
+            udp_budget: MAX_UDP_PAYLOAD,
         })
     }
 
@@ -409,6 +408,9 @@ impl Session {
                     };
                     let result = self.ingest(&candidate, &buffer[..size]).await?;
                     if result.moves_endpoint() {
+                        if candidate.remote != path.remote {
+                            self.reset_path_budget();
+                        }
                         path = candidate;
                     }
                     if let Some(frame) = result.frame {
@@ -445,8 +447,7 @@ impl Session {
                 return Ok(Ingress::default());
             }
             TunnResult::WriteToNetwork(packet) => {
-                path.send(packet).await?;
-                result.replied = true;
+                result.replied = path.send(packet).await?;
                 None
             }
             TunnResult::WriteToTunnelV4(packet, _) => self.frames.decode(packet),
@@ -464,18 +465,58 @@ impl Session {
     }
 
     async fn encapsulate(&mut self, path: &UdpPath, frame: ZCPacket) -> Result<()> {
-        let Some(records) = self.frames.encode(frame, MAX_INNER_IP) else {
+        let Some(frame) = FrameCodec::prepare(frame) else {
             tracing::debug!("drop invalid AmneziaWG mesh frame");
             return Ok(());
         };
-        for record in records {
-            send_output(path, self.engine.encapsulate(&record, &mut self.output)).await?;
+        loop {
+            let max_inner = (self.udp_budget - MAX_DATA_OVERHEAD) & !15;
+            let Some(records) = self.frames.encode(&frame, max_inner) else {
+                tracing::debug!(
+                    max_inner,
+                    "drop AmneziaWG mesh frame beyond the path budget"
+                );
+                return Ok(());
+            };
+            let mut sent = true;
+            for record in records {
+                let action = self
+                    .engine
+                    .encapsulate(&record, &mut self.output[..self.udp_budget]);
+                if !send_output(path, action).await? {
+                    sent = false;
+                    break;
+                }
+            }
+            if sent || !self.reduce_path_budget() {
+                return Ok(());
+            }
+            // A rejected UDP send never reached the peer. Reframe using a new
+            // ID and encrypt again with fresh nonces. Any preceding incomplete
+            // set of fragments will expire at the receiver.
+        }
+    }
+
+    async fn tick(&mut self, path: &UdpPath) -> Result<()> {
+        let action = self
+            .engine
+            .update_timers(&mut self.output[..self.udp_budget]);
+        if !send_output(path, action).await? {
+            self.reduce_path_budget();
         }
         Ok(())
     }
 
-    async fn tick(&mut self, path: &UdpPath) -> Result<()> {
-        send_output(path, self.engine.update_timers(&mut self.output)).await
+    fn reset_path_budget(&mut self) {
+        self.udp_budget = MAX_UDP_PAYLOAD;
+    }
+
+    fn reduce_path_budget(&mut self) -> bool {
+        if self.udp_budget == MIN_UDP_BUDGET {
+            return false;
+        }
+        self.udp_budget = (self.udp_budget - UDP_BUDGET_STEP).max(MIN_UDP_BUDGET);
+        true
     }
 }
 
@@ -485,9 +526,9 @@ fn tick_interval() -> time::Interval {
     clock
 }
 
-async fn send_output(path: &UdpPath, result: TunnResult<'_>) -> Result<()> {
+async fn send_output(path: &UdpPath, result: TunnResult<'_>) -> Result<bool> {
     match result {
-        TunnResult::Done => Ok(()), // The engine may already own a queued frame.
+        TunnResult::Done => Ok(true), // The engine may already own a queued frame.
         TunnResult::WriteToNetwork(packet) => path.send(packet).await,
         TunnResult::Err(
             error @ (WireGuardError::DestinationBufferTooSmall | WireGuardError::PacketQueueFull),
@@ -496,7 +537,7 @@ async fn send_output(path: &UdpPath, result: TunnResult<'_>) -> Result<()> {
                 ?error,
                 "AmneziaWG output could not be produced within limits"
             );
-            Ok(())
+            Ok(true)
         }
         TunnResult::Err(error) => anyhow::bail!("AmneziaWG engine output failed: {error:?}"),
         _ => anyhow::bail!("unexpected AmneziaWG engine output"),

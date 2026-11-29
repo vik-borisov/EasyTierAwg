@@ -9,7 +9,7 @@ use std::{
     sync::OnceLock,
 };
 
-const IP_SCHEMES: &[&str] = &["tcp", "udp", "wg", "quic", "ws", "wss", "faketcp"];
+const IP_SCHEMES: &[&str] = &["tcp", "udp", "wg", "awg", "quic", "ws", "wss", "faketcp"];
 
 include!(concat!(env!("OUT_DIR"), "/common.rs"));
 include!(concat!(env!("OUT_DIR"), "/common.serde.rs"));
@@ -696,20 +696,22 @@ mod tests {
 
     #[test]
     fn tunnel_info_display_tunnel_type_uses_remote_addr_fallback() {
-        let tunnel = TunnelInfo {
-            tunnel_type: "tcp".to_string(),
-            local_addr: None,
-            remote_addr: Some(Url {
-                url: "tcp://[2001:db8::2]:11010".to_string(),
-            }),
-            resolved_remote_addr: None,
-        };
+        for protocol in ["tcp", "wg", "awg"] {
+            let tunnel = TunnelInfo {
+                tunnel_type: protocol.to_owned(),
+                local_addr: None,
+                remote_addr: Some(Url {
+                    url: format!("{protocol}://[2001:db8::2]:11010"),
+                }),
+                resolved_remote_addr: None,
+            };
 
-        assert_eq!(tunnel.display_tunnel_type(), "tcp6");
-        assert_eq!(
-            tunnel.display_remote_addr().as_deref(),
-            Some("tcp6://[2001:db8::2]:11010")
-        );
+            assert_eq!(tunnel.display_tunnel_type(), format!("{protocol}6"));
+            assert_eq!(
+                tunnel.display_remote_addr(),
+                Some(format!("{protocol}6://[2001:db8::2]:11010"))
+            );
+        }
     }
 
     #[test]
