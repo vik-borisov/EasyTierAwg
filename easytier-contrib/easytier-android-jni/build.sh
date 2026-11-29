@@ -14,6 +14,25 @@ NC='\033[0m' # No Color
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 
+CARGO_FEATURE_ARGS=()
+while (($#)); do
+    case "$1" in
+        --features)
+            if [[ $# -lt 2 || "$2" != "amneziawg" ]]; then
+                echo "Использование: $0 [--features amneziawg]"
+                exit 2
+            fi
+            CARGO_FEATURE_ARGS+=(--features amneziawg)
+            shift 2
+            ;;
+        *)
+            echo "Неизвестный аргумент: $1"
+            echo "Использование: $0 [--features amneziawg]"
+            exit 2
+            ;;
+    esac
+done
+
 echo -e "${GREEN}EasyTier Android JNI 构建脚本 (使用 cargo-ndk)${NC}"
 echo "=============================================="
 
@@ -75,10 +94,10 @@ build_for_target() {
     
     # 首先构建 easytier-ffi
     echo -e "${YELLOW}构建 easytier-ffi for $android_target${NC}"
-    (cd $REPO_ROOT/easytier-contrib/easytier-ffi && cargo ndk -t $android_target build --release)
+    (cd "$REPO_ROOT/easytier-contrib/easytier-ffi" && cargo ndk -t "$android_target" build --release "${CARGO_FEATURE_ARGS[@]}")
     
     # 构建 JNI 库
-    cargo ndk -t $android_target build --release
+    cargo ndk -t "$android_target" build --release "${CARGO_FEATURE_ARGS[@]}"
     
     # 复制库文件到输出目录
     # cargo-ndk 使用 Rust target 名称作为目录名，而不是 Android 架构名称
