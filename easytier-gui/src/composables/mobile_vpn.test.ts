@@ -183,6 +183,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
       ipv4Addrs: ['fd12::7/64'],
       routes: ['fd12:0:0:0:0:0:0:0/64'],
+      excludeOwnApplication: true,
       dns: undefined,
     }))
     expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'])

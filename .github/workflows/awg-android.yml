@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'ci/awg-clients/**'
+      - 'ci/awg-android/**'
   workflow_dispatch:
 
 permissions:

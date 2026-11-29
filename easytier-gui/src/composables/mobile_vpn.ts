@@ -232,7 +232,7 @@ async function doStartVpn(
     ipv4Addrs,
     routes,
     dns,
-    disallowedApplications: ['com.kkrainbow.easytier'],
+    excludeOwnApplication: true,
     mtu: 1300,
   }
 

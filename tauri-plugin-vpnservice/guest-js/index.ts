@@ -18,6 +18,7 @@ export interface StartVpnRequest {
   ipv4Addrs?: string[];
   routes?: string[];
   dns?: string;
+  excludeOwnApplication?: boolean;
   disallowedApplications?: string[];
   mtu?: number;
 }
