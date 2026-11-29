@@ -88,6 +88,7 @@ jobs:
         run: |
           cargo build --locked -p easytier --features "$EASYTIER_TEST_FEATURES" \
             --bin easytier-core --bin easytier-cli
+          stat -c %s "${CARGO_TARGET_DIR:-target}/debug/easytier-core" > "$RUNNER_TEMP/easytier-core-with-awg.bytes"
           sudo bash .github/scripts/test-awg-linux-netns.sh \
             "$(realpath "${CARGO_TARGET_DIR:-target}/debug/easytier-core")"
 
@@ -155,8 +156,8 @@ jobs:
       - name: Check builds without AWG and with AWG but without WireGuard
         run: |
           core="${CARGO_TARGET_DIR:-target}/debug/easytier-core"
-          with_awg=$(stat -c %s "$core")
-          cargo build --locked -p easytier --features full --bin easytier-core
+          with_awg=$(<"$RUNNER_TEMP/easytier-core-with-awg.bytes")
+          cargo build --locked -p easytier --features full --bin easytier-core --bin easytier-cli
           without_awg=$(stat -c %s "$core")
           printf '\nEasyTier core debug size with AWG: %s bytes, without AWG: %s bytes.\n' \
             "$with_awg" "$without_awg" | tee -a "$GITHUB_STEP_SUMMARY"
