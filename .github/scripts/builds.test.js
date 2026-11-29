@@ -5,7 +5,7 @@ const validate = require('./validate-release-builds.js');
 
 const context = { repo: { owner: 'EasyTier', repo: 'EasyTier' } };
 const core = { info() {} };
-const workflows = ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml'];
+const workflows = ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml', 'awg-linux.yml'];
 
 function nightly(branches, successfulRuns = {}) {
   const f = { dispatched: [], retried: [], responses: {}, inspected: [], sleeps: 0 };
@@ -55,7 +55,7 @@ test('first nightly builds every workflow on an existing main branch', async () 
   assert.deepEqual(f.dispatched[0].inputs, { sign_windows: false });
   assert.ok(f.dispatched.slice(1).every(run => !run.inputs));
   assert.deepEqual(f.inspected.map(run => run.workflow), workflows);
-  assert.ok(f.inspected.every(run => run.dispatched === 4));
+  assert.ok(f.inspected.every(run => run.dispatched === workflows.length));
 });
 
 test('unchanged branches skip builds and unmonitored branches are ignored', async () => {
@@ -138,48 +138,100 @@ test('nightly rejects a dispatch that races with a new main commit', async () =>
 process.env.CORE_RUN_ID = '1';
 process.env.GUI_RUN_ID = '2';
 process.env.MOBILE_RUN_ID = '3';
+process.env.TEST_RUN_ID = '4';
+process.env.AWG_RUN_ID = '5';
+process.env.RELEASE_VERSION = 'v2.7.1-awg.1';
+
+const versionSha = 'a'.repeat(40);
 
 function releaseRuns() {
-  return ['core.yml', 'gui.yml', 'mobile.yml'].map(workflow => ({
+  return ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml', 'awg-linux.yml'].map(workflow => ({
     path: `.github/workflows/${workflow}`,
+    status: 'completed',
     conclusion: 'success',
     event: 'workflow_dispatch',
     head_branch: 'main',
-    head_sha: 'same',
+    head_sha: versionSha,
+    head_repository: { full_name: 'EasyTier/EasyTier' },
+    repository: { full_name: 'EasyTier/EasyTier' },
   }));
 }
 
-async function release(runs) {
+function versionRelease(runs = releaseRuns(), options = {}) {
+  const f = { release: options.release, uploaded: [], deleted: [], created: [], updated: [] };
+  const names = ['easytier-linux-x86_64', 'easytier-gui-linux-x86_64', 'easytier-mobile-android-aarch64'];
   const github = {
+    async paginate(_method, request) {
+      if (request.run_id) {
+        return options.artifacts || [{ id: request.run_id, name: names[request.run_id - 1], expired: false }];
+      }
+      if (request.release_id) return options.previousAssets || [];
+      return f.release ? [f.release] : [];
+    },
     rest: {
       actions: {
+        listWorkflowRunArtifacts() {},
         async getWorkflowRun({ run_id }) {
           return { data: runs[run_id - 1] };
         },
       },
+      git: {
+        async getRef() {
+          if (!options.tag) throw Object.assign(new Error('No tag'), { status: 404 });
+          return { data: { object: options.tag } };
+        },
+        async getTag() {
+          return { data: { object: options.tagTarget } };
+        },
+      },
+      repos: {
+        listReleases() {},
+        listReleaseAssets() {},
+        async createRelease(request) {
+          f.created.push(request);
+          f.release = { ...request, id: 99, html_url: 'draft/99' };
+          return { data: f.release };
+        },
+        async uploadReleaseAsset(request) {
+          f.uploaded.push(request.name);
+          if (f.failUpload) {
+            f.failUpload = false;
+            throw new Error('Upload interrupted');
+          }
+        },
+        async deleteReleaseAsset(request) { f.deleted.push(request.asset_id); },
+        async updateRelease(request) { f.updated.push(request); },
+      },
     },
   };
-  return validate({ github, context, core });
+  f.validate = () => validate({ github, context, core });
+  f.publish = (build, directory) => validate.publishDraft({ github, context, core, build, directory });
+  return f;
 }
 
 test('release accepts successful full builds from one commit', async () => {
-  await release(releaseRuns());
+  const build = await versionRelease().validate();
+  assert.equal(build.sha, versionSha);
+  assert.equal(build.version, 'v2.7.1-awg.1');
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
+  assert.deepEqual(build.artifacts.core, [{ id: 1, name: 'easytier-linux-x86_64' }]);
+  assert.deepEqual(Object.keys(build.artifacts), ['core', 'gui', 'mobile']);
 });
 
 test('release accepts full builds triggered by a release branch push', async () => {
   const runs = releaseRuns();
-  runs[0].event = 'push';
-  runs[0].head_branch = 'releases/2.7';
-  runs[1].event = 'push';
-  runs[1].head_branch = 'releases/2.7';
-  await release(runs);
+  for (const run of runs) {
+    run.event = 'push';
+    run.head_branch = 'releases/2.7';
+  }
+  await versionRelease(runs).validate();
 });
 
 test('release rejects PR builds and regular branch pushes', async () => {
   for (const event of ['pull_request', 'push']) {
     const runs = releaseRuns();
     runs[0].event = event;
-    await assert.rejects(release(runs), /successful full build/);
+    await assert.rejects(versionRelease(runs).validate(), /successful full build/);
   }
 });
 
@@ -187,18 +239,131 @@ test('release rejects failed and cancelled builds', async () => {
   for (const conclusion of ['failure', 'cancelled']) {
     const runs = releaseRuns();
     runs[1].conclusion = conclusion;
-    await assert.rejects(release(runs), /successful full build/);
+    await assert.rejects(versionRelease(runs).validate(), /successful full build/);
   }
 });
 
 test('release rejects run IDs from the wrong workflow', async () => {
   const runs = releaseRuns();
   runs[1].path = runs[0].path;
-  await assert.rejects(release(runs), /successful full build/);
+  await assert.rejects(versionRelease(runs).validate(), /successful full build/);
 });
 
 test('release rejects builds from different commits', async () => {
   const runs = releaseRuns();
-  runs[2].head_sha = 'different';
-  await assert.rejects(release(runs), /same commit/);
+  runs[2].head_sha = 'b'.repeat(40);
+  await assert.rejects(versionRelease(runs).validate(), /same commit/);
+});
+
+test('release requires successful Test and AWG Linux from the exact build commit', async () => {
+  for (const index of [3, 4]) {
+    const failed = releaseRuns();
+    failed[index].conclusion = 'failure';
+    await assert.rejects(versionRelease(failed).validate(), /successful full build/);
+    const stale = releaseRuns();
+    stale[index].head_sha = 'b'.repeat(40);
+    await assert.rejects(versionRelease(stale).validate(), /same commit/);
+  }
+});
+
+test('release rejects builds from another repository and unfinished runs', async () => {
+  const foreign = releaseRuns();
+  foreign[0].head_repository.full_name = 'other/EasyTier';
+  await assert.rejects(versionRelease(foreign).validate(), /from this repository/);
+  const unfinished = releaseRuns();
+  unfinished[0].status = 'in_progress';
+  await assert.rejects(versionRelease(unfinished).validate(), /successful full build/);
+});
+
+test('release requires safe fork versions and valid run IDs', async () => {
+  const originalVersion = process.env.RELEASE_VERSION;
+  const originalId = process.env.CORE_RUN_ID;
+  try {
+    for (const version of ['v2.7.1', 'nightly', '../v2.7.1-awg', 'v2.7.1-awg/next', '']) {
+      process.env.RELEASE_VERSION = version;
+      await assert.rejects(versionRelease().validate(), /explicit fork version/);
+    }
+    process.env.RELEASE_VERSION = originalVersion;
+    process.env.CORE_RUN_ID = '1.5';
+    await assert.rejects(versionRelease().validate(), /valid run ID/);
+  } finally {
+    process.env.RELEASE_VERSION = originalVersion;
+    process.env.CORE_RUN_ID = originalId;
+  }
+});
+
+test('release rejects missing and expired selected artifacts', async () => {
+  for (const artifacts of [[], [{ id: 1, name: 'easytier-linux-x86_64', expired: true }]]) {
+    await assert.rejects(versionRelease(undefined, { artifacts }).validate(), /missing or expired/);
+  }
+});
+
+test('release accepts matching lightweight and annotated tags', async () => {
+  await versionRelease(undefined, { tag: { type: 'commit', sha: versionSha } }).validate();
+  await versionRelease(undefined, {
+    tag: { type: 'tag', sha: 'annotation' }, tagTarget: { type: 'commit', sha: versionSha },
+  }).validate();
+});
+
+test('release rejects existing tags targeting another commit', async () => {
+  await assert.rejects(versionRelease(undefined, {
+    tag: { type: 'commit', sha: 'b'.repeat(40) },
+  }).validate(), /must point to validated commit/);
+});
+
+test('release protects published and immutable releases', async () => {
+  for (const release of [
+    { tag_name: 'v2.7.1-awg.1', id: 10, draft: false },
+    { tag_name: 'v2.7.1-awg.1', id: 10, draft: true, immutable: true },
+  ]) {
+    await assert.rejects(versionRelease(undefined, { release }).validate(), /published or immutable/);
+  }
+});
+
+async function draftDirectory(t) {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const directory = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'awg-release-test-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  await fs.writeFile(path.join(directory, 'asset.zip'), 'built asset');
+  await fs.writeFile(path.join(directory, 'SHA256SUMS'), 'checksum');
+  return directory;
+}
+
+test('release draft pins the validated SHA and uploads the packaged files', async t => {
+  const f = versionRelease();
+  const build = await f.validate();
+  build.assets = ['SHA256SUMS', 'asset.zip'];
+  await f.publish(build, await draftDirectory(t));
+  assert.equal(f.created[0].target_commitish, versionSha);
+  assert.equal(f.created[0].tag_name, 'v2.7.1-awg.1');
+  assert.equal(f.created[0].draft, true);
+  assert.deepEqual(f.uploaded, build.assets);
+  assert.equal(f.updated[0].target_commitish, versionSha);
+  assert.equal(f.updated[0].draft, true);
+  assert.match(f.updated[0].body, /actions\/runs\/5/);
+});
+
+test('release draft refuses publication when a maintainer published during packaging', async t => {
+  const f = versionRelease();
+  const build = await f.validate();
+  build.assets = ['SHA256SUMS', 'asset.zip'];
+  f.release = { tag_name: build.version, id: 10, draft: false };
+  await assert.rejects(f.publish(build, await draftDirectory(t)), /published or immutable/);
+  assert.deepEqual(f.uploaded, []);
+});
+
+test('release draft can recover from an interrupted upload', async t => {
+  const f = versionRelease();
+  const directory = await draftDirectory(t);
+  const build = await f.validate();
+  build.assets = ['SHA256SUMS', 'asset.zip'];
+  f.failUpload = true;
+  await assert.rejects(f.publish(build, directory), /Upload interrupted/);
+  const retry = await f.validate();
+  retry.assets = build.assets;
+  await f.publish(retry, directory);
+  assert.equal(f.created.length, 1);
+  assert.equal(f.updated.length, 1);
+  assert.deepEqual(f.uploaded, ['SHA256SUMS', 'SHA256SUMS', 'asset.zip']);
 });

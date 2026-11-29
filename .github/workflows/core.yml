@@ -6,7 +6,7 @@ on:
       sign_windows:
         description: Submit Windows artifacts for SignPath test signing
         type: boolean
-        default: true
+        default: false
   push:
     branches: [ "develop", "main", "releases/**" ]
   pull_request:
@@ -141,6 +141,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: easytier-web-dashboard
+          if-no-files-found: error
           path: |
             easytier-web/frontend/dist/*
   build:
@@ -284,14 +285,14 @@ jobs:
           cargo $BUILD --release --target $TARGET --package=easytier-web --features=embed
           mv ./target/$TARGET/release/easytier-web"$SUFFIX" ./target/$TARGET/release/easytier-web-embed"$SUFFIX"
           
-          cargo $BUILD --release --target $TARGET --features=$FEATURES
+          cargo "$BUILD" --locked --release --target "$TARGET" --features "$FEATURES,amneziawg"
 
       - name: Build (MIPS)
         if: ${{ contains(matrix.TARGET, 'mips') }}
         env:
           RUSTC_BOOTSTRAP: 1
         run: |
-          cargo build -r --target $TARGET -Z build-std=std,panic_abort --package=easytier --features=jemalloc
+          cargo build --locked -r --target "$TARGET" -Z build-std=std,panic_abort --package=easytier --features jemalloc,amneziawg
 
       - name: Compress
         run: |
@@ -348,6 +349,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: easytier-${{ matrix.ARTIFACT_NAME }}
+          if-no-files-found: error
           path: |
             ./artifacts/*
 

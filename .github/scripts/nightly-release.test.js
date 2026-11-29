@@ -24,7 +24,7 @@ function fixture() {
       { tag_name: 'v2.7.0', published_at: '2026-10-06', prerelease: true, html_url: 'version' },
       { tag_name: 'v2.8.0', published_at: '2026-10-12', draft: true },
     ],
-    runs: Object.fromEntries(['core', 'gui', 'mobile', 'test'].map((name, index) => [name, {
+    runs: Object.fromEntries(['core', 'gui', 'mobile', 'test', 'awg-linux'].map((name, index) => [name, {
       id: index + 1, name, head_sha: 'built', head_branch: 'main',
       event: 'workflow_dispatch', conclusion: 'success', html_url: `run/${index + 1}`,
     }])),
@@ -112,9 +112,9 @@ test('nightly selects one main commit and uses the last published version, inclu
   f.state.release = { id: 99, published_at: '2026-10-13' };
   const build = await prepare(f);
   assert.equal(build.sha, 'built');
-  assert.equal(build.version, 'v2.7.0');
+  assert.equal(build.version, 'v2.7.0-awg');
   assert.ok(f.calls.some(call => call[0] === 'version' && call[1] === 'built'));
-  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4 });
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
   assert.deepEqual(build.artifacts.core.map(a => a.id), [10, 11]);
   assert.ok(f.calls.some(call => call[0] === 'changelog' && call[1] === 'v2.7.0...built'));
   assert.match(build.body, /Changes since \[v2.7.0\]/);
@@ -124,13 +124,22 @@ test('nightly selects one main commit and uses the last published version, inclu
 test('asset versions come from the built commit rather than the changelog baseline', async () => {
   const f = fixture();
   f.state.version = '2.8.0-rc.1';
-  assert.equal((await prepare(f)).version, 'v2.8.0-rc.1');
+  assert.equal((await prepare(f)).version, 'v2.8.0-rc.1-awg');
   f.state.version = '../invalid';
   await assert.rejects(prepare(f), /valid release version/);
 });
 
-test('nightly waits for every component and the full test run', async () => {
-  for (const workflow of ['core', 'gui', 'mobile', 'test']) {
+test('the first nightly can be prepared without a published fork release', async () => {
+  const f = fixture();
+  f.state.releases = [];
+  const build = await prepare(f);
+  assert.equal(build.version, 'v2.7.0-awg');
+  assert.match(build.body, /no published version release/);
+  assert.ok(f.calls.every(([call]) => call !== 'changelog'));
+});
+
+test('nightly waits for every component and both test runs', async () => {
+  for (const workflow of ['core', 'gui', 'mobile', 'test', 'awg-linux']) {
     const f = fixture();
     delete f.state.runs[workflow];
     assert.equal(await prepare(f), null);
@@ -202,13 +211,11 @@ test('scheduled publication uses the completed commit even after main advances',
   const build = await prepare({ ...f, sha: 'built' });
   assert.equal(build.sha, 'built');
   assert.ok(f.calls.some(call => call[0] === 'compare' && call[1] === 'built...main-head'));
-  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4 });
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
 });
 
-test('nightly requires a published version baseline and a mutable release', async () => {
+test('nightly requires a mutable release', async () => {
   const f = fixture();
-  f.state.releases = [];
-  await assert.rejects(prepare(f), /No published version/);
   f.state.release = { immutable: true };
   await assert.rejects(prepare(f), /must allow asset and tag updates/);
 });
@@ -267,7 +274,7 @@ test('nightly exposes native installers and matches version-release ZIP names an
   };
   const { build, directory } = await packageFiles(t, f);
   assert.deepEqual(build.assets, [
-    'Easytier-Magisk-v2.7.0.zip',
+    'Easytier-Magisk-v2.7.0-awg.zip',
     'SHA256SUMS',
     'app-arm64-release.apk',
     'easytier-gui-2.7.0-1.x86_64.rpm',
@@ -275,15 +282,15 @@ test('nightly exposes native installers and matches version-release ZIP names an
     'easytier-gui_2.7.0_amd64.AppImage',
     'easytier-gui_2.7.0_amd64.deb',
     'easytier-gui_2.7.0_x64-setup.exe',
-    'easytier-linux-x86_64-v2.7.0.zip',
-    'easytier-web-dashboard-v2.7.0.zip',
+    'easytier-linux-x86_64-v2.7.0-awg.zip',
+    'easytier-web-dashboard-v2.7.0-awg.zip',
   ]);
   for (const [name, entry] of [
     ['easytier-linux-x86_64', 'easytier-linux-x86_64/easytier-core'],
     ['easytier-web-dashboard', 'easytier-web-dashboard/assets/app.js'],
     ['Easytier-Magisk', 'bin/easytier-core'],
   ]) {
-    const archive = path.join(directory, `${name}-v2.7.0.zip`);
+    const archive = path.join(directory, `${name}-v2.7.0-awg.zip`);
     const files = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' }).trim().split('\n');
     assert.ok(files.includes(entry));
     assert.ok(!files.some(file => file.startsWith('Easytier-Magisk/')));
@@ -324,7 +331,7 @@ test('reruns publish only the newest artifact for each name, ignoring expired ol
   const args = await packageFiles(t, f);
   assert.deepEqual(args.build.artifacts.core.map(a => a.id), [13, 11]);
   await publish(args);
-  assert.equal(f.calls.filter(call => call[0] === 'upload' && call[1] === 'easytier-linux-x86_64-v2.7.0.zip').length, 1);
+  assert.equal(f.calls.filter(call => call[0] === 'upload' && call[1] === 'easytier-linux-x86_64-v2.7.0-awg.zip').length, 1);
 });
 
 test('first publication creates one draft, uploads assets and then publishes a prerelease', async t => {
@@ -347,7 +354,7 @@ test('updates keep the release ID and remove obsolete assets only after uploads 
   f.state.release = { id: 99, draft: false, target_commitish: 'first-build' };
   f.state.tagExists = true;
   f.state.assets = [
-    { id: 50, name: 'easytier-linux-x86_64-v2.7.0.zip' },
+    { id: 50, name: 'easytier-linux-x86_64-v2.7.0-awg.zip' },
     { id: 51, name: 'retired-platform.zip' },
   ];
   await publish(await packageFiles(t, f));
@@ -361,7 +368,7 @@ test('updates keep the release ID and remove obsolete assets only after uploads 
 test('incomplete packaging cannot mutate the published release', async t => {
   const f = fixture();
   const args = await packageFiles(t, f);
-  await fs.unlink(path.join(args.directory, 'Easytier-Magisk-v2.7.0.zip'));
+  await fs.unlink(path.join(args.directory, 'Easytier-Magisk-v2.7.0-awg.zip'));
   await assert.rejects(publish(args), /do not match/);
   assert.ok(!f.calls.some(call => ['create', 'delete', 'upload', 'update'].includes(call[0])));
 });

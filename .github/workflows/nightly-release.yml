@@ -8,7 +8,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: [EasyTier Core, EasyTier GUI, EasyTier Mobile, EasyTier Test]
+    workflows: [EasyTier Core, EasyTier GUI, EasyTier Mobile, EasyTier Test, EasyTier AWG Linux]
     branches: [main]
     types: [completed]
   workflow_dispatch:

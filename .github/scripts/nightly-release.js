@@ -6,7 +6,28 @@ const { promisify } = require('node:util');
 
 const exec = promisify(execFile);
 
-const workflows = ['core', 'gui', 'mobile', 'test'];
+const artifactPatterns = {
+  core: /^(?:easytier-(?:linux|windows|macos|freebsd)-[\w.-]+|easytier-web-dashboard|Easytier-Magisk)$/,
+  gui: /^easytier-gui-[\w.-]+$/,
+  mobile: /^easytier-mobile-android-[\w.-]+$/,
+};
+const workflows = [...Object.keys(artifactPatterns), 'test', 'awg-linux'];
+
+function selectArtifacts(uploaded, workflow) {
+  const byName = new Map();
+  for (const artifact of uploaded) {
+    if (!artifactPatterns[workflow].test(artifact.name)) continue;
+    // Failed-job reruns can retain earlier same-name artifacts.
+    if (!byName.has(artifact.name) || artifact.id > byName.get(artifact.name).id) {
+      byName.set(artifact.name, artifact);
+    }
+  }
+  const files = [...byName.values()];
+  if (!files.length || files.some(artifact => artifact.expired)) {
+    throw new Error(`${workflow}: build artifacts are missing or expired.`);
+  }
+  return files.map(({ id, name }) => ({ id, name }));
+}
 
 function releaseNotes(repository, baseline, sha, commits, runs) {
   const url = `https://github.com/${repository.owner}/${repository.repo}`;
@@ -18,21 +39,23 @@ function releaseNotes(repository, baseline, sha, commits, runs) {
       return `- ${date} — ${subject} ([${commit.sha.slice(0, 7)}](${commit.html_url}))`;
     });
   return [
-    '# EasyTier Nightly',
+    '# EasyTier AWG Nightly',
     '',
-    'Development builds from `main`. This prerelease is updated in place. Asset names follow version releases.',
+    'Development builds with AmneziaWG from `main`. This prerelease is updated in place.',
+    'Android uses a separate preview application ID. The workflow run reports the signing mode.',
     '',
     `Commit: [${sha}](${url}/commit/${sha})`,
     `Builds: ${runs.map(run => `[${run.name}](${run.html_url})`).join(' · ')}`,
     '',
-    `## Changes since [${baseline.tag_name}](${baseline.html_url})`,
-    '',
-    'Dates are commit dates in UTC, newest first.',
-    '',
-    ...changes,
-    ...(changes.length ? [] : ['No changes since this version.']),
-    '',
-    `[Full changelog](${url}/compare/${baseline.tag_name}...${sha})`,
+    ...(baseline ? [
+      `## Changes since [${baseline.tag_name}](${baseline.html_url})`,
+      '',
+      'Dates are commit dates in UTC, newest first.',
+      '',
+      ...(changes.length ? changes : ['No changes since this version.']),
+      '',
+      `[Full changelog](${url}/compare/${baseline.tag_name}...${sha})`,
+    ] : ['The fork has no published version release to use as a changelog baseline.']),
     '',
   ].join('\n');
 }
@@ -88,24 +111,11 @@ async function prepare({ github, context, core, sha }) {
       return null;
     }
     runs.push(run);
-    if (workflow === 'test') continue;
+    if (!artifactPatterns[workflow]) continue;
     const uploaded = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
       ...repository, run_id: run.id, per_page: 100,
     });
-    // Reruns can retain same-name artifacts from earlier attempts. Select the
-    // newest ID, matching download-artifact's latest:true lookup.
-    const byName = new Map();
-    for (const artifact of uploaded) {
-      if (!/^(easytier-[\w.-]+|Easytier-Magisk)$/.test(artifact.name)) continue;
-      if (!byName.has(artifact.name) || artifact.id > byName.get(artifact.name).id) {
-        byName.set(artifact.name, artifact);
-      }
-    }
-    const files = [...byName.values()];
-    if (!files.length || files.some(artifact => artifact.expired)) {
-      throw new Error(`${workflow}: build artifacts are missing or expired.`);
-    }
-    artifacts[workflow] = files.map(artifact => ({ id: artifact.id, name: artifact.name }));
+    artifacts[workflow] = selectArtifacts(uploaded, workflow);
   }
 
   // Version releases may be published by a maintainer from a bot-created draft,
@@ -113,10 +123,9 @@ async function prepare({ github, context, core, sha }) {
   // identifies the last manually published version reliably.
   const baseline = releases.filter(item => !item.draft && /^v\d+\.\d+\.\d+(?:[-+].*)?$/.test(item.tag_name))
     .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
-  if (!baseline) throw new Error('No published version release found for the nightly changelog.');
-  const commits = await github.paginate(github.rest.repos.compareCommitsWithBasehead, {
+  const commits = baseline ? await github.paginate(github.rest.repos.compareCommitsWithBasehead, {
     ...repository, basehead: `${baseline.tag_name}...${sha}`, per_page: 100,
-  }, response => response.data.commits);
+  }, response => response.data.commits) : [];
   const { data: config } = await github.rest.repos.getContent({
     ...repository, path: 'easytier-gui/src-tauri/tauri.conf.json', ref: sha,
   });
@@ -127,7 +136,7 @@ async function prepare({ github, context, core, sha }) {
 
   return {
     sha,
-    version: `v${version}`,
+    version: `v${version}-awg`,
     release_id: release?.id,
     runs: Object.fromEntries(workflows.map((workflow, index) => [workflow, runs[index].id])),
     artifacts,
@@ -238,4 +247,4 @@ async function publish({ github, context, core, build, directory }) {
   core.info(`Updated nightly at ${build.sha}: ${release.html_url}`);
 }
 
-module.exports = { prepare, packageAssets, publish, releaseNotes };
+module.exports = { prepare, packageAssets, publish, releaseNotes, selectArtifacts };

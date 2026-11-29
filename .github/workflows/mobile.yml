@@ -79,7 +79,7 @@ jobs:
       ARCH: ${{ matrix.ARCH }}
       OSS_BUCKET: ${{ secrets.ALIYUN_OSS_BUCKET }}
     needs: pre_job
-    if: needs.pre_job.outputs.should_skip != 'true'    
+    if: needs.pre_job.outputs.should_skip != 'true'
     steps:
       - uses: actions/checkout@v5
 
@@ -126,32 +126,62 @@ jobs:
         if: needs.pre_job.outputs.full_build != 'true'
         run: cargo check --locked --lib --target "$TARGET" --package easytier-gui --features custom-protocol
 
-      - name: Build
+      - name: Prepare the fork Android signing key
         if: needs.pre_job.outputs.full_build == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AWG_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.AWG_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AWG_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.AWG_ANDROID_KEY_PASSWORD }}
         run: |
-          cd easytier-gui
-          pnpm tauri android build --apk --target "$ARCH" --split-per-abi
-
-      - name: Collect artifact
-        if: needs.pre_job.outputs.full_build == 'true'
-        run: |
-          mkdir -p ./artifacts/objects/
-          mv easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk ./artifacts/objects/
-          
-          if [[ $GITHUB_REF_TYPE =~ ^tag$ ]]; then
-            TAG=$GITHUB_REF_NAME
+          umask 077
+          keystore="$RUNNER_TEMP/easytier-awg.jks"
+          if [[ -z "$KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            KEY_ALIAS=androiddebugkey
+            STORE_PASSWORD=android
+            KEY_PASSWORD=android
+            keytool -genkeypair -noprompt -keystore "$keystore" \
+              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 365 \
+              -dname 'CN=Android Debug,O=EasyTier AWG Preview,C=US'
+            echo "::notice::Using a temporary signing key for the Android preview."
+          elif [[ -n "$KEYSTORE_BASE64" && -n "$STORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           else
-            TAG=$GITHUB_SHA
+            echo "::error::Configure all four AWG Android signing secrets."
+            exit 1
           fi
 
-          mv ./artifacts/objects/* ./artifacts/
-          rm -rf ./artifacts/objects/
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
+            > easytier-gui/src-tauri/gen/android/keystore.properties
+
+      - name: Build AWG APK
+        if: needs.pre_job.outputs.full_build == 'true'
+        env:
+          ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
+        run: |
+          cd easytier-gui
+          pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+
+      - name: Verify and collect AWG APK
+        if: needs.pre_job.outputs.full_build == 'true'
+        run: |
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          mkdir artifacts
+          for apk in easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk; do
+            "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/awg-apk-badging.txt"
+            grep -q "^package: name='com.kkrainbow.easytier.awgpreview'" "$RUNNER_TEMP/awg-apk-badging.txt"
+            "$build_tools/apksigner" verify --verbose "$apk"
+            cp "$apk" artifacts/
+          done
 
       - name: Archive artifact
         if: needs.pre_job.outputs.full_build == 'true'
         uses: actions/upload-artifact@v5
         with:
           name: easytier-mobile-android-${{ matrix.ARCH }}
+          if-no-files-found: error
           path: |
             ./artifacts/*
 

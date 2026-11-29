@@ -5,6 +5,7 @@ on:
     branches:
       - ci/awg-linux
       - 'ci/awg-linux/**'
+      - 'releases/**'
   workflow_dispatch:
 
 permissions:

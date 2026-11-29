@@ -2,7 +2,7 @@ name: EasyTier Nightly Retry
 
 on:
   workflow_run:
-    workflows: [EasyTier Core, EasyTier GUI, EasyTier Mobile, EasyTier Test]
+    workflows: [EasyTier Core, EasyTier GUI, EasyTier Mobile, EasyTier Test, EasyTier AWG Linux]
     branches: [main]
     types: [completed]
 

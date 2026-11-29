@@ -5,7 +5,11 @@
 | Trigger | Core | GUI | Mobile |
 | --- | --- | --- | --- |
 | PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android ARM64 frontend build and Rust check |
-| Push to `releases/**`, or manual dispatch | 16 targets and Magisk artifacts | Installers for 7 targets | APKs for 4 architectures |
+| Push to `releases/**`, or manual dispatch | 17 targets and Magisk artifacts | Installers for 7 targets | APKs for 4 architectures |
+
+Full Core, GUI, and Mobile builds enable `amneziawg` in this fork. The
+separate **EasyTier AWG Linux** workflow runs on release branch pushes and
+can also be dispatched manually.
 
 Test runs CI script tests, fmt, clippy, WASI, Cargo.lock validation, and
 Linux tests for `easytier`/`easytier-core`, including `three_node`. Full mode
@@ -35,13 +39,13 @@ Compilation outputs are cached. Ordinary pushes do not cancel full builds.
 ## Nightly
 
 Scheduled at 03:17 Asia/Shanghai, or started manually on `main`. Check Core,
-GUI, Mobile, and Test separately. Compare main HEAD with that workflow's latest
+GUI, Mobile, Test, and AWG Linux separately. Compare main HEAD with that workflow's latest
 successful `workflow_dispatch` run: skip matching commits; dispatch otherwise.
 Core's `sign_windows` is set to `false` for nightly builds.
 
 Nightly waits for the dispatched runs, retrying failed jobs once. A second
 failure or a cancelled run fails Nightly and prevents publication. The build
-and wait job has a three-hour timeout. Once all four components succeed at the
+and wait job has a three-hour timeout. Once all five workflows succeed at the
 same commit, Nightly updates the rolling `nightly` prerelease using that commit,
 even if main advances while builds are running. If main changes between the
 dispatch requests and the builds target different commits, Nightly fails and
@@ -55,23 +59,31 @@ builds without rebuilding them.
 
 Nightly uses the same asset names and archive layout as version releases.
 Core, Web, and Magisk ZIP names include the built commit's version (for example,
-`easytier-linux-x86_64-v2.7.0.zip`). GUI installers and Android APKs retain their
+`easytier-linux-x86_64-v2.7.1-awg.zip`). GUI installers and Android APKs retain their
 original filenames without an extra ZIP wrapper. `SHA256SUMS` covers every
 download. Asset URLs can change when the project version changes; use the
-fixed `nightly` release page to find the current files.
+fixed `nightly` release page to find the current files. The first nightly can
+publish before the fork has a version release.
 
 ## Manual builds and releases
 
-Repository Write access is required. In Actions, run Core, GUI, and Mobile
-separately on the PR branch to obtain full artifacts. The branch must contain
-these workflow definitions. Fork PRs need a temporary branch in this repository.
+To prepare a version, push a `releases/**` branch with these workflow files,
+or dispatch Core, GUI, Mobile, Test, and AWG Linux on the same branch. Record
+the five successful run IDs and launch **EasyTier Release** from `main`
+with a version such as `v2.7.1-awg`. The workflow checks the shared source
+commit, packages the assets with `SHA256SUMS`, and prepares a draft for
+review and manual publication.
 
-Manual Core builds default to SignPath test signing (`sign_windows: true`).
-Full macOS GUI builds are signed and notarized.
+Windows Core SignPath test signing is opt-in on manual build runs. macOS GUI
+packages use ad-hoc signing unless all six `APPLE_*` signing and notarization
+secrets in `gui.yml` are configured.
 
-Release is a separate manual workflow. Its Core/GUI/Mobile run IDs must refer
-to successful full builds from their respective workflows at the same commit.
-It downloads their artifacts and creates a draft release.
+Android uses the separate application ID `com.kkrainbow.easytier.awgpreview`.
+For APKs that can update between builds, configure
+`AWG_ANDROID_KEYSTORE_BASE64`, `AWG_ANDROID_STORE_PASSWORD`,
+`AWG_ANDROID_KEY_ALIAS`, and `AWG_ANDROID_KEY_PASSWORD`. With no signing
+secrets the workflow generates a temporary preview key for each job, so
+installing a later APK requires uninstalling the previous preview first.
 
 ## Other workflows
 
