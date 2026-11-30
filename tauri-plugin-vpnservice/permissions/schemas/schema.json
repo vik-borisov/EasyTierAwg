@@ -295,6 +295,18 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the confirm_vpn_attachment command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-confirm-vpn-attachment",
+          "markdownDescription": "Enables the confirm_vpn_attachment command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the confirm_vpn_attachment command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-confirm-vpn-attachment",
+          "markdownDescription": "Denies the confirm_vpn_attachment command without any pre-configured scope."
+        },
+        {
           "description": "Enables the consume_vpn_tile_action command without any pre-configured scope.",
           "type": "string",
           "const": "allow-consume-vpn-tile-action",
@@ -317,6 +329,18 @@
           "type": "string",
           "const": "deny-get-vpn-status",
           "markdownDescription": "Denies the get_vpn_status command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the list_vpn_apps command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-list-vpn-apps",
+          "markdownDescription": "Enables the list_vpn_apps command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the list_vpn_apps command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-list-vpn-apps",
+          "markdownDescription": "Denies the list_vpn_apps command without any pre-configured scope."
         },
         {
           "description": "Enables the ping command without any pre-configured scope.",
@@ -365,6 +389,18 @@
           "type": "string",
           "const": "deny-register-listener",
           "markdownDescription": "Denies the register_listener command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the resolve_vpn_app_policy command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-resolve-vpn-app-policy",
+          "markdownDescription": "Enables the resolve_vpn_app_policy command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the resolve_vpn_app_policy command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-resolve-vpn-app-policy",
+          "markdownDescription": "Denies the resolve_vpn_app_policy command without any pre-configured scope."
         },
         {
           "description": "Enables the start_vpn command without any pre-configured scope.",

@@ -119,6 +119,31 @@ logging_level_off: 关闭
 logging_open_dir: 打开日志目录
 logging_copy_dir: 复制日志路径
 vpn_tile_no_network: 没有已配置的网络
+android_vpn_apps:
+  title: VPN 应用
+  scope: 此设置适用于此设备上的所有本地 EasyTier 网络。每个网络提供自己的路由。
+  mode: 应用路由
+  standard: 标准
+  exclude: 排除所选应用
+  include: 仅所选应用
+  search: 搜索应用或软件包名称
+  visible_packages: 列表显示 Android 允许 EasyTier 查看且已安装的应用。
+  shared_uid: Android 会为这些应用使用相同的路由规则。
+  unavailable: 不可用的应用
+  remove: 移除
+  loading: 正在加载应用…
+  no_results: 没有匹配的应用
+  empty_include: 请至少选择一个可用的应用。
+  permission_denied: Android 未授予 VPN 权限。
+  tun_not_attached: VPN 无法连接到运行中的 EasyTier 网络。
+  own_exclusion_failed: Android 无法将 EasyTier 排除在 VPN 之外。请检查 VPN 权限并重试。
+  policy_changed: 可用应用已变化。请重新应用 VPN 应用设置。
+  start_timeout: Android 未能及时确认 VPN 已启动。
+  stop_timeout: Android 未能及时确认原 VPN 已停止。请重试。
+  apply_failed: "设置已保存，但无法应用到 VPN：{error}"
+  saved: 设置已保存，将在下次连接 VPN 时应用。
+  applied: 设置已应用到运行中的 VPN。
+  pending: 设置已保存，正在等待 VPN 应用。
 vpn_tile_no_network_description: 请先在 EasyTier 中配置网络，再使用 VPN 快捷磁贴。
 vpn_tile_started: VPN 网络已启动
 management_warning: 网络管理警告

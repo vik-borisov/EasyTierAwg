@@ -4,6 +4,21 @@ use std::sync::Mutex;
 
 use super::application_client::{ConfigRepository, StoredConfig};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AndroidVpnAppMode {
+    #[default]
+    Standard,
+    Exclude,
+    Include,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AndroidVpnAppSettings {
+    pub mode: AndroidVpnAppMode,
+    pub packages: Vec<String>,
+}
+
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct ApplicationSnapshot {
     pub schema_version: u32,
@@ -13,6 +28,8 @@ pub struct ApplicationSnapshot {
     /// Unknown and non-local modes must not be silently interpreted as local mode.
     pub profile: serde_json::Value,
     pub selected_network: Option<String>,
+    #[serde(default)]
+    pub android_vpn_app_settings: AndroidVpnAppSettings,
 }
 
 impl ApplicationSnapshot {
@@ -24,6 +41,15 @@ impl ApplicationSnapshot {
         anyhow::ensure!(
             self.profile.get("mode").and_then(|v| v.as_str()).is_some(),
             "Missing backend mode"
+        );
+        anyhow::ensure!(
+            self.android_vpn_app_settings.mode != AndroidVpnAppMode::Include
+                || self
+                    .android_vpn_app_settings
+                    .packages
+                    .iter()
+                    .any(|package| !package.trim().is_empty()),
+            "Select at least one Android app in include mode"
         );
         let mut ids = HashSet::new();
         for config in &self.configs {
@@ -129,6 +155,23 @@ impl<B: SnapshotBackend> SnapshotRepository<B> {
             next.profile = profile;
             next.selected_network = selected;
         })
+    }
+
+    pub fn save_android_vpn_app_settings(
+        &self,
+        mut settings: AndroidVpnAppSettings,
+    ) -> anyhow::Result<AndroidVpnAppSettings> {
+        settings.packages = settings
+            .packages
+            .iter()
+            .map(|package| package.trim())
+            .filter(|package| !package.is_empty())
+            .map(str::to_owned)
+            .collect();
+        settings.packages.sort_unstable();
+        settings.packages.dedup();
+        self.update(|next| next.android_vpn_app_settings = settings.clone())?;
+        Ok(settings)
     }
 }
 
@@ -238,6 +281,7 @@ mod tests {
             desired_enabled: vec![],
             profile: serde_json::json!({"mode":"normal"}),
             selected_network: None,
+            android_vpn_app_settings: AndroidVpnAppSettings::default(),
         }
     }
     #[test]
@@ -290,6 +334,72 @@ mod tests {
         );
         assert_eq!(repo.snapshot().unwrap().profile["mode"], "normal");
     }
+
+    #[test]
+    fn legacy_snapshot_defaults_to_standard_and_keeps_app_settings_across_other_writes() {
+        let backend = MemoryBackend::default();
+        let original = snapshot();
+        let mut legacy = serde_json::to_value(&original).unwrap();
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("android_vpn_app_settings");
+        *backend.data.lock().unwrap() = Some(legacy.to_string());
+
+        let repo = SnapshotRepository::open(backend.clone(), snapshot()).unwrap();
+        assert_eq!(
+            repo.snapshot().unwrap().android_vpn_app_settings,
+            AndroidVpnAppSettings::default()
+        );
+        let saved = repo
+            .save_android_vpn_app_settings(AndroidVpnAppSettings {
+                mode: AndroidVpnAppMode::Exclude,
+                packages: vec!["org.b".into(), " org.a ".into(), "org.b".into(), " ".into()],
+            })
+            .unwrap();
+        assert_eq!(saved.packages, ["org.a", "org.b"]);
+        assert_eq!(repo.snapshot().unwrap().profile, original.profile);
+
+        let id = original.configs[0].config.instance_id().to_owned();
+        repo.save_enabled(std::slice::from_ref(&id)).unwrap();
+        repo.save_preferences(serde_json::json!({"mode":"remote"}), Some(id.clone()))
+            .unwrap();
+        let reopened = SnapshotRepository::open(backend, snapshot())
+            .unwrap()
+            .snapshot()
+            .unwrap();
+        assert_eq!(reopened.android_vpn_app_settings, saved);
+        assert_eq!(reopened.profile["mode"], "remote");
+        assert_eq!(reopened.selected_network.as_deref(), Some(id.as_str()));
+        assert_eq!(reopened.desired_enabled, [id]);
+    }
+
+    #[test]
+    fn invalid_allow_list_and_failed_write_preserve_committed_app_settings() {
+        let backend = MemoryBackend::default();
+        let repo = SnapshotRepository::open(backend.clone(), snapshot()).unwrap();
+        let saved = repo
+            .save_android_vpn_app_settings(AndroidVpnAppSettings {
+                mode: AndroidVpnAppMode::Include,
+                packages: vec!["org.missing.app".into()],
+            })
+            .unwrap();
+        assert!(
+            repo.save_android_vpn_app_settings(AndroidVpnAppSettings {
+                mode: AndroidVpnAppMode::Include,
+                packages: vec![" ".into()],
+            })
+            .is_err()
+        );
+
+        backend.fail.store(true, Ordering::SeqCst);
+        assert!(
+            repo.save_android_vpn_app_settings(AndroidVpnAppSettings::default())
+                .is_err()
+        );
+        assert_eq!(repo.snapshot().unwrap().android_vpn_app_settings, saved);
+    }
+
     #[test]
     fn complete_backend_profile_is_preserved_not_converted_to_local() {
         for mode in ["remote", "service", "future"] {

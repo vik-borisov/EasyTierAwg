@@ -4,7 +4,7 @@
 
 | 触发方式 | Core | GUI | Mobile |
 | --- | --- | --- | --- |
-| 目标为 `main`/`develop` 的 PR，或 push 到这两个分支 | Linux x64、Windows x64、macOS ARM64 的 Core/Web `cargo check` | Linux 前端构建和 Rust 检查 | Android ARM64 前端构建和 Rust 检查 |
+| 目标为 `main`/`develop` 的 PR，或 push 到这两个分支 | Linux x64、Windows x64、macOS ARM64 的 Core/Web `cargo check` | Linux 前端构建和 Rust 检查 | Android GUI 和 VPN 测试、ARM64 AWG 预览 APK |
 | Push 到 `releases/**`，或手动触发 | 16 个目标和 Magisk 产物 | 7 个目标的安装包 | 4 个架构的 APK |
 
 Test 运行 CI 脚本测试、fmt、clippy、WASI、Cargo.lock 检查，以及
@@ -26,8 +26,10 @@ PR 仅在前端、Core 配置源码、schema 或构建配置变化时构建 Web 
 Test 在普通模式下跳过前端构建，测试归档仅构建 Rust 包。
 
 PR 可上传供 CI 内部复用的测试归档。Web 前端仅在全量模式上传。
-Core 二进制、GUI 安装包、APK 和 Magisk 产物仅在全量模式上传。编译产物
-启用缓存。普通 push 不会取消全量构建。
+Core 二进制、GUI 安装包、正式发布的 APK 和 Magisk 产物仅在全量模式上传。
+普通 Mobile 检查使用临时密钥签名，并将设备测试 APK 上传为
+`easytier-mobile-check-android-aarch64`。编译产物启用缓存。普通 push
+不会取消全量构建。
 
 ## 每日构建
 

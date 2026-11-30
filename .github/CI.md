@@ -4,7 +4,7 @@
 
 | Trigger | Core | GUI | Mobile |
 | --- | --- | --- | --- |
-| PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android ARM64 frontend build and Rust check |
+| PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android GUI and VPN tests, ARM64 AWG preview APK |
 | Push to `releases/**`, or manual dispatch | 17 targets and Magisk artifacts | Installers for 7 targets | APKs for 4 architectures |
 
 Full Core, GUI, and Mobile builds enable `amneziawg` in this fork. The
@@ -33,7 +33,9 @@ only Rust packages.
 
 PR runs can upload the test archive for reuse within CI. The dashboard is
 uploaded only in full mode.
-Core binaries, GUI installers, APKs, and Magisk artifacts require full mode.
+Core binaries, GUI installers, release APKs, and Magisk artifacts require full
+mode. Ordinary Mobile checks use a temporary key and upload the APK as
+`easytier-mobile-check-android-aarch64` for device testing.
 Compilation outputs are cached. Ordinary pushes do not cancel full builds.
 
 ## Nightly

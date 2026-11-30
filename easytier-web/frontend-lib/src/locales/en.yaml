@@ -119,6 +119,31 @@ logging_level_off: Off
 logging_open_dir: Open Log Directory
 logging_copy_dir: Copy Log Path
 vpn_tile_no_network: No configured network
+android_vpn_apps:
+  title: VPN apps
+  scope: This setting applies to all local EasyTier networks on this device. Each network supplies its own routes.
+  mode: App routing
+  standard: Standard
+  exclude: Exclude selected apps
+  include: Only selected apps
+  search: Search apps or package names
+  visible_packages: This list shows the installed apps Android makes visible to EasyTier.
+  shared_uid: Android routes these apps together.
+  unavailable: Unavailable apps
+  remove: Remove
+  loading: Loading apps…
+  no_results: No matching apps
+  empty_include: Select at least one available app to use this mode.
+  permission_denied: Android did not grant VPN permission.
+  tun_not_attached: The VPN could not connect to an active EasyTier network.
+  own_exclusion_failed: Android could not exclude EasyTier from the VPN. Check VPN permissions and try again.
+  policy_changed: The available apps changed. Reapply your VPN selection.
+  start_timeout: Android did not confirm the VPN started in time.
+  stop_timeout: Android did not confirm that the previous VPN stopped. Try again.
+  apply_failed: "Settings saved. Could not apply them to the VPN: {error}"
+  saved: Saved for the next VPN connection.
+  applied: Applied to the running VPN.
+  pending: Settings saved. Waiting for the VPN to apply them.
 vpn_tile_no_network_description: Configure a network in EasyTier before using the VPN tile.
 vpn_tile_started: VPN network started
 management_warning: Network management warning

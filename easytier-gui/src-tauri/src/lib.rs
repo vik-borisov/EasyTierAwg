@@ -1169,6 +1169,8 @@ pub fn run_gui() -> std::process::ExitCode {
             android_management::bootstrap_android_management,
             #[cfg(target_os = "android")]
             android_management::save_android_management_preferences,
+            #[cfg(target_os = "android")]
+            android_management::save_android_vpn_app_settings,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             mcp::confirm_profile_save,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-confirm-vpn-attachment"
+description = "Enables the confirm_vpn_attachment command without any pre-configured scope."
+commands.allow = ["confirm_vpn_attachment"]
+
+[[permission]]
+identifier = "deny-confirm-vpn-attachment"
+description = "Denies the confirm_vpn_attachment command without any pre-configured scope."
+commands.deny = ["confirm_vpn_attachment"]

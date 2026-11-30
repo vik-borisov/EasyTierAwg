@@ -1,39 +1,43 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IPv4CidrRange, IPv6CidrRange } from 'ip-num/IPRange'
+import type { InvokeResponse, StartVpnRequest, VpnAppPolicy, VpnAppPolicyRequest, VpnStatusResponse } from 'tauri-plugin-vpnservice-api'
+import type { AndroidVpnAppSettings } from './android_management'
 import type { MobileTunConfig } from './backend'
 
 const mocks = vi.hoisted(() => {
-  const listeners = new Map<string, (payload: unknown) => Promise<void>>()
+  const listeners = new Map<string, (payload: unknown) => void | Promise<void>>()
   const configs = new Map<string, Record<string, unknown>>()
   const networkInfo = new Map<string, unknown>()
+  const native = { status: { running: false } as VpnStatusResponse }
+  const vpnSettings: { committed: AndroidVpnAppSettings } = { committed: { mode: 'standard', packages: [] } }
 
   return {
     listeners,
     configs,
     networkInfo,
-    addPluginListener: vi.fn(async (_plugin: string, event: string, listener: (payload: unknown) => Promise<void>) => {
+    native,
+    vpnSettings,
+    installedPackages: new Map<string, number>(),
+    addPluginListener: vi.fn(async (_plugin: string, event: string, listener: (payload: unknown) => void | Promise<void>) => {
       listeners.set(event, listener)
     }),
     collectNetworkInfo: vi.fn(async (instanceId: string) => ({
       info: { map: { [instanceId]: networkInfo.get(instanceId) } },
     })),
+    confirmVpnAttachment: vi.fn<(interfaceId: string) => Promise<InvokeResponse>>(),
     consumeVpnTileAction: vi.fn(async () => ({})),
     getConfig: vi.fn(async (instanceId: string) => configs.get(instanceId)),
-    getVpnStatus: vi.fn<() => Promise<Record<string, unknown>>>(async () => ({ running: false })),
+    getVpnStatus: vi.fn<() => Promise<VpnStatusResponse>>(async () => native.status),
     listNetworkInstanceIds: vi.fn<() => Promise<{ running_inst_ids: unknown[] }>>(async () => ({ running_inst_ids: [] })),
     prepareVpn: vi.fn(async () => ({ granted: true })),
     getMobileTunConfig: vi.fn(async (instanceIds: string[]) => makeMobileTunConfig(instanceIds)),
     setTunFd: vi.fn(async (fd: number, instanceIds?: string[]) => fd > 0
       ? makeMobileTunConfig(instanceIds ?? [...configs.keys()])
       : { instance_ids: [], addresses: [], routes: [], rejected: [] }),
-    startVpn: vi.fn(async () => {
-      await listeners.get('vpn_service_start')?.({ fd: 1 })
-      return {}
-    }),
-    stopVpn: vi.fn(async () => {
-      await listeners.get('vpn_service_stop')?.({})
-      return {}
-    }),
+    resolveVpnAppPolicy: vi.fn<(request: VpnAppPolicyRequest) => Promise<VpnAppPolicy>>(),
+    saveAndroidVpnAppSettings: vi.fn<(settings: AndroidVpnAppSettings) => Promise<void>>(),
+    startVpn: vi.fn<(request: StartVpnRequest) => Promise<InvokeResponse>>(),
+    stopVpn: vi.fn<(interfaceId?: string) => Promise<InvokeResponse>>(),
   }
 })
 
@@ -49,11 +53,18 @@ vi.mock('easytier-frontend-lib', () => ({
 }))
 
 vi.mock('tauri-plugin-vpnservice-api', () => ({
+  confirm_vpn_attachment: mocks.confirmVpnAttachment,
   consume_vpn_tile_action: mocks.consumeVpnTileAction,
   get_vpn_status: mocks.getVpnStatus,
   prepare_vpn: mocks.prepareVpn,
+  resolve_vpn_app_policy: mocks.resolveVpnAppPolicy,
   start_vpn: mocks.startVpn,
   stop_vpn: mocks.stopVpn,
+}))
+
+vi.mock('./android_management', () => ({
+  getAndroidVpnAppSettings: () => mocks.vpnSettings.committed,
+  saveAndroidVpnAppSettings: mocks.saveAndroidVpnAppSettings,
 }))
 
 vi.mock('./backend', () => ({
@@ -63,6 +74,36 @@ vi.mock('./backend', () => ({
   listNetworkInstanceIds: mocks.listNetworkInstanceIds,
   setTunFd: mocks.setTunFd,
 }))
+
+const ownPackage = 'org.easytier.preview'
+const ownUid = 1000
+
+function resolveAppPolicy(request: VpnAppPolicyRequest): VpnAppPolicy {
+  const allowed = request.allowedApplications !== undefined
+  if (allowed && (request.excludeOwnApplication || request.disallowedApplications !== undefined))
+    throw new Error('mixed VPN app lists')
+  const requested = request.allowedApplications ?? [
+    ...(request.disallowedApplications ?? []),
+    ...(request.excludeOwnApplication ? [ownPackage] : []),
+  ]
+  const packages = [...new Set(requested)].filter(name => {
+    const uid = mocks.installedPackages.get(name)
+    return uid !== undefined && (!allowed || uid !== ownUid)
+  }).sort()
+  if (allowed && !packages.length)
+    throw new Error('vpn_no_allowed_apps')
+  return {
+    kind: allowed ? 'allow' : 'deny',
+    packages,
+    uids: [...new Set(packages.map(name => mocks.installedPackages.get(name)!))],
+    unavailablePackages: requested.filter(name => !packages.includes(name)),
+  }
+}
+
+async function publishNativeStop(interfaceId = mocks.native.status.interfaceId) {
+  mocks.native.status = { running: false }
+  await mocks.listeners.get('vpn_service_stop')?.({ interfaceId })
+}
 
 function makeMobileTunConfig(instanceIds: string[]): MobileTunConfig {
   const addresses: string[] = []
@@ -147,24 +188,57 @@ beforeEach(() => {
   mocks.listeners.clear()
   mocks.configs.clear()
   mocks.networkInfo.clear()
+  mocks.native.status = { running: false }
+  mocks.vpnSettings.committed = { mode: 'standard', packages: [] }
+  mocks.installedPackages.clear()
+  mocks.installedPackages.set(ownPackage, ownUid)
   mocks.addPluginListener.mockClear()
   mocks.collectNetworkInfo.mockClear()
+  mocks.confirmVpnAttachment.mockReset()
+  mocks.confirmVpnAttachment.mockImplementation(async (interfaceId) => {
+    if (interfaceId !== mocks.native.status.interfaceId)
+      return { errorMsg: 'vpn_interface_changed' }
+    mocks.native.status = { ...mocks.native.status, attached: true }
+    return {}
+  })
   mocks.consumeVpnTileAction.mockReset()
   mocks.consumeVpnTileAction.mockResolvedValue({})
   mocks.getConfig.mockClear()
   mocks.getVpnStatus.mockReset()
-  mocks.getVpnStatus.mockResolvedValue({ running: false })
+  mocks.getVpnStatus.mockImplementation(async () => mocks.native.status)
   mocks.listNetworkInstanceIds.mockReset()
   mocks.listNetworkInstanceIds.mockResolvedValue({ running_inst_ids: [] })
-  mocks.prepareVpn.mockClear()
+  mocks.prepareVpn.mockReset()
+  mocks.prepareVpn.mockResolvedValue({ granted: true })
   mocks.setTunFd.mockClear()
   mocks.setTunFd.mockImplementation(async (fd: number, instanceIds?: string[]) => fd > 0
     ? makeMobileTunConfig(instanceIds ?? [...mocks.configs.keys()])
     : { instance_ids: [], addresses: [], routes: [], rejected: [] })
   mocks.getMobileTunConfig.mockReset()
   mocks.getMobileTunConfig.mockImplementation(async instanceIds => makeMobileTunConfig(instanceIds))
-  mocks.startVpn.mockClear()
-  mocks.stopVpn.mockClear()
+  mocks.resolveVpnAppPolicy.mockReset()
+  mocks.resolveVpnAppPolicy.mockImplementation(async request => resolveAppPolicy(request))
+  mocks.saveAndroidVpnAppSettings.mockReset()
+  mocks.saveAndroidVpnAppSettings.mockImplementation(async (settings) => {
+    mocks.vpnSettings.committed = settings
+  })
+  mocks.startVpn.mockReset()
+  mocks.startVpn.mockImplementation(async (request) => {
+    const appPolicy = resolveAppPolicy(request)
+    const { interfaceId, ipv4Addrs, routes, dns } = request
+    mocks.native.status = { running: true, attached: false, interfaceId, appPolicy, ipv4Addrs, routes, dns }
+    void mocks.listeners.get('vpn_service_start')?.({ fd: 1, interfaceId, appPolicy })
+    return {}
+  })
+  mocks.stopVpn.mockReset()
+  mocks.stopVpn.mockImplementation(async (interfaceId) => {
+    await publishNativeStop(interfaceId)
+    return {}
+  })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('mobile VPN reconciliation', () => {
@@ -314,9 +388,12 @@ describe('mobile VPN reconciliation', () => {
     const start = vpn.onNetworkInstanceChange('A').then(() => { completed = true })
     await vi.waitFor(() => expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A']))
     expect(completed).toBe(false)
+    expect(mocks.confirmVpnAttachment).not.toHaveBeenCalled()
     resolve(makeMobileTunConfig(['A']))
     await start
     expect(completed).toBe(true)
+    expect(mocks.confirmVpnAttachment).toHaveBeenCalledWith(mocks.native.status.interfaceId)
+    expect(mocks.native.status.attached).toBe(true)
   })
 
   it('stops the VPN and reports a physical TUN attachment failure', async () => {
@@ -328,7 +405,21 @@ describe('mobile VPN reconciliation', () => {
     vpn.setMobileVpnErrorHandler(errorHandler)
     await vpn.onNetworkInstanceChange('A')
     expect(mocks.stopVpn).toHaveBeenCalledOnce()
-    expect(errorHandler).toHaveBeenCalledWith('Error: physical TUN failed')
+    expect(errorHandler).toHaveBeenCalledWith('physical TUN failed')
+  })
+
+  it('stops and detaches an interface whose native attachment confirmation fails', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.confirmVpnAttachment.mockResolvedValueOnce({ errorMsg: 'vpn_confirmation_failed' })
+    const vpn = await loadVpnModule()
+
+    await expect(vpn.syncMobileVpnService('running')).rejects.toThrow('vpn_confirmation_failed')
+    const { interfaceId } = mocks.startVpn.mock.calls[0][0]
+    expect(mocks.confirmVpnAttachment).toHaveBeenCalledWith(interfaceId)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
+    expect(mocks.native.status.running).toBe(false)
   })
 
   it('keeps attached shared members during a temporary status gap', async () => {
@@ -630,7 +721,7 @@ describe('mobile VPN reconciliation', () => {
     setConfig('A')
     setConfig('C', true)
     const vpn = await loadVpnModule()
-    const status = { running: true, ipv4Addrs: ['10.0.0.1/24'], routes: [] }
+    const status = { running: true, interfaceId: 'restored', ipv4Addrs: ['10.0.0.1/24'], routes: [] }
     const runningIds = { running_inst_ids: ['C'] }
     mocks.getVpnStatus.mockResolvedValue(status)
     mocks.listNetworkInstanceIds.mockResolvedValue(runningIds)
@@ -675,7 +766,7 @@ describe('mobile VPN reconciliation', () => {
     })
     const updating = vpn.onNetworkInstanceUpdate('A')
     await queried.promise
-    mocks.getVpnStatus.mockResolvedValue({ running: true })
+    mocks.getVpnStatus.mockResolvedValue({ running: true, interfaceId: 'restored' })
     const stopping = vpn.syncMobileVpnService()
     const startingNoTun = vpn.onNetworkInstanceChange('C')
     releaseQuery.resolve()
@@ -686,35 +777,36 @@ describe('mobile VPN reconciliation', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it.each(['native status', 'running IDs'])('preserves native events during %s queries', async (delay) => {
+  it.each(['native status', 'running IDs'])('preserves a native stop during %s queries', async (delay) => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
     const vpn = await loadVpnModule()
-    for (const running of [true, false]) {
-      const queried = deferred<void>()
-      const releaseQuery = deferred<void>()
+    await vpn.onNetworkInstanceChange('A')
+    const status = mocks.native.status
+    const queried = deferred<void>()
+    const releaseQuery = deferred<void>()
+    mocks.listNetworkInstanceIds.mockResolvedValue({ running_inst_ids: [] })
+    if (delay === 'native status') {
       mocks.getVpnStatus.mockImplementationOnce(async () => {
-        if (delay === 'native status') {
-          queried.resolve()
-          await releaseQuery.promise
-        }
-        return { running: !running }
+        queried.resolve()
+        await releaseQuery.promise
+        return status
       })
+    }
+    else {
       mocks.listNetworkInstanceIds.mockImplementationOnce(async () => {
-        if (delay === 'running IDs') {
-          queried.resolve()
-          await releaseQuery.promise
-        }
+        queried.resolve()
+        await releaseQuery.promise
         return { running_inst_ids: [] }
       })
-      const syncing = vpn.syncMobileVpnService()
-      await queried.promise
-      await mocks.listeners.get(running ? 'vpn_service_start' : 'vpn_service_stop')?.({})
-      releaseQuery.resolve()
-      await syncing
-      // Only the newer start needs cleanup. A stale running sample cannot
-      // resurrect a stopped VPN and wait for a second native stop event.
-      expect(mocks.stopVpn).toHaveBeenCalledOnce()
     }
-    expect(mocks.startVpn).not.toHaveBeenCalled()
+    const syncing = vpn.syncMobileVpnService()
+    await queried.promise
+    await publishNativeStop(status.interfaceId)
+    releaseQuery.resolve()
+    await syncing
+    expect(mocks.stopVpn).not.toHaveBeenCalled()
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
   })
 
   it('queues native sampling behind an in-flight VPN start', async () => {
@@ -746,9 +838,6 @@ describe('mobile VPN reconciliation', () => {
     setReady('A', '10.0.0.1')
     const vpn = await loadVpnModule()
     await vpn.onNetworkInstanceChange('A')
-    mocks.getVpnStatus.mockResolvedValue({
-      running: true, ipv4Addrs: ['10.0.0.1/24'], routes: ['10.0.0.0/24'],
-    })
     const queried = deferred<void>()
     const reply = deferred<{ running_inst_ids: unknown[] }>()
     mocks.listNetworkInstanceIds.mockImplementationOnce(() => {
@@ -768,6 +857,7 @@ describe('mobile VPN reconciliation', () => {
     setConfig('A')
     mocks.getVpnStatus.mockResolvedValue({
       running: true,
+      interfaceId: 'restored',
       ipv4Addrs: ['10.0.0.1/24'],
       routes: [],
     })
@@ -781,7 +871,241 @@ describe('mobile VPN reconciliation', () => {
   })
 })
 
+describe('Android app policy', () => {
+  it('updates a single shared interface and sends exactly one kind of application list', async () => {
+    setConfig('A')
+    setConfig('B')
+    setReady('A', '10.0.0.1')
+    setReady('B', '10.0.1.1')
+    mocks.configs.get('A')!.enable_magic_dns = true
+    mocks.installedPackages.set('org.selected', 1001)
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'include', packages: ['org.selected'] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    const include = mocks.startVpn.mock.lastCall?.[0]
+    expect(include).toMatchObject({
+      allowedApplications: ['org.selected'],
+      ipv4Addrs: ['10.0.0.1/24', '10.0.1.1/24'],
+      routes: ['10.0.0.0/24', '10.0.1.0/24', '100.100.100.101/32'],
+      dns: '100.100.100.101',
+    })
+    expect(include).not.toHaveProperty('disallowedApplications')
+    expect(include).not.toHaveProperty('excludeOwnApplication')
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'])
+
+    const excluded = { mode: 'exclude', packages: ['org.missing', 'org.selected'] } satisfies AndroidVpnAppSettings
+    await expect(vpn.applyMobileVpnAppSettings(excluded))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: ['org.missing'] })
+    const exclude = mocks.startVpn.mock.lastCall?.[0]
+    expect(exclude).toMatchObject({
+      disallowedApplications: excluded.packages,
+      excludeOwnApplication: true,
+    })
+    expect(exclude).not.toHaveProperty('allowedApplications')
+    expect(mocks.vpnSettings.committed).toEqual(excluded)
+    expect(mocks.stopVpn).toHaveBeenCalledTimes(2)
+  })
+
+  it('saves an equivalent empty exclude policy without restarting standard mode', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'exclude', packages: [] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.vpnSettings.committed).toEqual({ mode: 'exclude', packages: [] })
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
+    expect(mocks.stopVpn).not.toHaveBeenCalled()
+  })
+
+  it('leaves the current interface and committed preference intact on invalid or unapproved changes', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.available', 1001)
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'include', packages: ['org.missing'] }))
+      .rejects.toThrow('vpn_no_allowed_apps')
+    mocks.prepareVpn.mockResolvedValueOnce({ granted: false })
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'include', packages: ['org.available'] }))
+      .rejects.toThrow('vpn_permission_denied')
+    expect(mocks.saveAndroidVpnAppSettings).not.toHaveBeenCalled()
+    expect(mocks.stopVpn).not.toHaveBeenCalled()
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
+  })
+
+  it('surfaces a stale saved allow-list error to a caller requiring a running VPN', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.vpnSettings.committed = { mode: 'include', packages: ['org.removed'] }
+    const vpn = await loadVpnModule()
+
+    await expect(vpn.syncMobileVpnService('running')).rejects.toThrow('vpn_no_allowed_apps')
+    expect(mocks.startVpn).not.toHaveBeenCalled()
+  })
+
+  it('stops an active allow-list VPN if a GUI sync discovers the last package was removed', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.selected', 1001)
+    const settings = { mode: 'include', packages: ['org.selected'] } satisfies AndroidVpnAppSettings
+    mocks.vpnSettings.committed = settings
+    const vpn = await loadVpnModule()
+    const errorHandler = vi.fn()
+    vpn.setMobileVpnErrorHandler(errorHandler)
+    await vpn.onNetworkInstanceChange('A')
+    const { interfaceId } = mocks.native.status
+
+    mocks.installedPackages.delete('org.selected')
+    await vpn.syncMobileVpnService()
+    expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
+    expect(mocks.native.status.running).toBe(false)
+    expect(mocks.vpnSettings.committed).toEqual(settings)
+    expect(errorHandler).toHaveBeenCalledWith('vpn_no_allowed_apps')
+  })
+
+  it('waits for the matching native stop and ignores an old stop or start after replacement', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.selected', 1001)
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    const previous = mocks.native.status
+    expect(previous.interfaceId).toBeDefined()
+    mocks.stopVpn.mockResolvedValueOnce({})
+
+    const applying = vpn.applyMobileVpnAppSettings({ mode: 'include', packages: ['org.selected'] })
+    await vi.waitFor(() => expect(mocks.stopVpn).toHaveBeenCalledWith(previous.interfaceId))
+    await mocks.listeners.get('vpn_service_stop')?.({ interfaceId: 'unrelated' })
+    await vi.advanceTimersByTimeAsync(200)
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
+
+    await publishNativeStop(previous.interfaceId)
+    await vi.advanceTimersByTimeAsync(100)
+    await expect(applying).resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    const attachmentCount = mocks.setTunFd.mock.calls.length
+    await mocks.listeners.get('vpn_service_start')?.({ fd: 90, interfaceId: previous.interfaceId, appPolicy: previous.appPolicy })
+    await mocks.listeners.get('vpn_service_stop')?.({ interfaceId: previous.interfaceId })
+    expect(mocks.setTunFd).toHaveBeenCalledTimes(attachmentCount)
+    await expect(vpn.syncMobileVpnService('running')).resolves.toBeUndefined()
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+  })
+
+  it('cleans up a start that expires without attaching its late descriptor', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    mocks.startVpn.mockImplementationOnce(async ({ interfaceId }) => {
+      mocks.native.status = { running: false, interfaceId }
+      return {}
+    })
+    const startup = expect(vpn.syncMobileVpnService('running')).rejects.toThrow('vpn_start_timeout')
+    await vi.waitFor(() => expect(mocks.startVpn).toHaveBeenCalledOnce())
+    const { interfaceId } = mocks.startVpn.mock.calls[0][0]
+    await vi.advanceTimersByTimeAsync(5100)
+    await startup
+    expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
+
+    await mocks.listeners.get('vpn_service_start')?.({ fd: 90, interfaceId })
+    expect(mocks.setTunFd).not.toHaveBeenCalledWith(90, expect.anything())
+  })
+
+  it('applies the saved policy on retry after the previous native interface stops', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.selected', 1001)
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    const previous = mocks.native.status
+    mocks.stopVpn.mockResolvedValueOnce({})
+
+    const settings = { mode: 'include', packages: ['org.selected'] } satisfies AndroidVpnAppSettings
+    const applying = vpn.applyMobileVpnAppSettings(settings)
+    await vi.waitFor(() => expect(mocks.stopVpn).toHaveBeenCalledWith(previous.interfaceId))
+    await vi.advanceTimersByTimeAsync(5100)
+    await expect(applying).resolves.toEqual({
+      status: 'failed', error: 'vpn_stop_timeout', unavailablePackages: [],
+    })
+    expect(mocks.vpnSettings.committed).toEqual(settings)
+    expect(mocks.startVpn).toHaveBeenCalledOnce()
+
+    await publishNativeStop(previous.interfaceId)
+    await expect(vpn.syncMobileVpnService('running')).resolves.toBeUndefined()
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({ allowedApplications: settings.packages }))
+  })
+
+  it('tracks a replacement package with the same UID and reacts to its later UID change', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.previous', 1001)
+    mocks.installedPackages.set('org.next', 1001)
+    mocks.vpnSettings.committed = { mode: 'include', packages: ['org.previous'] }
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    expect(mocks.native.status.appPolicy?.uids).toEqual([1001])
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'include', packages: ['org.next'] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.native.status.appPolicy?.packages).toEqual(['org.next'])
+    expect(mocks.native.status.appPolicy?.uids).toEqual([1001])
+
+    mocks.installedPackages.set('org.next', 1002)
+    await mocks.listeners.get('vpn_app_packages_changed')?.({ interfaceId: mocks.native.status.interfaceId })
+    await vi.waitFor(() => {
+      expect(mocks.native.status.appPolicy?.uids).toEqual([1002])
+      expect(mocks.native.status.attached).toBe(true)
+    })
+    expect(mocks.stopVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.startVpn).toHaveBeenCalledTimes(3)
+    expect(mocks.saveAndroidVpnAppSettings).toHaveBeenCalledOnce()
+  })
+
+  it('tracks a newly selected exclusion before that package becomes available', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'exclude', packages: ['org.unavailable'] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: ['org.unavailable'] })
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.native.status.appPolicy?.uids).toEqual([ownUid])
+
+    mocks.installedPackages.set('org.unavailable', 1001)
+    await mocks.listeners.get('vpn_app_packages_changed')?.({ interfaceId: mocks.native.status.interfaceId })
+    await vi.waitFor(() => {
+      expect(mocks.native.status.appPolicy?.uids).toEqual([ownUid, 1001])
+      expect(mocks.native.status.attached).toBe(true)
+    })
+    expect(mocks.startVpn).toHaveBeenCalledTimes(3)
+  })
+})
+
 describe('mobile VPN tile action delivery', () => {
+  it('reports a failed stop expectation while a shared VPN still has an active profile', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    const { interfaceId } = mocks.native.status
+
+    await expect(vpn.syncMobileVpnService('stopped')).rejects.toThrow('vpn_previous_interface_active')
+    expect(mocks.stopVpn).not.toHaveBeenCalled()
+
+    mocks.listNetworkInstanceIds.mockResolvedValue({ running_inst_ids: [] })
+    await expect(vpn.syncMobileVpnService('stopped')).resolves.toBeUndefined()
+    expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
+  })
+
   it('does not consume a pending action before a handler is ready', async () => {
     const vpn = await loadVpnModule()
 

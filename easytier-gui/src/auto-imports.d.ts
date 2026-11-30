@@ -12,6 +12,7 @@ declare global {
   const acceptHMRUpdate: typeof import('pinia')['acceptHMRUpdate']
   const addVpnPortalClient: typeof import('./composables/backend')['addVpnPortalClient']
   const androidPreferences: typeof import('./composables/android_management')['androidPreferences']
+  const applyMobileVpnAppSettings: typeof import('./composables/mobile_vpn')['applyMobileVpnAppSettings']
   const bootstrapAndroidManagement: typeof import('./composables/android_management')['bootstrapAndroidManagement']
   const clearVpnPortalClients: typeof import('./composables/backend')['clearVpnPortalClients']
   const collectNetworkInfo: typeof import('./composables/backend')['collectNetworkInfo']
@@ -29,6 +30,7 @@ declare global {
   const generateMenuItem: typeof import('./composables/tray')['generateMenuItem']
   const generateNetworkConfig: typeof import('./composables/backend')['generateNetworkConfig']
   const getActivePinia: typeof import('pinia')['getActivePinia']
+  const getAndroidVpnAppSettings: typeof import('./composables/android_management')['getAndroidVpnAppSettings']
   const getConfig: typeof import('./composables/backend')['getConfig']
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
   const getCurrentScope: typeof import('vue')['getCurrentScope']
@@ -93,7 +95,9 @@ declare global {
   const removeVpnPortalClient: typeof import('./composables/backend')['removeVpnPortalClient']
   const resolveComponent: typeof import('vue')['resolveComponent']
   const runNetworkInstance: typeof import('./composables/backend')['runNetworkInstance']
+  const sameVpnAppPolicy: typeof import('./composables/mobile_vpn_app_policy')['sameVpnAppPolicy']
   const saveAndroidPreferences: typeof import('./composables/android_management')['saveAndroidPreferences']
+  const saveAndroidVpnAppSettings: typeof import('./composables/android_management')['saveAndroidVpnAppSettings']
   const saveLastNetworkInstanceId: typeof import('./composables/config')['saveLastNetworkInstanceId']
   const saveMode: typeof import('./composables/mode')['saveMode']
   const saveNetworkConfig: typeof import('./composables/backend')['saveNetworkConfig']
@@ -135,6 +139,8 @@ declare global {
   const useTemplateRef: typeof import('vue')['useTemplateRef']
   const useTray: typeof import('./composables/tray')['useTray']
   const validateConfig: typeof import('./composables/backend')['validateConfig']
+  const vpnAppErrorMessage: typeof import('./composables/mobile_vpn_app_policy')['vpnAppErrorMessage']
+  const vpnAppPolicyRequest: typeof import('./composables/mobile_vpn_app_policy')['vpnAppPolicyRequest']
   const watch: typeof import('vue')['watch']
   const watchEffect: typeof import('vue')['watchEffect']
   const watchPostEffect: typeof import('vue')['watchPostEffect']
@@ -158,6 +164,7 @@ declare module 'vue' {
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
     readonly addVpnPortalClient: UnwrapRef<typeof import('./composables/backend')['addVpnPortalClient']>
     readonly androidPreferences: UnwrapRef<typeof import('./composables/android_management')['androidPreferences']>
+    readonly applyMobileVpnAppSettings: UnwrapRef<typeof import('./composables/mobile_vpn')['applyMobileVpnAppSettings']>
     readonly bootstrapAndroidManagement: UnwrapRef<typeof import('./composables/android_management')['bootstrapAndroidManagement']>
     readonly clearVpnPortalClients: UnwrapRef<typeof import('./composables/backend')['clearVpnPortalClients']>
     readonly collectNetworkInfo: UnwrapRef<typeof import('./composables/backend')['collectNetworkInfo']>
@@ -175,6 +182,7 @@ declare module 'vue' {
     readonly generateMenuItem: UnwrapRef<typeof import('./composables/tray')['generateMenuItem']>
     readonly generateNetworkConfig: UnwrapRef<typeof import('./composables/backend')['generateNetworkConfig']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
+    readonly getAndroidVpnAppSettings: UnwrapRef<typeof import('./composables/android_management')['getAndroidVpnAppSettings']>
     readonly getConfig: UnwrapRef<typeof import('./composables/backend')['getConfig']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -239,7 +247,9 @@ declare module 'vue' {
     readonly removeVpnPortalClient: UnwrapRef<typeof import('./composables/backend')['removeVpnPortalClient']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly runNetworkInstance: UnwrapRef<typeof import('./composables/backend')['runNetworkInstance']>
+    readonly sameVpnAppPolicy: UnwrapRef<typeof import('./composables/mobile_vpn_app_policy')['sameVpnAppPolicy']>
     readonly saveAndroidPreferences: UnwrapRef<typeof import('./composables/android_management')['saveAndroidPreferences']>
+    readonly saveAndroidVpnAppSettings: UnwrapRef<typeof import('./composables/android_management')['saveAndroidVpnAppSettings']>
     readonly saveLastNetworkInstanceId: UnwrapRef<typeof import('./composables/config')['saveLastNetworkInstanceId']>
     readonly saveMode: UnwrapRef<typeof import('./composables/mode')['saveMode']>
     readonly saveNetworkConfig: UnwrapRef<typeof import('./composables/backend')['saveNetworkConfig']>
@@ -281,6 +291,8 @@ declare module 'vue' {
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly useTray: UnwrapRef<typeof import('./composables/tray')['useTray']>
     readonly validateConfig: UnwrapRef<typeof import('./composables/backend')['validateConfig']>
+    readonly vpnAppErrorMessage: UnwrapRef<typeof import('./composables/mobile_vpn_app_policy')['vpnAppErrorMessage']>
+    readonly vpnAppPolicyRequest: UnwrapRef<typeof import('./composables/mobile_vpn_app_policy')['vpnAppPolicyRequest']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchEffect: UnwrapRef<typeof import('vue')['watchEffect']>
     readonly watchPostEffect: UnwrapRef<typeof import('vue')['watchPostEffect']>

@@ -122,17 +122,17 @@ jobs:
           cache-targets: "true"
           save-if: ${{ github.event_name != 'pull_request' }}
 
-      - name: Check Android ARM64
-        if: needs.pre_job.outputs.full_build != 'true'
-        run: cargo check --locked --lib --target "$TARGET" --package easytier-gui --features custom-protocol
+      - name: Test Android GUI composables
+        if: matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui
+        run: pnpm exec vitest run src/composables
 
       - name: Prepare the fork Android signing key
-        if: needs.pre_job.outputs.full_build == 'true'
         env:
-          KEYSTORE_BASE64: ${{ secrets.AWG_ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.AWG_ANDROID_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.AWG_ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.AWG_ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEYSTORE_BASE64 || '' }}
+          STORE_PASSWORD: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_STORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEY_PASSWORD || '' }}
         run: |
           umask 077
           keystore="$RUNNER_TEMP/easytier-awg.jks"
@@ -157,30 +157,43 @@ jobs:
             > easytier-gui/src-tauri/gen/android/keystore.properties
 
       - name: Build AWG APK
-        if: needs.pre_job.outputs.full_build == 'true'
+        working-directory: easytier-gui
         env:
           ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
-        run: |
-          cd easytier-gui
-          pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+        run: pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+
+      # The Tauri build above generates the plugin's Gradle project mapping.
+      - name: Test Android VPN Kotlin plugin
+        if: matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui/src-tauri/gen/android
+        run: ./gradlew :tauri-plugin-vpnservice:testDebugUnitTest
 
       - name: Verify and collect AWG APK
-        if: needs.pre_job.outputs.full_build == 'true'
         run: |
           build_tools="$ANDROID_HOME/build-tools/34.0.0"
           mkdir artifacts
-          for apk in easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk; do
+          case "$ARCH" in
+            aarch64) abi=arm64-v8a ;;
+            armv7) abi=armeabi-v7a ;;
+            i686) abi=x86 ;;
+            x86_64) abi=x86_64 ;;
+            *) exit 1 ;;
+          esac
+          shopt -s nullglob
+          apks=(easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk)
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
             "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/awg-apk-badging.txt"
             grep -q "^package: name='com.kkrainbow.easytier.awgpreview'" "$RUNNER_TEMP/awg-apk-badging.txt"
+            grep -q "^native-code:.*'$abi'" "$RUNNER_TEMP/awg-apk-badging.txt"
             "$build_tools/apksigner" verify --verbose "$apk"
             cp "$apk" artifacts/
           done
 
       - name: Archive artifact
-        if: needs.pre_job.outputs.full_build == 'true'
         uses: actions/upload-artifact@v5
         with:
-          name: easytier-mobile-android-${{ matrix.ARCH }}
+          name: ${{ needs.pre_job.outputs.full_build == 'true' && format('easytier-mobile-android-{0}', matrix.ARCH) || format('easytier-mobile-check-android-{0}', matrix.ARCH) }}
           if-no-files-found: error
           path: |
             ./artifacts/*
