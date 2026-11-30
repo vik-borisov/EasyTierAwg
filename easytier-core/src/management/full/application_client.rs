@@ -399,6 +399,26 @@ impl<H: ManagementHost> ApplicationClient<H> {
         }
     }
 
+    pub fn stored_profiles(&self) -> Vec<(Uuid, StoredConfig)> {
+        let _mutation = self.storage.mutation.lock().unwrap();
+        self.storage
+            .network_configs
+            .iter()
+            .map(|entry| (*entry.key(), entry.value().clone().into_stored()))
+            .collect()
+    }
+
+    pub async fn running_instances(&self) -> anyhow::Result<Vec<Uuid>> {
+        self.control.running().await
+    }
+
+    pub fn stored_profile(&self, id: Uuid) -> Option<StoredConfig> {
+        self.storage
+            .network_configs
+            .get(&id)
+            .map(|entry| entry.value().clone().into_stored())
+    }
+
     fn complete(
         &self,
         app: &H,
@@ -492,6 +512,22 @@ impl<H: ManagementHost> ApplicationClient<H> {
         source: PersistedConfigSource,
     ) -> Result<OperationOutcome, String> {
         let _operation = self.operations.lock().await;
+        self.run_network_locked(app, config, source).await
+    }
+
+    pub async fn start_saved_profile(&self, app: &H, id: Uuid) -> Result<OperationOutcome, String> {
+        let _operation = self.operations.lock().await;
+        let stored = self.stored_profile(id).ok_or("Saved profile not found")?;
+        self.run_network_locked(app, stored.config, stored.source)
+            .await
+    }
+
+    async fn run_network_locked(
+        &self,
+        app: &H,
+        config: NetworkConfig,
+        source: PersistedConfigSource,
+    ) -> Result<OperationOutcome, String> {
         if !self
             .runtime_state_known
             .load(std::sync::atomic::Ordering::SeqCst)
@@ -948,6 +984,30 @@ mod tests {
     }
     fn config() -> NetworkConfig {
         NetworkConfig::new_from_config(crate::config::toml::TomlConfigLoader::default()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn saving_then_starting_a_profile_uses_the_saved_configuration() {
+        let (client, control, _) = fault_client();
+        let host = TestHost::default();
+        let mut profile = config();
+        let id = Uuid::parse_str(profile.instance_id()).unwrap();
+        assert!(client.start_saved_profile(&host, id).await.is_err());
+
+        profile.network_name = Some("saved-network".into());
+        client.save_configuration(&host, profile).await.unwrap();
+        assert_eq!(control.starts.load(Ordering::SeqCst), 0);
+        let profiles = client.stored_profiles();
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(profiles[0].0, id);
+        assert_eq!(
+            profiles[0].1.config.network_name.as_deref(),
+            Some("saved-network")
+        );
+
+        let outcome = client.start_saved_profile(&host, id).await.unwrap();
+        assert!(outcome.runtime_applied);
+        assert!(control.running.lock().unwrap().contains(&id));
     }
 
     #[derive(Clone, Default)]

@@ -2,6 +2,9 @@
 
 this is a GUI implementation for EasyTier, based on Tauri2.
 
+The desktop app can expose its local profiles and network controls to an MCP
+host. See [Desktop MCP setup](../docs/desktop-mcp.md).
+
 ## Compile
 
 ### Install prerequisites

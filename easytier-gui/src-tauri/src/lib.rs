@@ -7,6 +7,8 @@ mod elevate;
 
 #[cfg(target_os = "linux")]
 mod linux_tray;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod mcp;
 
 use anyhow::Context;
 #[cfg(target_os = "android")]
@@ -142,7 +144,7 @@ async fn run_network_instance(
     let _ = save;
     client_manager
         .run_network(
-            &manager::GuiHost(app),
+            &manager::GuiHost::new(app),
             cfg,
             manager::PersistedConfigSource::User,
         )
@@ -163,7 +165,7 @@ async fn collect_network_info(
         .parse()
         .map_err(|e: uuid::Error| e.to_string())?;
     get_client_manager!()?
-        .handle_collect_network_info(manager::GuiHost(app), Some(vec![instance_id]))
+        .handle_collect_network_info(manager::GuiHost::new(app), Some(vec![instance_id]))
         .await
         .map_err(|e| e.to_string())
 }
@@ -223,7 +225,7 @@ async fn patch_vpn_portal_clients(
     let client_manager = get_client_manager!()?;
     client_manager
         .patch_vpn_portal_clients(
-            manager::GuiHost(app),
+            manager::GuiHost::new(app),
             instance_id,
             vec![VpnPortalClientPatch {
                 action: action as i32,
@@ -290,7 +292,7 @@ async fn list_network_instance_ids(
     app: AppHandle,
 ) -> Result<ListNetworkInstanceIdsJsonResp, String> {
     get_client_manager!()?
-        .handle_list_network_instance_ids(manager::GuiHost(app))
+        .handle_list_network_instance_ids(manager::GuiHost::new(app))
         .await
         .map_err(|e| e.to_string())
 }
@@ -305,7 +307,7 @@ async fn remove_network_instance(
         .map_err(|e: uuid::Error| e.to_string())?;
     let client_manager = get_client_manager!()?;
     client_manager
-        .stop_network(&manager::GuiHost(app), instance_id, true)
+        .stop_network(&manager::GuiHost::new(app), instance_id, true)
         .await
 }
 
@@ -321,11 +323,11 @@ async fn update_network_config_state(
     let client_manager = get_client_manager!()?;
     if disabled {
         client_manager
-            .stop_network(&manager::GuiHost(app), instance_id, false)
+            .stop_network(&manager::GuiHost::new(app), instance_id, false)
             .await
     } else {
         client_manager
-            .enable_network(&manager::GuiHost(app), instance_id)
+            .enable_network(&manager::GuiHost::new(app), instance_id)
             .await
     }
 }
@@ -333,7 +335,7 @@ async fn update_network_config_state(
 #[tauri::command]
 async fn save_network_config(app: AppHandle, cfg: NetworkConfig) -> Result<(), String> {
     get_client_manager!()?
-        .save_configuration(&manager::GuiHost(app), cfg)
+        .save_configuration(&manager::GuiHost::new(app), cfg)
         .await
         .map_err(|e| e.to_string())
 }
@@ -344,7 +346,7 @@ async fn validate_config(
     config: NetworkConfig,
 ) -> Result<ValidateConfigResponse, String> {
     get_client_manager!()?
-        .handle_validate_config(manager::GuiHost(app), config)
+        .handle_validate_config(manager::GuiHost::new(app), config)
         .await
         .map_err(|e| e.to_string())
 }
@@ -355,7 +357,7 @@ async fn get_config(app: AppHandle, instance_id: String) -> Result<NetworkConfig
         .parse()
         .map_err(|e: uuid::Error| e.to_string())?;
     let cfg = get_client_manager!()?
-        .handle_get_network_config(manager::GuiHost(app), instance_id)
+        .handle_get_network_config(manager::GuiHost::new(app), instance_id)
         .await
         .map_err(|e| e.to_string())?;
     Ok(cfg)
@@ -367,8 +369,48 @@ async fn load_configs(
     configs: Vec<manager::StoredGuiConfig>,
     enabled_networks: Vec<String>,
 ) -> Result<(), String> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(mcp) = app.try_state::<mcp::DesktopState>() {
+        let mut loaded = mcp.profiles_loaded.lock().await;
+        let client = get_client_manager!()?;
+        // Once loaded, the live manager owns the latest profile snapshot. A WebView
+        // reload or mode change may have captured localStorage mid-operation.
+        let configs = if *loaded
+            && mcp
+                .managed_profiles
+                .load(std::sync::atomic::Ordering::Acquire)
+        {
+            client
+                .stored_profiles()
+                .into_iter()
+                .map(|(_, config)| config)
+                .collect()
+        } else {
+            configs
+        };
+        // The daemon owns its instances. Hydrating desktop profiles must not
+        // replay a previously running network into it on attach or reconnect.
+        let enabled_networks =
+            if *mcp.connection_mode.lock().unwrap() == Some(ConnectionMode::Service) {
+                Vec::new()
+            } else {
+                enabled_networks
+            };
+        client
+            .load_configs(
+                manager::GuiHost::new(app.clone()),
+                configs,
+                enabled_networks,
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        *loaded = true;
+        mcp.profiles_ready
+            .store(true, std::sync::atomic::Ordering::Release);
+        return Ok(());
+    }
     get_client_manager!()?
-        .load_configs(manager::GuiHost(app), configs, enabled_networks)
+        .load_configs(manager::GuiHost::new(app), configs, enabled_networks)
         .await
         .map_err(|e| e.to_string())?;
     Ok(())
@@ -380,7 +422,7 @@ async fn get_network_metas(
     instance_ids: Vec<uuid::Uuid>,
 ) -> Result<GetNetworkMetasResponse, String> {
     get_client_manager!()?
-        .handle_get_network_metas(manager::GuiHost(app), instance_ids)
+        .handle_get_network_metas(manager::GuiHost::new(app), instance_ids)
         .await
         .map_err(|e| e.to_string())
 }
@@ -473,12 +515,21 @@ async fn resolve_rpc_bind_url(url: &url::Url) -> Result<std::net::SocketAddr, St
         .ok_or_else(|| format!("RPC portal has no resolved address: {url}"))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ConnectionMode {
+    Normal,
+    Service,
+    Remote,
+}
+
 #[tauri::command]
 async fn init_rpc_connection(
     _app: AppHandle,
-    is_normal_mode: bool,
+    mode: ConnectionMode,
     url: Option<String>,
 ) -> Result<(), String> {
+    let is_normal_mode = mode == ConnectionMode::Normal;
     #[cfg(target_os = "android")]
     let repository: Option<
         Arc<dyn easytier_core::management::application_client::ConfigRepository>,
@@ -496,6 +547,14 @@ async fn init_rpc_connection(
         tokio::time::timeout(std::time::Duration::from_secs(5), CLIENT_MANAGER.write())
             .await
             .map_err(|_| "Failed to acquire write lock for client manager")?;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let mcp = _app.try_state::<mcp::DesktopState>();
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(mcp) = &mcp {
+        mcp.profiles_ready
+            .store(false, std::sync::atomic::Ordering::Release);
+        *mcp.connection_mode.lock().unwrap() = None;
+    }
     let mut instance_manager_guard = INSTANCE_MANAGER
         .try_write()
         .map_err(|_| "Failed to acquire write lock for instance manager")?;
@@ -594,6 +653,10 @@ async fn init_rpc_connection(
         }
     }
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(mcp) = &mcp {
+        *mcp.connection_mode.lock().unwrap() = Some(mode);
+    }
     Ok(())
 }
 
@@ -710,11 +773,12 @@ fn get_exe_path() -> String {
 }
 
 #[cfg(not(target_os = "android"))]
-fn check_sudo() -> bool {
+fn check_sudo(gui_arg: Option<&str>) -> bool {
     let is_elevated = elevate::Command::is_elevated();
     if !is_elevated {
         let exe_path = get_exe_path();
-        let stdcmd = std::process::Command::new(&exe_path);
+        let mut stdcmd = std::process::Command::new(&exe_path);
+        stdcmd.args(gui_arg);
         elevate::Command::new(stdcmd)
             .output()
             .expect("Failed to run elevated command");
@@ -733,12 +797,32 @@ mod manager {
     pub(super) type GUIClientManager = ApplicationClient<GuiHost>;
 
     #[derive(Clone)]
-    pub(super) struct GuiHost(pub(super) AppHandle);
+    pub(super) struct GuiHost {
+        app: AppHandle,
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        pub(super) receipt: Option<Arc<mcp::SaveReceipt>>,
+    }
+
+    impl GuiHost {
+        pub(super) fn new(app: AppHandle) -> Self {
+            Self {
+                app,
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                receipt: None,
+            }
+        }
+    }
 
     #[async_trait]
     impl ManagementHost for GuiHost {
         fn emit<S: serde::Serialize + Clone>(&self, event: &str, payload: S) -> anyhow::Result<()> {
-            Emitter::emit(&self.0, event, payload)?;
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            if event == "save_configs"
+                && let Some(receipt) = &self.receipt
+            {
+                return receipt.emit(&self.app, payload);
+            }
+            Emitter::emit(&self.app, event, payload)?;
             Ok(())
         }
         fn shared_tun(&self) -> bool {
@@ -748,7 +832,7 @@ mod manager {
             #[cfg(not(target_os = "android"))]
             let _ = instance_id;
             #[cfg(target_os = "android")]
-            let app = &self.0;
+            let app = &self.app;
             #[cfg(target_os = "android")]
             let instance_id = &instance_id;
             #[cfg(target_os = "android")]
@@ -807,7 +891,7 @@ mod manager {
             let client_manager = get_client_manager!()?;
             client_manager
                 .pre_run_network_instance_hook(
-                    &manager::GuiHost(self.app.clone()),
+                    &manager::GuiHost::new(self.app.clone()),
                     cfg,
                     PersistedConfigSource::from_runtime_source(cfg.get_network_config_source()),
                 )
@@ -817,7 +901,10 @@ mod manager {
         async fn post_run_network_instance(&self, instance_id: &uuid::Uuid) -> Result<(), String> {
             let client_manager = get_client_manager!()?;
             client_manager
-                .post_run_network_instance_hook(&manager::GuiHost(self.app.clone()), instance_id)
+                .post_run_network_instance_hook(
+                    &manager::GuiHost::new(self.app.clone()),
+                    instance_id,
+                )
                 .await
                 .map(|_| ())
         }
@@ -825,7 +912,10 @@ mod manager {
         async fn post_remove_network_instances(&self, ids: &[uuid::Uuid]) -> Result<(), String> {
             let client_manager = get_client_manager!()?;
             client_manager
-                .post_remote_remove_network_instances_hook(&manager::GuiHost(self.app.clone()), ids)
+                .post_remote_remove_network_instances_hook(
+                    &manager::GuiHost::new(self.app.clone()),
+                    ids,
+                )
                 .await
         }
     }
@@ -971,13 +1061,25 @@ fn uses_user_tray() -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run_gui() -> std::process::ExitCode {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let mcp_launch = match mcp::Launch::from_args() {
+        Ok(launch) => launch,
+        Err(error) => {
+            eprintln!("{error}");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let gui_arg = mcp_launch.as_ref().map(|launch| launch.argument.as_str());
+    #[cfg(target_os = "ios")]
+    let gui_arg = None;
     #[cfg(target_os = "linux")]
     if !elevate::Command::is_elevated() {
-        return linux_tray::run();
+        return linux_tray::run(gui_arg);
     }
 
     #[cfg(not(target_os = "android"))]
-    if !check_sudo() {
+    if !check_sudo(gui_arg) {
         use std::process;
         process::exit(0);
     }
@@ -1011,11 +1113,14 @@ pub fn run_gui() -> std::process::ExitCode {
         .plugin(tauri_plugin_vpnservice::init());
 
     let app = builder
-        .setup(|app| {
+        .setup(move |app| {
             #[cfg(target_os = "linux")]
             if linux_tray::is_controlled() {
                 linux_tray::listen(app.handle().clone())?;
             }
+
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            mcp::setup(app.handle(), mcp_launch)?;
 
             // for logging config
             let Ok(log_dir) = get_log_dir(app.app_handle()) else {
@@ -1064,6 +1169,12 @@ pub fn run_gui() -> std::process::ExitCode {
             android_management::bootstrap_android_management,
             #[cfg(target_os = "android")]
             android_management::save_android_management_preferences,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            mcp::confirm_profile_save,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            mcp::get_mcp_server_status,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            mcp::set_mcp_server,
             parse_network_config,
             generate_network_config,
             run_network_instance,

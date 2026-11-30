@@ -255,8 +255,8 @@ fn supervise(mut gui: GuiProcess, requests: Receiver<ControlRequest>, app: AppHa
     }
 }
 
-pub(super) fn run() -> std::process::ExitCode {
-    match run_inner() {
+pub(super) fn run(gui_arg: Option<&str>) -> std::process::ExitCode {
+    match run_inner(gui_arg) {
         Ok(code) => std::process::ExitCode::from(u8::try_from(code).unwrap_or(1)),
         Err(error) => {
             eprintln!("Failed to start EasyTier user-session tray: {error:#}");
@@ -265,7 +265,7 @@ pub(super) fn run() -> std::process::ExitCode {
     }
 }
 
-fn run_inner() -> anyhow::Result<i32> {
+fn run_inner(gui_arg: Option<&str>) -> anyhow::Result<i32> {
     let mut context = tauri::generate_context!();
     // This process only hosts a tray; the elevated child owns the webview.
     context.config_mut().app.windows.clear();
@@ -302,6 +302,7 @@ fn run_inner() -> anyhow::Result<i32> {
         .build(&app)?;
 
     let mut command = Command::new(super::get_exe_path());
+    command.args(gui_arg);
     command.env(CONTROL_ENV, CONTROL_VALUE);
     let mut child = super::elevate::Command::new(command)
         .elevated_command()?

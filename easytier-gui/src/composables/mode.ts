@@ -1,5 +1,6 @@
 import { type } from '@tauri-apps/plugin-os';
 import { androidPreferences, saveAndroidPreferences } from './android_management';
+import type { ServiceStatus } from './backend'
 
 export interface WebClientConfig {
     config_server_url?: string
@@ -25,6 +26,16 @@ export interface ServiceMode extends WebClientConfig {
 export interface RemoteMode {
     mode: 'remote'
     remote_rpc_address: string
+}
+
+export function shouldInstallService(
+    status: ServiceStatus,
+    optionsChanged: boolean,
+    installedVersion: string | undefined,
+    guiVersion: string,
+) {
+    return status === 'NotInstalled' || optionsChanged ||
+        (status === 'Stopped' && installedVersion !== guiVersion)
 }
 
 export async function saveMode(mode: Mode) {

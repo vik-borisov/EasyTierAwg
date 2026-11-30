@@ -122,6 +122,22 @@ vpn_tile_no_network: No configured network
 vpn_tile_no_network_description: Configure a network in EasyTier before using the VPN tile.
 vpn_tile_started: VPN network started
 management_warning: Network management warning
+mcp_server:
+  title: MCP server
+  enable: Enable MCP server
+  session: Runs until you quit EasyTier.
+  port: Local port
+  url: Server URL
+  token: Bearer token
+  launch_token: Use the bearer token configured at launch.
+  local_modes: Switch to Normal or Service mode to manage local profiles.
+  invalid_port: Enter a port between 1 and 65535.
+  loading: Reading server status…
+  copy_url: Copy server URL
+  copy_token: Copy bearer token
+  show_token: Show bearer token
+  hide_token: Hide bearer token
+  copied: Copied to clipboard
 management_persistence_warning: Configuration could not be saved; this does not undo the runtime operation
 management_reconciliation_warning: Runtime or VPN state needs reconciliation
 vpn_tile_stopped: VPN network stopped

@@ -22,7 +22,7 @@ import { bootstrapAndroidManagement } from '~/composables/android_management'
 import { GUIRemoteClient } from '~/modules/api'
 
 import { useToast, useConfirm } from 'primevue'
-import { loadMode, saveMode, WebClientConfig, type Mode } from '~/composables/mode'
+import { loadMode, saveMode, shouldInstallService, WebClientConfig, type Mode } from '~/composables/mode'
 import {
   saveLastNetworkInstanceId,
   loadLastNetworkInstanceId,
@@ -30,6 +30,7 @@ import {
   saveVpnTileStoppedInstanceIds,
 } from '~/composables/config'
 import ModeSwitcher from '~/components/ModeSwitcher.vue'
+import McpServerDialog from '~/components/McpServerDialog.vue'
 import { getEasytierVersion, getServiceStatus, getManagementStatus } from '~/composables/backend'
 import { managementWarningDetails, type OperationOutcome } from '~/composables/management_status'
 
@@ -43,6 +44,8 @@ const isModeSaving = ref(false)
 const manualDisconnect = ref(false)
 const managementReady = ref(type() !== 'android')
 const supportsAmneziawg = ref(false)
+const mcpDialogVisible = ref(false)
+const supportsMcp = ['linux', 'macos', 'windows'].includes(type())
 
 const configServerDialogVisible = ref(false)
 const configServerConnected = ref(false)
@@ -182,7 +185,9 @@ async function initWithMode(mode: Mode) {
       }
       let serviceStatus = await getServiceStatus()
       const coreVersion = await getEasytierVersion()
-      if (serviceStatus === "NotInstalled" || modeConfigChanged(mode) || mode.installed_core_version !== coreVersion) {
+      // An updated GUI can attach to an older running daemon. Reinstalling the
+      // service here would interrupt its active networks on every GUI upgrade.
+      if (shouldInstallService(serviceStatus, modeConfigChanged(mode), mode.installed_core_version, coreVersion)) {
         mode.config_server_url = mode.config_server_url || undefined
         await initService({
           config_dir: mode.config_dir,
@@ -207,7 +212,7 @@ async function initWithMode(mode: Mode) {
   }
   for (let i = 0; i < retrys; i++) {
     try {
-      await connectRpcClient(mode.mode === 'normal', url)
+      await connectRpcClient(mode.mode, url)
       break;
     } catch (e) {
       if (i === retrys - 1) {
@@ -475,6 +480,12 @@ const setting_menu_items: Ref<MenuItem[]> = ref([
     visible: () => ["normal", "service"].includes(currentMode.value.mode),
   },
   {
+    label: () => t('mcp_server.title'),
+    icon: 'pi pi-link',
+    command: () => { mcpDialogVisible.value = true },
+    visible: () => supportsMcp,
+  },
+  {
     key: 'logging_menu',
     label: () => t('logging'),
     icon: 'pi pi-file',
@@ -496,9 +507,9 @@ const setting_menu_items: Ref<MenuItem[]> = ref([
   },
 ])
 
-async function connectRpcClient(isNormalMode: boolean, url?: string) {
-  await initRpcConnection(isNormalMode, url)
-  console.log("easytier rpc connection established, isNormalMode: ", isNormalMode)
+async function connectRpcClient(mode: Mode['mode'], url?: string) {
+  await initRpcConnection(mode, url)
+  console.log("easytier rpc connection established, mode: ", mode)
 }
 
 async function openConfigServerDialog() {
@@ -589,6 +600,9 @@ const configServerConnectionStatus = computed(() => {
           :loading="isModeSaving" />
       </template>
     </Dialog>
+
+    <McpServerDialog v-if="supportsMcp" v-model:visible="mcpDialogVisible"
+      :remote-mode="currentMode.mode === 'remote'" />
 
     <Menu ref="log_menu" :model="log_menu_items_popup" :popup="true" />
 

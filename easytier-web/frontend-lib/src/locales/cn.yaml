@@ -122,6 +122,22 @@ vpn_tile_no_network: 没有已配置的网络
 vpn_tile_no_network_description: 请先在 EasyTier 中配置网络，再使用 VPN 快捷磁贴。
 vpn_tile_started: VPN 网络已启动
 management_warning: 网络管理警告
+mcp_server:
+  title: MCP 服务器
+  enable: 启用 MCP 服务器
+  session: 退出 EasyTier 时关闭。
+  port: 本地端口
+  url: 服务器地址
+  token: Bearer 令牌
+  launch_token: 请使用启动时配置的 Bearer 令牌。
+  local_modes: 请切换至普通模式或服务模式以管理本地配置。
+  invalid_port: 请输入 1 到 65535 之间的端口号。
+  loading: 正在读取服务器状态…
+  copy_url: 复制服务器地址
+  copy_token: 复制 Bearer 令牌
+  show_token: 显示 Bearer 令牌
+  hide_token: 隐藏 Bearer 令牌
+  copied: 已复制到剪贴板
 management_persistence_warning: 配置未能保存，已执行的网络操作不会因此撤销
 management_reconciliation_warning: 网络或 VPN 状态需要重新同步
 vpn_tile_stopped: VPN 网络已停止

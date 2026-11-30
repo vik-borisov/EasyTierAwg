@@ -69,6 +69,10 @@ custom-protocol = ["tauri/custom-protocol"]
 amneziawg = ["easytier/amneziawg"]
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+axum.workspace = true
+rand.workspace = true
+sha2.workspace = true
+subtle = "2.6"
 tauri-plugin-single-instance = "2.4.4"
 
 [package.metadata.cargo-machete]

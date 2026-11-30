@@ -1,4 +1,5 @@
 import { Event, listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { type } from "@tauri-apps/plugin-os";
 import { NetworkTypes } from "easytier-frontend-lib"
 import { Utils } from "easytier-frontend-lib";
@@ -21,15 +22,36 @@ const EVENTS = Object.freeze({
     EVENT_LAGGED: 'event_lagged',
 });
 
-function onSaveConfigs(event: Event<StoredGuiConfig[]>) {
-    if (type() === 'android') return;
+type SaveConfigsEvent = StoredGuiConfig[] | { receipt: string, configs: StoredGuiConfig[] }
+
+function persistConfigs(configs: StoredGuiConfig[]) {
     localStorage.setItem(
         'networkList',
-        JSON.stringify(event.payload.map(({ config, source }) => ({
+        JSON.stringify(configs.map(({ config, source }) => ({
             config: NetworkTypes.normalizeNetworkConfig(config),
             source: normalizeConfigSource(source),
         }))),
     );
+}
+
+function onSaveConfigs(event: Event<SaveConfigsEvent>) {
+    if (type() === 'android') return;
+    if (Array.isArray(event.payload)) {
+        persistConfigs(event.payload);
+        return;
+    }
+
+    const { receipt, configs } = event.payload;
+    let saved = false;
+    try {
+        persistConfigs(configs);
+        saved = true;
+    } catch {
+        console.error('Failed to persist desktop profiles');
+    }
+    void invoke('confirm_profile_save', { receipt, saved }).catch(() => {
+        console.error('Failed to confirm desktop profile storage');
+    });
 }
 
 function normalizeInstanceIdPayload(payload: unknown): string {

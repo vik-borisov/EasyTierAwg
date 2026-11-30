@@ -494,7 +494,7 @@ pub struct ListNetworkInstanceIdsJsonResp {
 
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct GetNetworkMetasResponse {
-    metas: std::collections::HashMap<uuid::Uuid, NetworkMeta>,
+    pub metas: std::collections::HashMap<uuid::Uuid, NetworkMeta>,
 }
 
 pub trait PersistentConfig<E> {

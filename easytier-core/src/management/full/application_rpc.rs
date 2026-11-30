@@ -38,7 +38,7 @@ impl InstanceControl for RpcInstanceControl {
             .0
             .rpc_client()
             .scoped_client::<WebClientServiceClientFactory<BaseController>>(1, 1, String::new());
-        client
+        let response = client
             .delete_network_instance(
                 BaseController::default(),
                 DeleteNetworkInstanceRequest {
@@ -46,6 +46,14 @@ impl InstanceControl for RpcInstanceControl {
                 },
             )
             .await?;
+        anyhow::ensure!(
+            !response
+                .remain_inst_ids
+                .into_iter()
+                .map(Uuid::from)
+                .any(|id| ids.contains(&id)),
+            "The core kept a requested network instance running"
+        );
         Ok(())
     }
     async fn running(&self) -> anyhow::Result<Vec<Uuid>> {

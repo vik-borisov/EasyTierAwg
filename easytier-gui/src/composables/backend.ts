@@ -4,6 +4,7 @@ import { Api, NetworkTypes } from 'easytier-frontend-lib'
 import { GetNetworkMetasResponse } from 'node_modules/easytier-frontend-lib/dist/modules/api'
 import { type ConfigSource, normalizeConfigSource } from './config_source'
 import type { OperationOutcome, ManagementStatus } from './management_status'
+import type { Mode } from './mode'
 
 type NetworkConfig = NetworkTypes.NetworkConfig
 type ValidateConfigResponse = Api.ValidateConfigResponse
@@ -165,8 +166,8 @@ export async function getServiceStatus() {
   return await invoke<ServiceStatus>('get_service_status')
 }
 
-export async function initRpcConnection(isNormalMode: boolean, url?: string) {
-  return await invoke('init_rpc_connection', { isNormalMode, url })
+export async function initRpcConnection(mode: Mode['mode'], url?: string) {
+  return await invoke('init_rpc_connection', { mode, url })
 }
 
 export async function isClientRunning() {
