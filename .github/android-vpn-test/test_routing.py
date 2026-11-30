@@ -244,7 +244,10 @@ class Android:
         raise TestFailure("The Android VPN stayed active after its last allowed app was removed")
 
     def app_dialog(self, action, report):
-        require(self.vpn(), "No running VPN before changing app routing")
+        if action == "recover":
+            require(self.vpn() is None, "A stale VPN survived removal of its last allowed app")
+        else:
+            require(self.vpn(), "No running VPN before changing app routing")
         self.open()
         output = command("Run VPN apps WebView helper", "node", HERE / "app_dialog.cjs",
                          self.serial, self.package, action, timeout=135, accepted_statuses=(0, 1))
@@ -397,6 +400,19 @@ def run_matrix(android, lab, apk, probe_dir, report):
     android.call("Reinstall the disposable beta probe", "install", probe_dir / "beta.apk", timeout=45)
     android.open()
     check_mode("afterBetaReinstall", False, True, second=True)
+
+    stage("Repair the stopped VPN by saving an empty exclude list with both profiles still running")
+    android.open()
+    removed = android.call("Remove the sole allowed probe again", "uninstall", f"{PROBE_PACKAGE}.beta")
+    require(removed.strip() == "Success", "Android did not remove the sole allowed probe")
+    android.wait_no_vpn()
+    android.app_dialog("recover", report)
+    repaired = android.wait_vpn(lab, second=True)
+    alpha = run_probe(android, lab, "alpha")
+    check_probe("alpha", alpha, True)
+    require(alpha["interface"] == repaired["interface"] and android.vpn() == repaired,
+            "The surviving probe did not use the repaired two-profile VPN")
+    report["afterEmptyExcludeRepair"] = {"vpn": repaired, "alpha": alpha}
 
 
 def main():

@@ -970,6 +970,43 @@ describe('Android app policy', () => {
     expect(errorHandler).toHaveBeenCalledWith('vpn_no_allowed_apps')
   })
 
+  it('restarts the VPN with the saved app policy after the last allowed package was removed', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.installedPackages.set('org.removed', 1001)
+    mocks.installedPackages.set('org.replacement', 1002)
+    mocks.vpnSettings.committed = { mode: 'include', packages: ['org.removed'] }
+    const vpn = await loadVpnModule()
+    vpn.setMobileVpnErrorHandler(vi.fn())
+    await vpn.onNetworkInstanceChange('A')
+    const previousInterfaceId = mocks.native.status.interfaceId
+
+    mocks.installedPackages.delete('org.removed')
+    await vpn.syncMobileVpnService()
+    expect(mocks.native.status.running).toBe(false)
+
+    const settings = { mode: 'include', packages: ['org.replacement'] } satisfies AndroidVpnAppSettings
+    await expect(vpn.applyMobileVpnAppSettings(settings))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.vpnSettings.committed).toEqual(settings)
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({ allowedApplications: settings.packages }))
+    expect(mocks.native.status.interfaceId).not.toBe(previousInterfaceId)
+    expect(mocks.native.status.attached).toBe(true)
+    expect(mocks.setTunFd.mock.lastCall?.[1]).toEqual(['A'])
+  })
+
+  it('only saves the app policy when the running profiles do not use a TUN', async () => {
+    setConfig('transport', true)
+    const vpn = await loadVpnModule()
+    const settings = { mode: 'exclude', packages: [] } satisfies AndroidVpnAppSettings
+
+    await expect(vpn.applyMobileVpnAppSettings(settings))
+      .resolves.toEqual({ status: 'saved', unavailablePackages: [] })
+    expect(mocks.vpnSettings.committed).toEqual(settings)
+    expect(mocks.startVpn).not.toHaveBeenCalled()
+  })
+
   it('waits for the matching native stop and ignores an old stop or start after replacement', async () => {
     setConfig('A')
     setReady('A', '10.0.0.1')

@@ -428,7 +428,7 @@ async function reconcileNetworkInstance(generation: number) {
   if (!instances.length) {
     if (curVpnStatus.running || curVpnStatus.interfaceId)
       await doStopVpn()
-    return
+    return false
   }
 
   const policyRequest = vpnAppPolicyRequest(getAndroidVpnAppSettings())
@@ -556,6 +556,7 @@ async function reconcileNetworkInstance(generation: number) {
     await doStartVpn(instanceIds, sortedIpv4Addrs, sortedRoutes, dns, policyRequest, policy)
   }
   lastVpnError = ''
+  return true
 }
 
 function enqueueVpnTask<T>(task: () => Promise<T>) {
@@ -650,11 +651,11 @@ export async function applyMobileVpnAppSettings(settings: AndroidVpnAppSettings)
       throw new Error('vpn_permission_denied')
 
     await saveAndroidVpnAppSettings(settings)
-    if (!curVpnStatus.running)
-      return { status: 'saved' as const, unavailablePackages: policy.unavailablePackages }
-
     try {
-      await reconcileNetworkInstance(beginVpnReconcile())
+      // Android can stop the interface while EasyTier profiles remain running.
+      const hasRunningTunInstances = await reconcileNetworkInstance(beginVpnReconcile())
+      if (hasRunningTunInstances === false)
+        return { status: 'saved' as const, unavailablePackages: policy.unavailablePackages }
       const applied = curVpnStatus.running && !!vpnAttachedInstanceIds.length && sameVpnAppPolicy(curVpnStatus.appPolicy, policy)
       return { status: applied ? 'applied' as const : 'pending' as const, unavailablePackages: policy.unavailablePackages }
     }

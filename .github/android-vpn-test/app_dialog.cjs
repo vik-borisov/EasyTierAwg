@@ -7,6 +7,7 @@ const modeLabels = {
   empty: 'Only selected apps',
   exclude: 'Exclude selected apps',
   include: 'Only selected apps',
+  recover: 'Exclude selected apps',
 };
 
 class DialogFailure extends Error {}
@@ -70,7 +71,7 @@ async function run(serial, apkPackage, action, report) {
   requireState(/^emulator-\d+$/.test(serial), 'An emulator serial is required');
   requireState(/^com\.kkrainbow\.easytier\.awgpreview(?:\.routingtest)?$/.test(apkPackage),
     'An EasyTier Android preview package is required');
-  requireState(Object.hasOwn(modeLabels, action), 'Expected empty, exclude or include');
+  requireState(Object.hasOwn(modeLabels, action), 'Unknown VPN apps test action');
 
   const { _android } = require('playwright-core');
   let device;
@@ -112,6 +113,13 @@ async function run(serial, apkPackage, action, report) {
     if (action === 'empty') {
       report.stage = 'verify that an empty include draft disables Save';
       await save.and(dialog.locator('button:disabled')).waitFor();
+    } else if (action === 'recover') {
+      report.stage = 'remove the uninstalled beta package from the exclude draft';
+      const missingPackage = dialog.getByText(beta, { exact: true });
+      await missingPackage.waitFor();
+      await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+      await missingPackage.waitFor({ state: 'hidden' });
+      requireState((await observe(dialog)).checkedRows === 0, 'Expected an empty exclude list');
     } else {
       report.stage = 'find the app search field';
       const search = dialog.getByRole('textbox', { name: 'Search apps or package names', exact: true });
@@ -124,7 +132,8 @@ async function run(serial, apkPackage, action, report) {
       await checkbox.check();
       requireState(await checkbox.isChecked(), 'The beta probe checkbox was not checked');
       report.filtered = await observe(dialog);
-
+    }
+    if (action !== 'empty') {
       report.stage = 'save and apply app routing to the running VPN';
       await save.click();
       await dialog.getByText('Applied to the running VPN.', { exact: true }).waitFor({ timeout: 48000 });
