@@ -2,6 +2,11 @@ name: EasyTier Mobile
 
 on:
   workflow_dispatch:
+    inputs:
+      routing_test:
+        description: Also build a side-by-side ARM64 APK for device routing tests
+        type: boolean
+        default: false
   push:
     branches: ["develop", "main", "releases/**"]
   pull_request:
@@ -125,7 +130,7 @@ jobs:
       - name: Test Android GUI composables
         if: matrix.ARCH == 'aarch64'
         working-directory: easytier-gui
-        run: pnpm exec vitest run src/composables
+        run: pnpm exec vitest run --config vitest.config.ts src/composables
 
       - name: Prepare the fork Android signing key
         env:
@@ -197,6 +202,33 @@ jobs:
           if-no-files-found: error
           path: |
             ./artifacts/*
+
+      - name: Build and verify side-by-side routing test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_test && matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui
+        env:
+          ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
+          ORG_GRADLE_PROJECT_easytierRoutingTest: 'true'
+        run: |
+          pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+          shopt -s nullglob
+          apks=(src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          badging="$RUNNER_TEMP/routing-test-badging.txt"
+          "$build_tools/aapt" dump badging "${apks[0]}" > "$badging"
+          grep -Fq "package: name='com.kkrainbow.easytier.awgpreview.routingtest'" "$badging"
+          grep -Eq "^native-code:[[:space:]]+'arm64-v8a'[[:space:]]*$" "$badging"
+          "$build_tools/apksigner" verify --verbose "${apks[0]}"
+          cp "${apks[0]}" "$RUNNER_TEMP/easytier-awg-routingtest-arm64.apk"
+
+      - name: Archive side-by-side routing test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_test && matrix.ARCH == 'aarch64'
+        uses: actions/upload-artifact@v5
+        with:
+          name: easytier-mobile-routingtest-aarch64
+          path: ${{ runner.temp }}/easytier-awg-routingtest-arm64.apk
+          if-no-files-found: error
 
   mobile-result:
     runs-on: ubuntu-latest

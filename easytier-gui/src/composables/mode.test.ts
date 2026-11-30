@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { shouldInstallService } from './mode'
+
+vi.mock('./android_management', () => ({}))
 
 it('attaches to a running service across a GUI version change', () => {
   expect(shouldInstallService('Running', false, 'old', 'new')).toBe(false)

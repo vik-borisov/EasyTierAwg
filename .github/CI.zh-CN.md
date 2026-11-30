@@ -67,6 +67,11 @@ Release 是独立的手动 workflow。输入的 Core/GUI/Mobile run ID 必须分
 正确的 workflow、全量构建成功，且提交相同。它下载这些产物并创建 draft
 release。
 
+手动运行 Mobile 时，勾选 `routing_test` 可额外构建一个 ARM64 APK。
+其应用 ID 为 `com.kkrainbow.easytier.awgpreview.routingtest`，可与现有预览版
+同时安装，使用独立的配置存储。从该次运行的产物中下载
+`easytier-mobile-routingtest-aarch64`。
+
 ## 其他 workflow
 
 - OHOS 独立运行。相关 PR 运行桥接单测，并检查宿主平台和 ARM64 OHOS 的绑定。

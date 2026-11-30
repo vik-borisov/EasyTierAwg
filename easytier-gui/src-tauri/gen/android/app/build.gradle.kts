@@ -51,7 +51,11 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.kkrainbow.easytier"
         if (providers.gradleProperty("easytierAwgPreview").orNull == "true") {
-            applicationIdSuffix = ".awgpreview"
+            applicationIdSuffix = if (providers.gradleProperty("easytierRoutingTest").orNull == "true") {
+                ".awgpreview.routingtest"
+            } else {
+                ".awgpreview"
+            }
         }
         minSdk = 24
         targetSdk = 34

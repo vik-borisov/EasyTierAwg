@@ -87,6 +87,11 @@ For APKs that can update between builds, configure
 secrets the workflow generates a temporary preview key for each job, so
 installing a later APK requires uninstalling the previous preview first.
 
+Enable `routing_test` in a manual Mobile run to also build an ARM64 APK
+with application ID `com.kkrainbow.easytier.awgpreview.routingtest`.
+It installs alongside the existing preview and has its own profile storage.
+Download `easytier-mobile-routingtest-aarch64` from that run's artifacts.
+
 ## Other workflows
 
 - OHOS runs independently. Relevant PRs run bridge tests and check the bindings
