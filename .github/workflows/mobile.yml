@@ -7,6 +7,10 @@ on:
         description: Test per-app routing on Android 14 and build a side-by-side ARM64 APK
         type: boolean
         default: false
+      routing_apk_run:
+        description: Optional previous Mobile run for an emulator-only routing retest on this feature branch
+        type: string
+        default: ''
   push:
     branches: ["develop", "main", "releases/**"]
   pull_request:
@@ -15,7 +19,7 @@ on:
 
 concurrency:
   # A new PR or branch push must not cancel a full build.
-  group: ${{ github.workflow }}-${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/')) && 'full' || 'check' }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.routing_apk_run != '' && 'routing-retest' || (github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/')) && 'full' || 'check' }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -30,6 +34,10 @@ jobs:
   pre_job:
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     env:
       RELEVANT_PATHS: >-
         ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/**",
@@ -39,10 +47,13 @@ jobs:
         "easytier-web/frontend-lib/**", ".github/workflows/mobile.yml",
         ".github/actions/**"]
     outputs:
+      routing_artifact: ${{ steps.reuse.outputs.id }}
+      routing_digest: ${{ steps.reuse.outputs.digest }}
       full_build: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/') }}
       # Release builds must run even if they only change release metadata.
       should_skip: >-
         ${{
+          (github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != '') ||
           (
             steps.skip_check.outputs.should_skip == 'true' ||
             (
@@ -54,6 +65,21 @@ jobs:
           !startsWith(github.ref_name, 'releases/')
         }}
     steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != ''
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source of the reusable x86_64 APK
+        id: reuse
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.routing_apk_run }}
+          ROUTING_TEST: ${{ inputs.routing_test }}
+        run: |
+          ruby .github/android-vpn-test/test_reuse_apk.rb
+          ruby .github/android-vpn-test/reuse_apk.rb
       - id: skip_check
         if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref_name, 'releases/')
         uses: fkirc/skip-duplicate-actions@v5
@@ -263,20 +289,39 @@ jobs:
           retention-days: 7
 
   test-emulator-routing:
-    if: github.event_name == 'workflow_dispatch' && inputs.routing_test
-    needs: [build-mobile, build-routing-peer]
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.routing_test &&
+      needs.pre_job.result == 'success' && needs.build-routing-peer.result == 'success' &&
+      (needs.build-mobile.result == 'success' ||
+       (needs.build-mobile.result == 'skipped' && needs.pre_job.outputs.routing_artifact != ''))
+    needs: [pre_job, build-mobile, build-routing-peer]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v5
+        if: inputs.routing_apk_run == ''
         with:
           name: easytier-mobile-android-x86_64
           path: ${{ runner.temp }}/routing-apk
+      - name: Download the verified APK from the previous run
+        if: inputs.routing_apk_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.pre_job.outputs.routing_artifact }}
+          ARCHIVE_DIGEST: ${{ needs.pre_job.outputs.routing_digest }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > routing-apk.zip
+          printf '%s  routing-apk.zip\n' "$ARCHIVE_DIGEST" | sha256sum --check
+          test "$(unzip -Z1 routing-apk.zip)" = app-x86_64-release.apk
+          mkdir routing-apk
+          unzip -p routing-apk.zip app-x86_64-release.apk > routing-apk/app-x86_64-release.apk
       - uses: actions/download-artifact@v5
         with:
           name: android-routing-linux-peer

@@ -100,7 +100,7 @@ class Android:
         return command(action, *self.run, *args, **kwargs)
 
     def foreground(self):
-        dump = self.call("Read focused Android window", "shell", "dumpsys", "window", "windows")
+        dump = self.call("Read focused Android window", "shell", "dumpsys", "window", "displays")
         match = re.search(r"mCurrentFocus=Window\{[^}]*?\s([\w.]+)/([\w.$]+)", dump)
         if match:
             component = match[1] + "/" + match[2]

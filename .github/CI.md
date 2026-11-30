@@ -87,7 +87,8 @@ For APKs that can update between builds, configure
 secrets the workflow generates a temporary preview key for each job, so
 installing a later APK requires uninstalling the previous preview first.
 
-Enable `routing_test` in a manual Mobile run to also build an ARM64 APK
+Enable `routing_test` in a manual Mobile run and leave `routing_apk_run`
+empty to also build an ARM64 APK
 with application ID `com.kkrainbow.easytier.awgpreview.routingtest`.
 It installs alongside the existing preview and has its own profile storage.
 Download `easytier-mobile-routingtest-aarch64` from that run's artifacts.
@@ -101,6 +102,14 @@ for the test report. When requested, the emulator test must pass for
 `mobile-result` to succeed. If the emulator job fails after the builds
 succeed, **Re-run failed jobs** reuses the binaries from that run while its
 artifacts are available.
+
+On a feature branch, set both `routing_test=true` and `routing_apk_run` to
+retest a changed controller. Enter the ID of an earlier manual Mobile run
+on the same branch whose x86_64 build succeeded. CI checks the source
+commit, build definition and artifact digest before using that APK on a
+fresh emulator. Only the routing tests, CI documentation and Mobile
+workflow can differ. This run rebuilds the Linux peer and produces a test
+report. Leave the run ID empty for the final four-ABI build and device APK.
 
 ## Other workflows
 

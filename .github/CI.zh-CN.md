@@ -67,7 +67,7 @@ Release 是独立的手动 workflow。输入的 Core/GUI/Mobile run ID 必须分
 正确的 workflow、全量构建成功，且提交相同。它下载这些产物并创建 draft
 release。
 
-手动运行 Mobile 时，勾选 `routing_test` 可额外构建一个 ARM64 APK。
+手动运行 Mobile 时，勾选 `routing_test` 并留空 `routing_apk_run` 可额外构建一个 ARM64 APK。
 其应用 ID 为 `com.kkrainbow.easytier.awgpreview.routingtest`，可与现有预览版
 同时安装，使用独立的配置存储。从该次运行的产物中下载
 `easytier-mobile-routingtest-aarch64`。
@@ -79,6 +79,12 @@ MagicDNS 和 AWG 直连。可下载 `android-routing-results` 查看报告。勾
 时，模拟器测试通过后 `mobile-result` 才会成功。
 如果编译成功但模拟器测试失败，在产物仍然可用时选择 **Re-run failed jobs**
 可以重用该次运行的二进制文件。
+
+在功能分支上修改测试控制器后，可设置 `routing_test=true`，并将同一分支上此前
+手动运行且 x86_64 编译成功的 Mobile run ID 填入 `routing_apk_run`。CI 核对源码提交、
+APK 构建定义和产物摘要。仅允许路由测试、CI 文档及 Mobile workflow 发生上述
+构建定义之外的变动。此模式重新编译 Linux 对端，在全新的模拟器上验证既有 APK，
+并生成测试报告。最终验证时请留空 run ID，重新构建四种 ABI 和设备测试 APK。
 
 ## 其他 workflow
 
