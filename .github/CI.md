@@ -92,6 +92,16 @@ with application ID `com.kkrainbow.easytier.awgpreview.routingtest`.
 It installs alongside the existing preview and has its own profile storage.
 Download `easytier-mobile-routingtest-aarch64` from that run's artifacts.
 
+The same option runs the regular x86_64 preview APK on a fresh Android 14
+emulator. Two test apps with separate UIDs exercise standard, excluded-app
+and selected-app routing against a temporary Linux AWG peer built from the
+same commit. The tests use generated profiles and check overlay traffic,
+MagicDNS and the direct AWG connection. Download `android-routing-results`
+for the test report. When requested, the emulator test must pass for
+`mobile-result` to succeed. If the emulator job fails after the builds
+succeed, **Re-run failed jobs** reuses the binaries from that run while its
+artifacts are available.
+
 ## Other workflows
 
 - OHOS runs independently. Relevant PRs run bridge tests and check the bindings

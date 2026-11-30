@@ -72,6 +72,14 @@ release。
 同时安装，使用独立的配置存储。从该次运行的产物中下载
 `easytier-mobile-routingtest-aarch64`。
 
+此选项还会在全新的 Android 14 模拟器上运行普通 x86_64 预览版 APK。两个具有
+不同 UID 的测试应用分别验证标准模式、排除所选应用和仅允许所选应用。测试配置
+在运行时生成，Linux AWG 对端与 APK 使用同一提交。测试检查虚拟网络流量、
+MagicDNS 和 AWG 直连。可下载 `android-routing-results` 查看报告。勾选此选项
+时，模拟器测试通过后 `mobile-result` 才会成功。
+如果编译成功但模拟器测试失败，在产物仍然可用时选择 **Re-run failed jobs**
+可以重用该次运行的二进制文件。
+
 ## 其他 workflow
 
 - OHOS 独立运行。相关 PR 运行桥接单测，并检查宿主平台和 ARM64 OHOS 的绑定。
