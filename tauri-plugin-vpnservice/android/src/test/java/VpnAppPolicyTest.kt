@@ -24,6 +24,16 @@ class VpnAppPolicyTest {
     }
 
     @Test
+    fun attachmentDeadlineOnlyExpiresTheUnconfirmedInterfaceThatStartedIt() {
+        val first = NativeVpnStatus(running = true, interfaceId = "first")
+        val replacement = first.copy(interfaceId = "replacement")
+        assertEquals(true, first.awaitingAttachment("first"))
+        assertEquals(false, first.confirmAttachment("first")!!.awaitingAttachment("first"))
+        assertEquals(false, first.copy(running = false).awaitingAttachment("first"))
+        assertEquals(false, replacement.awaitingAttachment("first"))
+    }
+
+    @Test
     fun standardPolicyRetainsTheActualVpnPackage() {
         val policy = VpnAppPolicyRequest(excludeOwnApplication = true)
             .resolve(ownPackage, ownUid, installed::get)

@@ -35,6 +35,8 @@ internal data class NativeVpnStatus(
     fun confirmAttachment(id: String): NativeVpnStatus? =
         if (running && interfaceId == id) copy(attached = true) else null
 
+    fun awaitingAttachment(id: String): Boolean = running && interfaceId == id && !attached
+
     fun toJson() = JSObject().apply {
         put("running", running)
         put("attached", attached)
@@ -76,6 +78,9 @@ class TauriVpnService : VpnService() {
         private const val NOTIFICATION_CHANNEL_ID = "easytier_vpn_channel"
         private const val NOTIFICATION_ID = 1356
         private const val PACKAGE_CHANGE_GRACE_MS = 5_000L
+        // The GUI allows five seconds for the start event, then attaches the shared FD in Rust.
+        // The native deadline starts only after establish(), including for a cold tile launch.
+        private const val ATTACHMENT_CONFIRM_TIMEOUT_MS = 15_000L
 
         internal fun reserveStart(id: String): Boolean {
             if (reservation != null) return false
@@ -105,6 +110,7 @@ class TauriVpnService : VpnService() {
             val owner = current.owner ?: return false
             if (owner.stopping || current.stopping) return false
             status = status.confirmAttachment(id) ?: return false
+            owner.mainHandler.removeCallbacksAndMessages(owner)
             EasyTierVpnTileService.requestStateUpdate(owner)
             return true
         }
@@ -190,11 +196,20 @@ class TauriVpnService : VpnService() {
             setMainForegroundServiceEnabled(false)
             keepaliveDisabled = true
             status = NativeVpnStatus(true, id, addresses, routes, dns, policy)
-            publish("vpn_service_start", JSObject().apply {
+            val delivered = publish("vpn_service_start", JSObject().apply {
                 put("fd", descriptor.fd)
                 put("interfaceId", id)
                 put("appPolicy", policy.toJson())
             })
+            if (!delivered) {
+                beginStop("vpn_tun_not_attached")
+                return START_NOT_STICKY
+            }
+            mainHandler.postAtTime({
+                if (!stopping && reservation?.owner === this && status.awaitingAttachment(id)) {
+                    beginStop("vpn_tun_not_attached")
+                }
+            }, this, android.os.SystemClock.uptimeMillis() + ATTACHMENT_CONFIRM_TIMEOUT_MS)
             EasyTierVpnTileService.requestStateUpdate(this)
         } catch (error: VpnAppPolicyException) {
             beginStop(error.code)
@@ -207,6 +222,7 @@ class TauriVpnService : VpnService() {
 
     override fun onDestroy() {
         val id = ownedInterfaceId
+        mainHandler.removeCallbacksAndMessages(this)
         mainHandler.removeCallbacks(stopIfPolicyStale)
         if (packageReceiverRegistered) {
             unregisterReceiver(packageReceiver)
