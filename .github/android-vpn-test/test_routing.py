@@ -24,17 +24,10 @@ DNS_SERVER = "100.100.100.101"
 IPV4_PREFIX = r"\b(?:\d{1,3}\.){3}\d{1,3}/\d{1,2}\b"
 IPV4 = r"\b(?:\d{1,3}\.){3}\d{1,3}\b"
 QA_CONTROLS = {
-    "Applied to the running VPN.", "Cancel", "Close", "Config File", "Create Network",
-    "Create New Network", "Disable Network", "Don't allow", "Edit as File", "Exclude selected apps",
-    "OK", "Only selected apps", "Run Network", "Save", "Search apps or package names",
-    "Select at least one available app to use this mode.", "Standard", "VPN apps",
-    f"{PROBE_PACKAGE}.beta",
+    "Close", "Config File", "Create Network", "Create New Network", "Disable Network",
+    "Don't allow", "Edit as File", "OK", "Run Network", "Save", "VPN apps",
 }
-RADIO = "android.widget.RadioButton"
-CHECKBOX = "android.widget.CheckBox"
-BUTTON = "android.widget.Button"
 EDIT_TEXT = "android.widget.EditText"
-DIAGNOSTIC_CLASSES = {RADIO, CHECKBOX, BUTTON, EDIT_TEXT, "android.widget.TextView", "android.view.View"}
 
 
 class TestFailure(RuntimeError):
@@ -46,12 +39,12 @@ def require(condition, message):
         raise TestFailure(message)
 
 
-def command(action, *args, timeout=20, stdin=None):
+def command(action, *args, timeout=20, stdin=None, accepted_statuses=(0,)):
     try:
         proc = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired as error:
         raise TestFailure(f"{action} timed out after {timeout}s") from error
-    require(proc.returncode == 0, f"{action} exited with status {proc.returncode}")
+    require(proc.returncode in accepted_statuses, f"{action} exited with status {proc.returncode}")
     return proc.stdout
 
 
@@ -102,27 +95,6 @@ def node_bounds(node):
     return None
 
 
-def named_radio(elements, label):
-    radios = [node for node in elements if node.get("class") == RADIO and node_bounds(node)]
-    named = [node for node in radios if label in node_labels(node)]
-    if len(named) == 1:
-        return named[0], None
-    if named:
-        return None, None
-
-    # WebView may expose the input and its wrapping label as separate nodes.
-    labels = [node_bounds(node) for node in elements if label in node_labels(node)]
-    matches = []
-    for radio in radios:
-        left, top, _, bottom = node_bounds(radio)
-        center = (top + bottom) // 2
-        attached = [bounds for bounds in labels if bounds and left < bounds[2]
-                    and bounds[1] <= center < bounds[3]]
-        if attached:
-            matches.append((radio, min(attached, key=lambda bounds: bounds[3] - bounds[1])))
-    return matches[0] if len(matches) == 1 else (None, None)
-
-
 class Android:
     def __init__(self, adb, serial, package):
         require(re.fullmatch(r"emulator-\d+", serial), "An emulator serial is required")
@@ -133,8 +105,6 @@ class Android:
         self.last_vpn = None
         self.last_focus = None
         self.last_controls = []
-        self.last_control_states = []
-        self.record_app_dialog = False
         require(self.call("Check emulator identity", "shell", "getprop", "ro.kernel.qemu").strip() == "1",
                 "The target is not an Android emulator")
 
@@ -148,7 +118,6 @@ class Android:
             component = match[1] + "/" + match[2]
             if self.last_focus != component:
                 self.last_controls = []
-                self.last_control_states = []
             self.last_focus = component
             return match[1]
         return None
@@ -176,21 +145,6 @@ class Android:
         self.last_controls = sorted({
             label for node in elements for label in node_labels(node) if label in QA_CONTROLS
         })
-        if self.record_app_dialog and package == self.package:
-            states = []
-            for node in elements:
-                role = node.get("class")
-                label = next((value for value in node_labels(node) if value in QA_CONTROLS), None)
-                if label is None and role not in {RADIO, CHECKBOX}:
-                    continue
-                states.append({
-                    "label": label,
-                    "class": role if role in DIAGNOSTIC_CLASSES else None,
-                    "checked": node.get("checked") == "true",
-                    "enabled": node.get("enabled") == "true",
-                    "bounds": node_bounds(node),
-                })
-            self.last_control_states = states[:32]
         return elements
 
     def tap_bounds(self, bounds):
@@ -236,16 +190,6 @@ class Android:
             else:
                 time.sleep(0.5)
         raise TestFailure(f"Did not see enabled control {labels or class_name} in {package}")
-
-    def wait_text(self, label, timeout=35):
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            if self.foreground() == self.package and any(
-                    label in node_labels(node)
-                    for node in self.elements(self.package)):
-                return
-            time.sleep(0.5)
-        raise TestFailure(f"EasyTier did not show {label!r}")
 
     def hide_keyboard(self):
         state = self.call("Check whether the keyboard is visible", "shell", "dumpsys", "input_method")
@@ -299,60 +243,18 @@ class Android:
             time.sleep(0.7)
         raise TestFailure("The Android VPN stayed active after its last allowed app was removed")
 
-    def open_app_dialog(self):
-        self.open()
-        self.record_app_dialog = True
-        self.tap("VPN apps")
-
-    def select_radio(self, label):
-        deadline = time.monotonic() + 28
-        clicks = 0
-        while time.monotonic() < deadline:
-            if self.foreground() == self.package:
-                radio, label_bounds = named_radio(self.elements(self.package), label)
-                if radio and radio.get("checked") == "true":
-                    return
-                if radio and radio.get("enabled") == "true" and clicks < 4:
-                    bounds = label_bounds if clicks % 2 and label_bounds else node_bounds(radio)
-                    self.tap_bounds(bounds)
-                    clicks += 1
-            time.sleep(0.5)
-        raise TestFailure(f"EasyTier did not check the {label!r} radio")
-
-    def close_app_dialog(self):
-        self.tap("Cancel")
-        self.record_app_dialog = False
-
-    def check_empty_include(self):
-        self.open_app_dialog()
-        self.select_radio("Only selected apps")
-        deadline = time.monotonic() + 18
-        while time.monotonic() < deadline:
-            if self.foreground() == self.package:
-                saves = [node for node in self.elements(self.package)
-                         if node.get("class") == BUTTON and "Save" in node_labels(node)]
-                if saves and all(button.get("enabled") == "false" for button in saves):
-                    self.close_app_dialog()
-                    return
-            time.sleep(0.5)
-        raise TestFailure("The empty include draft did not disable Save")
-
-    def select_beta(self, mode):
+    def app_dialog(self, action, report):
         require(self.vpn(), "No running VPN before changing app routing")
-        self.open_app_dialog()
-        self.select_radio(mode)
-        self.tap("Search apps or package names")
-        self.call("Find the beta probe", "shell", "input", "text", f"{PROBE_PACKAGE}.beta")
-        self.hide_keyboard()
-        self.wait_text(f"{PROBE_PACKAGE}.beta")
-        # The selection is retained when changing modes. Inspect the only filtered row.
-        choices = [node for node in self.elements(self.package) if node.get("class") == CHECKBOX]
-        require(len(choices) == 1, "Expected exactly one beta probe checkbox")
-        if choices[0].get("checked") != "true":
-            self.tap(class_name=CHECKBOX)
-        self.tap("Save")
-        self.wait_text("Applied to the running VPN.", timeout=45)
-        self.close_app_dialog()
+        self.open()
+        output = command("Run VPN apps WebView helper", "node", HERE / "app_dialog.cjs",
+                         self.serial, self.package, action, timeout=135, accepted_statuses=(0, 1))
+        try:
+            result = json.loads(output)
+        except ValueError as error:
+            raise TestFailure("The VPN apps WebView helper did not return a JSON report") from error
+        report.setdefault("appDialog", {})[action] = result
+        require(result.get("ok") is True,
+                f"VPN apps could not {result.get('stage')}: {result.get('error')}")
 
 
 def check_routes(vpn, lab, second=False):
@@ -453,14 +355,14 @@ def run_matrix(android, lab, apk, probe_dir, report):
     stage("Check the default standard policy")
     check_mode("standard", True, True)
     stage("Check that an empty include draft cannot be saved")
-    android.check_empty_include()
+    android.app_dialog("empty", report)
     require(android.vpn() == original, "Canceling an empty include draft changed the Android VPN")
     report["emptyIncludeDraft"] = "Save disabled and Cancel preserved the active VPN"
     stage("Apply the exclude policy to the running VPN")
-    android.select_beta("Exclude selected apps")
+    android.app_dialog("exclude", report)
     check_mode("excludeBeta", True, False)
     stage("Apply the include policy to the running VPN and force a fresh AWG handshake")
-    android.select_beta("Only selected apps")
+    android.app_dialog("include", report)
     before_reconnect = android.wait_vpn(lab)
     lab.stop()
     require(android.vpn() == before_reconnect, "The Android VPN stopped when the AWG peer went away")
@@ -529,7 +431,6 @@ def main():
             if report["result"] != "passed":
                 report["lastFocusedComponent"] = android.last_focus
                 report["lastVisibleControls"] = android.last_controls
-                report["lastControlStates"] = android.last_control_states
         args.results.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if report["result"] != "passed":
         print(json.dumps({key: value for key, value in report.items() if key != "modes"}), file=sys.stderr)

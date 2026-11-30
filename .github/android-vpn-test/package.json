@@ -1,0 +1,7 @@
+{
+  "name": "easytier-android-routing-test",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.61.0"
+  }
+}

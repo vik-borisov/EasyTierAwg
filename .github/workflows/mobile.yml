@@ -326,6 +326,12 @@ jobs:
         with:
           name: android-routing-linux-peer
           path: ${{ runner.temp }}/routing-peer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the WebView test client
+        working-directory: .github/android-vpn-test
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
