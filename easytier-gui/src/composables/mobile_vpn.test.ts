@@ -260,7 +260,7 @@ describe('mobile VPN reconciliation', () => {
       excludeOwnApplication: true,
       dns: undefined,
     }))
-    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'])
+    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], mocks.native.status.interfaceId)
   })
 
   it('preserves IPv4 when the DHCPv6 address changes or is withdrawn', async () => {
@@ -302,11 +302,11 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['fd12::7/64'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'], expect.any(String))
 
     mocks.networkInfo.set('A', { my_node_info: {}, routes: [] })
     await vpn.onNetworkInstanceUpdate('A')
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0, undefined, expect.any(String))
   })
 
   it('adds a DHCPv6 member to the shared VPN without blocking a ready IPv4 member', async () => {
@@ -326,7 +326,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24', 'fd12::7/64'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
   })
 
   it('preserves healthy members and reports a rejected bootstrap member', async () => {
@@ -386,7 +386,7 @@ describe('mobile VPN reconciliation', () => {
     const vpn = await loadVpnModule()
     let completed = false
     const start = vpn.onNetworkInstanceChange('A').then(() => { completed = true })
-    await vi.waitFor(() => expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A']))
+    await vi.waitFor(() => expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], expect.any(String)))
     expect(completed).toBe(false)
     expect(mocks.confirmVpnAttachment).not.toHaveBeenCalled()
     resolve(makeMobileTunConfig(['A']))
@@ -417,7 +417,7 @@ describe('mobile VPN reconciliation', () => {
     await expect(vpn.syncMobileVpnService('running')).rejects.toThrow('vpn_confirmation_failed')
     const { interfaceId } = mocks.startVpn.mock.calls[0][0]
     expect(mocks.confirmVpnAttachment).toHaveBeenCalledWith(interfaceId)
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0, undefined, expect.any(String))
     expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
     expect(mocks.native.status.running).toBe(false)
   })
@@ -475,7 +475,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24', '10.0.1.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A', 'B'])
+    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A', 'B'], expect.any(String))
 
     mocks.startVpn.mockClear()
     mocks.stopVpn.mockClear()
@@ -486,7 +486,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.1.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['B'])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['B'], expect.any(String))
   })
 
   it.each(['A', 'B'])('reattaches a replacement member %s with the same VPN configuration', async (replacementId) => {
@@ -504,7 +504,7 @@ describe('mobile VPN reconciliation', () => {
     const startReplacement = vpn.onNetworkInstanceChange(replacementId)
     await Promise.all([stopA, startReplacement])
 
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, [replacementId])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, [replacementId], expect.any(String))
     expect(mocks.startVpn).toHaveBeenCalledTimes(2)
     expect(mocks.stopVpn).toHaveBeenCalledTimes(1)
 
@@ -541,7 +541,7 @@ describe('mobile VPN reconciliation', () => {
     await vpn.onNetworkInstanceChange('A')
 
     expect(mocks.stopVpn).toHaveBeenCalledTimes(1)
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0, undefined, expect.any(String))
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -600,7 +600,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
   })
 
   it('uses manual routes instead of peer proxy routes', async () => {
@@ -893,7 +893,7 @@ describe('Android app policy', () => {
     })
     expect(include).not.toHaveProperty('disallowedApplications')
     expect(include).not.toHaveProperty('excludeOwnApplication')
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'])
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
 
     const excluded = { mode: 'exclude', packages: ['org.missing', 'org.selected'] } satisfies AndroidVpnAppSettings
     await expect(vpn.applyMobileVpnAppSettings(excluded))
@@ -963,7 +963,7 @@ describe('Android app policy', () => {
     mocks.installedPackages.delete('org.selected')
     await vpn.syncMobileVpnService()
     expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(0, undefined, expect.any(String))
     expect(mocks.startVpn).toHaveBeenCalledOnce()
     expect(mocks.native.status.running).toBe(false)
     expect(mocks.vpnSettings.committed).toEqual(settings)
@@ -1051,7 +1051,7 @@ describe('Android app policy', () => {
     expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
 
     await mocks.listeners.get('vpn_service_start')?.({ fd: 90, interfaceId })
-    expect(mocks.setTunFd).not.toHaveBeenCalledWith(90, expect.anything())
+    expect(mocks.setTunFd).not.toHaveBeenCalledWith(90, expect.anything(), expect.anything())
   })
 
   it('applies the saved policy on retry after the previous native interface stops', async () => {

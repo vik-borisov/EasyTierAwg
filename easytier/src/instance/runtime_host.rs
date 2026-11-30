@@ -158,7 +158,7 @@ impl NativeInstanceRuntimeHost {
     #[cfg(all(feature = "tun", mobile))]
     pub(crate) async fn attach_mobile_tun_fd(
         &self,
-        fd: i32,
+        fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
         claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
     ) -> anyhow::Result<()> {

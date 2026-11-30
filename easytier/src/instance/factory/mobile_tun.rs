@@ -191,6 +191,21 @@ pub async fn attach_mobile_tun_fd(
     fd: i32,
     instance_ids: Option<&[uuid::Uuid]>,
 ) -> anyhow::Result<MobileTunConfig> {
+    attach_mobile_tun_source(
+        manager,
+        super::super::mobile_tun_source::MobileTunSource::Borrowed(fd),
+        instance_ids,
+    )
+    .await
+}
+
+#[cfg(mobile)]
+pub async fn attach_mobile_tun_source(
+    manager: &NativeInstanceManager,
+    fd: super::super::mobile_tun_source::MobileTunSource,
+    instance_ids: Option<&[uuid::Uuid]>,
+) -> anyhow::Result<MobileTunConfig> {
+    use super::super::mobile_tun_source::MobileTunSource;
     let all_ids = manager
         .instances()
         .into_iter()
@@ -204,10 +219,10 @@ pub async fn attach_mobile_tun_fd(
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect::<Vec<_>>();
-    if fd <= 0 {
+    if fd.is_detach() {
         let mut errors = Vec::new();
         for id in all_ids {
-            if let Err(error) = attach_member(manager, id, 0, false, None).await {
+            if let Err(error) = attach_member(manager, id, fd.clone(), false, None).await {
                 errors.push(error.to_string());
             }
         }
@@ -226,7 +241,7 @@ pub async fn attach_mobile_tun_fd(
         match attach_member(
             manager,
             member.instance_id,
-            fd,
+            fd.clone(),
             attached.is_empty(),
             Some(member.claims.clone()),
         )
@@ -234,7 +249,14 @@ pub async fn attach_mobile_tun_fd(
         {
             Ok(()) => attached.push(member),
             Err(error) if is_claim_conflict(&error) => {
-                attach_member(manager, member.instance_id, 0, false, None).await?;
+                attach_member(
+                    manager,
+                    member.instance_id,
+                    MobileTunSource::Borrowed(0),
+                    false,
+                    None,
+                )
+                .await?;
                 rejected.push(MobileTunMemberError {
                     instance_id: member.instance_id,
                     error: error.to_string(),
@@ -242,7 +264,8 @@ pub async fn attach_mobile_tun_fd(
             }
             Err(error) => {
                 for id in &all_ids {
-                    let _ = attach_member(manager, *id, 0, false, None).await;
+                    let _ = attach_member(manager, *id, MobileTunSource::Borrowed(0), false, None)
+                        .await;
                 }
                 return Err(error.context("failed to attach mobile TUN fd"));
             }
@@ -255,7 +278,7 @@ pub async fn attach_mobile_tun_fd(
 async fn attach_member(
     manager: &NativeInstanceManager,
     instance_id: uuid::Uuid,
-    fd: i32,
+    fd: super::super::mobile_tun_source::MobileTunSource,
     replace_tun_fd: bool,
     claims: Option<SharedIfConfigClaims>,
 ) -> anyhow::Result<()> {

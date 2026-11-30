@@ -393,7 +393,7 @@ impl SharedVirtualNic {
     #[cfg(mobile)]
     async fn ensure_dispatcher_for_mobile(
         &mut self,
-        tun_fd: std::os::fd::RawFd,
+        tun_fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
     ) -> Result<(), Error> {
         self.ensure_valid()?;
@@ -656,7 +656,7 @@ impl SharedVirtualNicMember {
     #[cfg(mobile)]
     pub async fn create_dev_for_mobile(
         &self,
-        tun_fd: std::os::fd::RawFd,
+        tun_fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
     ) -> Result<Box<dyn Tunnel>, Error> {
         let member = self.clone();

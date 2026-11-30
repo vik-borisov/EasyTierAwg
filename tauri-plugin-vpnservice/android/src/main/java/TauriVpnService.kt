@@ -21,6 +21,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.tauri.plugin.JSObject
 import org.json.JSONArray
+import java.util.UUID
 
 internal data class NativeVpnStatus(
     val running: Boolean = false,
@@ -127,6 +128,7 @@ class TauriVpnService : VpnService() {
     }
 
     private var vpnInterface: ParcelFileDescriptor? = null
+    private var registeredTun: UUID? = null
     private var ownedInterfaceId: String? = null
     private var appPolicyRequest: VpnAppPolicyRequest? = null
     private var packageReceiverRegistered = false
@@ -193,6 +195,11 @@ class TauriVpnService : VpnService() {
             listenForPackageChanges()
             val (descriptor, policy) = createVpnInterface(addresses, routes, dns, args.getInt(MTU, 1500), request)
             vpnInterface = descriptor
+            val generation = UUID.fromString(id)
+            if (!AndroidTunLifecycle.register(generation.mostSignificantBits, generation.leastSignificantBits, descriptor.fd)) {
+                throw VpnAppPolicyException("vpn_tun_not_attached")
+            }
+            registeredTun = generation
             setMainForegroundServiceEnabled(false)
             keepaliveDisabled = true
             status = NativeVpnStatus(true, id, addresses, routes, dns, policy)
@@ -213,6 +220,9 @@ class TauriVpnService : VpnService() {
             EasyTierVpnTileService.requestStateUpdate(this)
         } catch (error: VpnAppPolicyException) {
             beginStop(error.code)
+        } catch (error: LinkageError) {
+            Log.e(TAG, "Could not register native VPN interface", error)
+            beginStop("vpn_tun_not_attached")
         } catch (error: RuntimeException) {
             Log.e(TAG, "Could not establish VPN interface", error)
             beginStop("vpn_establish_failed")
@@ -228,11 +238,7 @@ class TauriVpnService : VpnService() {
             unregisterReceiver(packageReceiver)
             packageReceiverRegistered = false
         }
-        vpnInterface?.let { descriptor ->
-            vpnInterface = null
-            runCatching { descriptor.close() }
-                .onFailure { Log.w(TAG, "Could not close VPN descriptor", it) }
-        }
+        closeInterface()
         if (keepaliveDisabled) {
             runCatching { setMainForegroundServiceEnabled(true) }
                 .onFailure { Log.w(TAG, "Could not restore EasyTier foreground service", it) }
@@ -269,7 +275,21 @@ class TauriVpnService : VpnService() {
             status = status.copy(attached = false)
             EasyTierVpnTileService.requestStateUpdate(this)
         }
+        // Android binds the VPN service until the interface is removed.
+        closeInterface()
         stopSelf()
+    }
+
+    private fun closeInterface() {
+        registeredTun?.let { generation ->
+            registeredTun = null
+            AndroidTunLifecycle.revoke(generation.mostSignificantBits, generation.leastSignificantBits)
+        }
+        vpnInterface?.let { descriptor ->
+            vpnInterface = null
+            runCatching { descriptor.close() }
+                .onFailure { Log.w(TAG, "Could not close VPN descriptor", it) }
+        }
     }
 
     private fun listenForPackageChanges() {

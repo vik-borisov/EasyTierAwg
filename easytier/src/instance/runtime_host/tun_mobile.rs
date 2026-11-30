@@ -11,13 +11,14 @@ use super::{
     MagicDnsRuntime,
     tun_common::{NativeDhcpHost, TunNicState},
 };
+use crate::instance::mobile_tun_source::MobileTunSource;
 use crate::{
     common::global_ctx::ArcGlobalCtx,
     instance::{shared_virtual_nic::ArcSharedVirtualNicRegistry, virtual_nic::NicCtx},
 };
 
 struct MobileTunAttachment {
-    fd: i32,
+    fd: MobileTunSource,
     replace_tun_fd: bool,
     completion: Option<oneshot::Sender<anyhow::Result<()>>>,
     claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
@@ -62,13 +63,13 @@ impl NativeTunRuntime {
         nic_state: TunNicState,
         global_ctx: ArcGlobalCtx,
         packet_plane: Arc<CorePacketPlane>,
-        fd: i32,
+        fd: MobileTunSource,
         replace_tun_fd: bool,
         shared_virtual_nic_registry: ArcSharedVirtualNicRegistry,
         claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
     ) -> anyhow::Result<()> {
         nic_state.drain().await;
-        if fd <= 0 {
+        if fd.is_detach() {
             return Ok(());
         }
         let closed = Arc::new(Notify::new());
@@ -147,7 +148,7 @@ impl NativeTunRuntime {
     pub(super) fn attach_fd(&self, fd: i32) -> anyhow::Result<()> {
         self.tun_fd
             .try_send(MobileTunAttachment {
-                fd,
+                fd: MobileTunSource::Borrowed(fd),
                 replace_tun_fd: true,
                 completion: None,
                 claims: None,
@@ -157,7 +158,7 @@ impl NativeTunRuntime {
 
     pub(super) async fn attach_mobile_fd(
         &self,
-        fd: i32,
+        fd: MobileTunSource,
         replace_tun_fd: bool,
         claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
     ) -> anyhow::Result<()> {

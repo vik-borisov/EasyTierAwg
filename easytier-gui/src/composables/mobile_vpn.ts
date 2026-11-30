@@ -239,9 +239,9 @@ async function doStopVpn(interfaceId = curVpnStatus.interfaceId) {
   vpnStopping = stopping
   try {
     await vpnNativeCleanup
-    // Rust borrows the descriptor. A failed detach can leave one or more
-    // runtimes using it, so keep the native owner alive for a subsequent retry.
-    await setTunFd(0)
+    // Finish detaching this generation from the active profiles before
+    // requesting a normal service stop. A failed detach can then be retried.
+    await setTunFd(0, undefined, interfaceId)
     vpnAttachedInstanceIds = []
     if (!stopping.done) {
       const response = await stop_vpn(interfaceId)
@@ -345,7 +345,7 @@ async function onVpnServiceStart(payload: VpnServiceStartEvent) {
   curVpnStatus.interfaceId = payload.interfaceId
   curVpnStatus.appPolicy = payload.appPolicy
   if (payload.fd > 0) {
-    attempt.attachment = setTunFd(payload.fd, attempt.instanceIds)
+    attempt.attachment = setTunFd(payload.fd, attempt.instanceIds, payload.interfaceId)
     await attempt.attachment.catch(() => {})
   }
   else {
@@ -371,7 +371,7 @@ async function onVpnServiceStop(payload: VpnServiceStopEvent) {
     const attachment = vpnStarting?.attachment
     vpnNativeCleanup = (async () => {
       await attachment?.catch(() => {})
-      await setTunFd(0)
+      await setTunFd(0, undefined, payload.interfaceId)
     })().catch(reportVpnError)
     await vpnNativeCleanup
   }

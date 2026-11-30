@@ -7,6 +7,8 @@ pub(crate) mod config_storage;
 pub mod dns_server;
 pub mod factory;
 pub mod host;
+#[cfg(all(feature = "tun", any(mobile, all(test, unix))))]
+pub mod mobile_tun_source;
 mod runtime_executor;
 pub(crate) mod runtime_host;
 #[cfg(test)]
