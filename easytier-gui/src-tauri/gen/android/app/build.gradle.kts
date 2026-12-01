@@ -52,7 +52,13 @@ android {
         applicationId = "com.kkrainbow.easytier"
         if (providers.gradleProperty("easytierAwgPreview").orNull == "true") {
             applicationIdSuffix = if (providers.gradleProperty("easytierRoutingTest").orNull == "true") {
-                ".awgpreview.routingtest"
+                val runSuffix = providers.gradleProperty("easytierRoutingTestSuffix").orNull?.let { token ->
+                    require(Regex("r[0-9]+a[0-9]+").matches(token)) {
+                        "easytierRoutingTestSuffix must have the form r<run-id>a<run-attempt>"
+                    }
+                    ".$token"
+                }.orEmpty()
+                ".awgpreview.routingtest$runSuffix"
             } else {
                 ".awgpreview"
             }

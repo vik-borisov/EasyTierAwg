@@ -68,8 +68,10 @@ Release 是独立的手动 workflow。输入的 Core/GUI/Mobile run ID 必须分
 release。
 
 手动运行 Mobile 时，勾选 `routing_test` 并留空 `routing_apk_run` 可额外构建一个 ARM64 APK。
-其应用 ID 为 `com.kkrainbow.easytier.awgpreview.routingtest`，可与现有预览版
-同时安装，使用独立的配置存储。从该次运行的产物中下载
+它可与现有预览版同时安装，并使用独立的配置存储。使用已配置的签名密钥时，
+应用 ID 为 `com.kkrainbow.easytier.awgpreview.routingtest`。CI 生成临时签名
+密钥时会附加 `.r<RUN_ID>a<RUN_ATTEMPT>`，使每次尝试的 APK 可与此前版本并存。
+从该次运行的产物中下载
 `easytier-mobile-routingtest-aarch64`。
 
 此选项还会在全新的 Android 14 模拟器上运行普通 x86_64 预览版 APK。两个具有

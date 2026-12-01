@@ -159,6 +159,7 @@ jobs:
         run: pnpm exec vitest run --config vitest.config.ts src/composables
 
       - name: Prepare the fork Android signing key
+        id: android_signing
         env:
           KEYSTORE_BASE64: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEYSTORE_BASE64 || '' }}
           STORE_PASSWORD: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_STORE_PASSWORD || '' }}
@@ -167,7 +168,9 @@ jobs:
         run: |
           umask 077
           keystore="$RUNNER_TEMP/easytier-awg.jks"
+          temporary=false
           if [[ -z "$KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            temporary=true
             KEY_ALIAS=androiddebugkey
             STORE_PASSWORD=android
             KEY_PASSWORD=android
@@ -186,6 +189,7 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
             > easytier-gui/src-tauri/gen/android/keystore.properties
+          printf 'temporary=%s\n' "$temporary" >> "$GITHUB_OUTPUT"
 
       - name: Build AWG APK
         working-directory: easytier-gui
@@ -235,7 +239,14 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
           ORG_GRADLE_PROJECT_easytierRoutingTest: 'true'
+          TEMPORARY_ANDROID_SIGNING: ${{ steps.android_signing.outputs.temporary }}
         run: |
+          expected_package=com.kkrainbow.easytier.awgpreview.routingtest
+          if [[ "$TEMPORARY_ANDROID_SIGNING" == 'true' ]]; then
+            run_suffix="r${GITHUB_RUN_ID}a${GITHUB_RUN_ATTEMPT}"
+            export ORG_GRADLE_PROJECT_easytierRoutingTestSuffix="$run_suffix"
+            expected_package+=".$run_suffix"
+          fi
           pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
           shopt -s nullglob
           apks=(src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk)
@@ -243,7 +254,7 @@ jobs:
           build_tools="$ANDROID_HOME/build-tools/34.0.0"
           badging="$RUNNER_TEMP/routing-test-badging.txt"
           "$build_tools/aapt" dump badging "${apks[0]}" > "$badging"
-          grep -Fq "package: name='com.kkrainbow.easytier.awgpreview.routingtest'" "$badging"
+          grep -Fq "package: name='$expected_package'" "$badging"
           grep -Eq "^native-code:[[:space:]]+'arm64-v8a'[[:space:]]*$" "$badging"
           "$build_tools/apksigner" verify --verbose "${apks[0]}"
           cp "${apks[0]}" "$RUNNER_TEMP/easytier-awg-routingtest-arm64.apk"
