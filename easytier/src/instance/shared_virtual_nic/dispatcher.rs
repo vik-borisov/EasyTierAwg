@@ -24,7 +24,7 @@ use tokio_util::task::AbortOnDropHandle;
 
 use crate::common::error::Error;
 #[cfg(any(mobile, all(test, unix)))]
-use crate::instance::virtual_nic::VirtualNic;
+use crate::instance::{mobile_tun_source::MobileTunSource, virtual_nic::VirtualNic};
 use easytier_core::{
     packet::ZCPacket,
     tunnel::{
@@ -47,7 +47,7 @@ const DISPATCHER_TUN_WRITE_TIMEOUT: Duration = Duration::from_secs(1);
 
 #[cfg(any(mobile, all(test, unix)))]
 struct SharedVirtualNicMobileTunUpdate {
-    tun_fd: std::os::fd::RawFd,
+    tun_fd: MobileTunSource,
     ack: oneshot::Sender<Result<(), Error>>,
 }
 
@@ -545,7 +545,7 @@ impl SharedVirtualNicDispatcher {
     #[cfg(mobile)]
     pub(super) async fn start_for_mobile(
         nic: Arc<Mutex<VirtualNic>>,
-        tun_fd: std::os::fd::RawFd,
+        tun_fd: MobileTunSource,
         member_tunnel_table: SharedVirtualNicMemberTunnelTable,
         valid: Arc<AtomicBool>,
         ipv4_addresses: Arc<ArcSwap<BTreeSet<Ipv4Inet>>>,
@@ -558,7 +558,12 @@ impl SharedVirtualNicDispatcher {
         let task = SharedVirtualNicDispatcherTask {
             tun_stream: None,
             tun_sink: None,
-            mobile: Some(SharedVirtualNicMobileTun { nic, tun_fd }),
+            mobile: Some(SharedVirtualNicMobileTun {
+                nic,
+                tun_fd,
+                open_owner: None,
+                revoked: None,
+            }),
             control_receiver,
             member_tunnel_table: task_member_tunnel_table,
             valid,
@@ -580,10 +585,7 @@ impl SharedVirtualNicDispatcher {
     }
 
     #[cfg(mobile)]
-    pub(super) async fn update_mobile_tun_fd(
-        &self,
-        tun_fd: std::os::fd::RawFd,
-    ) -> Result<(), Error> {
+    pub(super) async fn update_mobile_tun_fd(&self, tun_fd: MobileTunSource) -> Result<(), Error> {
         let (ack, receiver) = oneshot::channel();
         self.control_sender
             .send(SharedVirtualNicControl::UpdateMobileTun(
@@ -673,7 +675,10 @@ struct SharedVirtualNicDispatcherTask {
 #[cfg(any(mobile, all(test, unix)))]
 struct SharedVirtualNicMobileTun {
     nic: Arc<Mutex<VirtualNic>>,
-    tun_fd: std::os::fd::RawFd,
+    tun_fd: MobileTunSource,
+    // Dropped after the AsyncDevice stream and sink that borrow this descriptor.
+    open_owner: Option<Arc<std::os::fd::OwnedFd>>,
+    revoked: Option<Pin<Box<tokio_util::sync::WaitForCancellationFutureOwned>>>,
 }
 
 impl SharedVirtualNicDispatcherTask {
@@ -681,7 +686,21 @@ impl SharedVirtualNicDispatcherTask {
         loop {
             // Ring polling is synchronous, including packets dropped before TUN I/O.
             tokio::task::consume_budget().await;
+            #[cfg(any(mobile, all(test, unix)))]
+            let revoked = async {
+                match self
+                    .mobile
+                    .as_mut()
+                    .and_then(|mobile| mobile.revoked.as_mut())
+                {
+                    Some(revoked) => revoked.await,
+                    None => std::future::pending().await,
+                }
+            };
+            #[cfg(not(any(mobile, all(test, unix))))]
+            let revoked = std::future::pending::<()>();
             tokio::select! {
+                _ = revoked => break,
                 control = self.control_receiver.recv() => {
                     match control {
                         Some(SharedVirtualNicControl::Shutdown { invalidate, ack }) => {
@@ -759,8 +778,8 @@ impl SharedVirtualNicDispatcherTask {
 
     #[cfg(any(mobile, all(test, unix)))]
     async fn open_tun(&mut self) -> Result<(), Error> {
-        let mobile = self.mobile.as_ref().unwrap();
-        let tun_fd = mobile.tun_fd;
+        let mobile = self.mobile.as_mut().unwrap();
+        let (tun_fd, owner) = mobile.tun_fd.open()?;
         let tunnel = mobile
             .nic
             .lock()
@@ -768,6 +787,11 @@ impl SharedVirtualNicDispatcherTask {
             .create_dev_for_mobile(tun_fd)
             .await?;
         let (tun_stream, tun_sink) = tunnel.split();
+        mobile.open_owner = owner;
+        mobile.revoked = mobile
+            .tun_fd
+            .revocation()
+            .map(|token| Box::pin(token.cancelled_owned()));
         self.tun_stream = Some(tun_stream);
         self.tun_sink = Some(tun_sink);
         tracing::info!(fd = tun_fd, "opened shared virtual nic mobile tun");
@@ -792,7 +816,7 @@ impl SharedVirtualNicDispatcherTask {
                 true
             }
             Err(err) => {
-                tracing::error!(fd = update.tun_fd, ?err, "failed to replace mobile tun");
+                tracing::error!(?err, "failed to replace mobile tun");
                 self.cleanup(true);
                 let _ = update.ack.send(Err(err));
                 false
@@ -803,6 +827,11 @@ impl SharedVirtualNicDispatcherTask {
     fn cleanup(&mut self, invalidate: bool) {
         self.tun_stream.take();
         self.tun_sink.take();
+        #[cfg(any(mobile, all(test, unix)))]
+        if let Some(mobile) = &mut self.mobile {
+            mobile.open_owner.take();
+            mobile.revoked.take();
+        }
         if invalidate {
             self.valid.store(false, Ordering::Release);
             self.ipv4_addresses.store(Arc::new(BTreeSet::new()));
@@ -2006,6 +2035,7 @@ mod tests {
         tunnel: Box<dyn Tunnel>,
         member_tunnel_table: SharedVirtualNicMemberTunnelTable,
         valid: Arc<AtomicBool>,
+        source: MobileTunSource,
     ) -> (
         SharedVirtualNicDispatcher,
         mpsc::UnboundedSender<SharedVirtualNicControl>,
@@ -2022,7 +2052,11 @@ mod tests {
                     1300,
                     NetNS::new(None),
                 )))),
-                tun_fd: -1,
+                open_owner: source.open().unwrap().1,
+                revoked: source
+                    .revocation()
+                    .map(|token| Box::pin(token.cancelled_owned())),
+                tun_fd: source,
             }),
             tun_stream: Some(tun_stream),
             tun_sink: Some(tun_sink),
@@ -2138,12 +2172,54 @@ mod tests {
 
     #[cfg(unix)]
     #[tokio::test]
+    async fn android_revoke_closes_dispatcher_without_webview_or_member_detach() {
+        use crate::instance::mobile_tun_source::AndroidTunRegistry;
+        use std::{
+            io::Read,
+            os::{
+                fd::{AsFd, AsRawFd},
+                unix::net::UnixStream,
+            },
+        };
+        let (original, mut peer) = UnixStream::pair().unwrap();
+        let id = uuid::Uuid::new_v4();
+        let registry = AndroidTunRegistry::default();
+        registry.register(id, original.as_fd()).unwrap();
+        let source = registry.acquire(id, original.as_raw_fd()).unwrap();
+        let table = SharedVirtualNicMemberTunnelTable::default();
+        let valid = Arc::new(AtomicBool::new(true));
+        let (_ring, tunnel) = create_ring_tunnel_pair();
+        let (dispatcher, _control) =
+            start_mobile_dispatcher_for_test(tunnel, table.clone(), valid.clone(), source);
+        let (_members, closed) = register_dispatcher_test_members(&dispatcher, &table).await;
+        drop(original);
+        assert!(registry.revoke(id));
+        tokio::time::timeout(Duration::from_secs(2), dispatcher.task)
+            .await
+            .unwrap()
+            .unwrap();
+        for notifier in closed {
+            tokio::time::timeout(Duration::from_secs(1), notifier.notified())
+                .await
+                .unwrap();
+        }
+        assert!(!valid.load(Ordering::Acquire));
+        peer.set_nonblocking(true).unwrap();
+        assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
     async fn mobile_dispatcher_tun_write_timeout_closes_members_and_source_updates() {
         let (tunnel, writing) = stalled_tun_for_test();
         let member_tunnel_table = SharedVirtualNicMemberTunnelTable::default();
         let valid = Arc::new(AtomicBool::new(true));
-        let (dispatcher, _updates) =
-            start_mobile_dispatcher_for_test(tunnel, member_tunnel_table.clone(), valid.clone());
+        let (dispatcher, _updates) = start_mobile_dispatcher_for_test(
+            tunnel,
+            member_tunnel_table.clone(),
+            valid.clone(),
+            MobileTunSource::Borrowed(-1),
+        );
 
         check_dispatcher_tun_write_timeout(dispatcher, member_tunnel_table, valid, writing).await;
     }
@@ -2154,15 +2230,22 @@ mod tests {
         let (_tun, tunnel) = create_ring_tunnel_pair();
         let member_tunnel_table = SharedVirtualNicMemberTunnelTable::default();
         let valid = Arc::new(AtomicBool::new(true));
-        let (dispatcher, updates) =
-            start_mobile_dispatcher_for_test(tunnel, member_tunnel_table.clone(), valid.clone());
+        let (dispatcher, updates) = start_mobile_dispatcher_for_test(
+            tunnel,
+            member_tunnel_table.clone(),
+            valid.clone(),
+            MobileTunSource::Borrowed(-1),
+        );
         let (_members, close_notifiers) =
             register_dispatcher_test_members(&dispatcher, &member_tunnel_table).await;
         let (ack, receiver) = oneshot::channel();
 
         updates
             .send(SharedVirtualNicControl::UpdateMobileTun(
-                SharedVirtualNicMobileTunUpdate { tun_fd: -1, ack },
+                SharedVirtualNicMobileTunUpdate {
+                    tun_fd: MobileTunSource::Borrowed(-1),
+                    ack,
+                },
             ))
             .unwrap();
 
@@ -2209,6 +2292,7 @@ mod tests {
                 tunnel,
                 member_tunnel_table.clone(),
                 valid.clone(),
+                MobileTunSource::Borrowed(-1),
             );
             let (_members, close_notifiers) =
                 register_dispatcher_test_members(&dispatcher, &member_tunnel_table).await;

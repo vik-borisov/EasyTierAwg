@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-list-vpn-apps"
+description = "Enables the list_vpn_apps command without any pre-configured scope."
+commands.allow = ["list_vpn_apps"]
+
+[[permission]]
+identifier = "deny-list-vpn-apps"
+description = "Denies the list_vpn_apps command without any pre-configured scope."
+commands.deny = ["list_vpn_apps"]

@@ -920,11 +920,16 @@ impl NicBackend {
     #[cfg(mobile)]
     pub async fn create_dev_for_mobile(
         &self,
-        tun_fd: std::os::fd::RawFd,
+        tun_fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
     ) -> Result<Box<dyn Tunnel>, Error> {
         match self {
-            Self::Dedicated(nic) => nic.lock().await.create_dev_for_mobile(tun_fd).await,
+            Self::Dedicated(nic) => match tun_fd {
+                super::mobile_tun_source::MobileTunSource::Borrowed(fd) => {
+                    nic.lock().await.create_dev_for_mobile(fd).await
+                }
+                _ => Err(anyhow::anyhow!("Android VPN requires a shared mobile NIC").into()),
+            },
             Self::Shared(member) => member.create_dev_for_mobile(tun_fd, replace_tun_fd).await,
         }
     }
@@ -1723,7 +1728,7 @@ impl NicCtx {
     #[cfg(mobile)]
     pub async fn run_for_mobile(
         &mut self,
-        tun_fd: std::os::fd::RawFd,
+        tun_fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
         claims: super::shared_virtual_nic::SharedIfConfigClaims,
     ) -> Result<(), Error> {

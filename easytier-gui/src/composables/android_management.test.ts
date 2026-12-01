@@ -23,10 +23,11 @@ beforeEach(() => {
 it('uses native data without parsing or uploading stale legacy data', async () => {
   storage.set('networkList', 'broken JSON')
   invoke.mockResolvedValue(snapshot)
-  const { bootstrapAndroidManagement, androidPreferences } = await import('./android_management')
+  const { bootstrapAndroidManagement, androidPreferences, getAndroidVpnAppSettings } = await import('./android_management')
   await bootstrapAndroidManagement()
   expect(invoke).toHaveBeenCalledTimes(1)
   expect(androidPreferences().selected_network).toBe('saved')
+  expect(getAndroidVpnAppSettings()).toEqual({ mode: 'standard', packages: [] })
   expect(storage.has('networkList')).toBe(false)
 })
 
@@ -83,4 +84,58 @@ it('serializes preference changes and permits retry after failed writes', async 
   await expect(first).rejects.toThrow('write failed')
   await second
   expect(invoke.mock.calls[2][1].selectedNetwork).toBe('two')
+})
+
+it('uses only the confirmed Android VPN app settings and protects them from draft mutations', async () => {
+  const persisted = { mode: 'include', packages: ['org.previous'] }
+  const normalized = { mode: 'exclude', packages: ['org.new'] }
+  invoke.mockResolvedValueOnce({ ...snapshot, android_vpn_app_settings: persisted })
+  const {
+    bootstrapAndroidManagement,
+    getAndroidVpnAppSettings,
+    saveAndroidVpnAppSettings,
+  } = await import('./android_management')
+  await bootstrapAndroidManagement()
+
+  const editable = getAndroidVpnAppSettings()
+  editable.mode = 'exclude'
+  editable.packages.splice(0, 1, 'org.new', 'org.new')
+  invoke.mockResolvedValueOnce(normalized)
+  const save = saveAndroidVpnAppSettings(editable)
+  editable.packages.push('org.not.saved')
+  expect(getAndroidVpnAppSettings()).toEqual(persisted)
+  await save
+  expect(invoke).toHaveBeenLastCalledWith('save_android_vpn_app_settings', {
+    settings: { mode: 'exclude', packages: ['org.new', 'org.new'] },
+  })
+  expect(getAndroidVpnAppSettings()).toEqual(normalized)
+})
+
+it('retries failed app policy writes without publishing them or changing other settings', async () => {
+  invoke.mockResolvedValueOnce(snapshot)
+  const {
+    androidPreferences,
+    bootstrapAndroidManagement,
+    getAndroidVpnAppSettings,
+    saveAndroidPreferences,
+    saveAndroidVpnAppSettings,
+  } = await import('./android_management')
+  await bootstrapAndroidManagement()
+  const settings = { mode: 'include', packages: ['org.selected'] } as const
+  invoke.mockRejectedValueOnce(new Error('write failed'))
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(settings)
+
+  const failed = saveAndroidVpnAppSettings({ ...settings, packages: [...settings.packages] })
+  const other = saveAndroidPreferences({ selected_network: 'changed' })
+  await expect(failed).rejects.toThrow('write failed')
+  await other
+  expect(getAndroidVpnAppSettings()).toEqual({ mode: 'standard', packages: [] })
+  expect(androidPreferences().selected_network).toBe('changed')
+  await saveAndroidVpnAppSettings({ ...settings, packages: [...settings.packages] })
+  expect(getAndroidVpnAppSettings()).toEqual(settings)
+  expect(androidPreferences().selected_network).toBe('changed')
+  expect(invoke.mock.calls.slice(1).map(([command]) => command)).toEqual([
+    'save_android_vpn_app_settings', 'save_android_management_preferences', 'save_android_vpn_app_settings',
+  ])
 })

@@ -3,6 +3,10 @@ package com.plugin.vpnservice
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
+import android.os.Build
+import android.os.Process
+import android.util.Log
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.Command
 import app.tauri.annotation.ActivityCallback
@@ -11,8 +15,8 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
-import android.webkit.WebView
 import org.json.JSONArray
+import java.util.UUID
 
 @InvokeArg
 class PingArgs {
@@ -31,8 +35,21 @@ class StartVpnArgs {
     var routes: Array<String> = emptyArray()
     var dns: String? = null
     var excludeOwnApplication: Boolean = false
-    var disallowedApplications: Array<String> = emptyArray()
+    var disallowedApplications: Array<String>? = null
+    var allowedApplications: Array<String>? = null
     var mtu: Int? = null
+    var interfaceId: String? = null
+
+    internal fun appPolicyRequest() = VpnAppPolicyRequest(
+        allowedApplications?.toList(),
+        disallowedApplications?.toList(),
+        excludeOwnApplication,
+    )
+}
+
+@InvokeArg
+class StopVpnArgs {
+    var interfaceId: String? = null
 }
 
 @TauriPlugin
@@ -69,25 +86,26 @@ class VpnServicePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     private val implementation = Example()
+    private val vpnEventHandler: (String, JSObject) -> Boolean = { event, data ->
+        val listening = hasListener(event)
+        if (listening) trigger(event, data)
+        listening
+    }
     private val tileActionHandler: (String) -> Boolean = { action ->
-        val data = JSObject()
-        data.put("action", action)
-        trigger("vpn_tile_action", data)
-        true
+        vpnEventHandler("vpn_tile_action", JSObject().apply { put("action", action) })
     }
 
     override fun load(webView: WebView) {
-        println("load vpn service plugin")
-        TauriVpnService.triggerCallback = { event, data ->
-            println("vpn: triggerCallback $event $data")
-            trigger(event, data)
-        }
+        TauriVpnService.triggerCallback = vpnEventHandler
         tileActionCallback = tileActionHandler
     }
 
     override fun onDestroy() {
         if (tileActionCallback === tileActionHandler) {
             tileActionCallback = { false }
+        }
+        if (TauriVpnService.triggerCallback === vpnEventHandler) {
+            TauriVpnService.triggerCallback = null
         }
         super.onDestroy()
     }
@@ -124,61 +142,99 @@ class VpnServicePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    @Suppress("DEPRECATION") // The int flags overload also works before Android 13.
+    fun listVpnApps(invoke: Invoke) {
+        val packageManager = activity.packageManager
+        val applications = packageManager.getInstalledApplications(0)
+            .filter { it.uid != Process.myUid() }
+            .sortedBy { it.packageName }
+        val apps = JSONArray()
+        for (app in applications) {
+            apps.put(JSObject().apply {
+                put("packageName", app.packageName)
+                put("label", app.loadLabel(packageManager).toString())
+                put("uid", app.uid)
+            })
+        }
+        invoke.resolve(JSObject().apply { put("apps", apps) })
+    }
+
+    @Command
+    fun resolveVpnAppPolicy(invoke: Invoke) {
+        val args = invoke.parseArgs(StartVpnArgs::class.java)
+        try {
+            invoke.resolve(args.appPolicyRequest().resolve(activity).toJson())
+        } catch (error: VpnAppPolicyException) {
+            invoke.reject(error.code)
+        }
+    }
+
+    @Command
     fun startVpn(invoke: Invoke) {
         val args = invoke.parseArgs(StartVpnArgs::class.java)
         activity.runOnUiThread {
-            println("start vpn in plugin, args: $args")
-
-            TauriVpnService.self?.onRevoke()
-
-            val it = VpnService.prepare(activity)
-            val ret = JSObject()
-            if (it != null) {
-                ret.put("errorMsg", "need_prepare")
-            } else {
-                val intent = Intent(activity, TauriVpnService::class.java)
-                intent.putExtra(TauriVpnService.IPV4_ADDR, args.ipv4Addr)
-                intent.putExtra(TauriVpnService.IPV4_ADDRS, args.ipv4Addrs)
-                intent.putExtra(TauriVpnService.ROUTES, args.routes)
-                intent.putExtra(TauriVpnService.DNS, args.dns)
-                val disallowedApplications = if (args.excludeOwnApplication) {
-                    (args.disallowedApplications + activity.packageName).distinct().toTypedArray()
-                } else {
-                    args.disallowedApplications
-                }
-                intent.putExtra(TauriVpnService.DISALLOWED_APPLICATIONS, disallowedApplications)
-                intent.putExtra(TauriVpnService.MTU, args.mtu)
-
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try {
+                args.appPolicyRequest().resolve(activity)
+            } catch (error: VpnAppPolicyException) {
+                invoke.resolve(errorResponse(error.code))
+                return@runOnUiThread
+            }
+            if (VpnService.prepare(activity) != null) {
+                invoke.resolve(errorResponse("need_prepare"))
+                return@runOnUiThread
+            }
+            val id = args.interfaceId ?: UUID.randomUUID().toString()
+            if (!TauriVpnService.reserveStart(id)) {
+                invoke.resolve(errorResponse("vpn_service_busy"))
+                return@runOnUiThread
+            }
+            val intent = Intent(activity, TauriVpnService::class.java).apply {
+                putExtra(TauriVpnService.INTERFACE_ID, id)
+                putExtra(TauriVpnService.IPV4_ADDR, args.ipv4Addr)
+                putExtra(TauriVpnService.IPV4_ADDRS, args.ipv4Addrs)
+                putExtra(TauriVpnService.ROUTES, args.routes)
+                putExtra(TauriVpnService.DNS, args.dns)
+                putExtra(TauriVpnService.ALLOWED_APPLICATIONS, args.allowedApplications)
+                putExtra(TauriVpnService.DISALLOWED_APPLICATIONS, args.disallowedApplications)
+                putExtra(TauriVpnService.EXCLUDE_OWN_APPLICATION, args.excludeOwnApplication)
+                putExtra(TauriVpnService.MTU, args.mtu ?: 1500)
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     activity.startForegroundService(intent)
                 } else {
                     activity.startService(intent)
                 }
+                invoke.resolve(JSObject())
+            } catch (error: RuntimeException) {
+                Log.e("EasyTierVpn", "Could not start VPN service", error)
+                TauriVpnService.cancelStart(id, "vpn_service_start_failed")
+                invoke.resolve(errorResponse("vpn_service_start_failed"))
             }
-            invoke.resolve(ret)
         }
     }
 
     @Command
     fun stopVpn(invoke: Invoke) {
+        val args = invoke.parseArgs(StopVpnArgs::class.java)
         activity.runOnUiThread {
-            println("stop vpn in plugin")
-            TauriVpnService.self?.onRevoke()
-            activity.stopService(Intent(activity, TauriVpnService::class.java))
-            println("stop vpn in plugin end")
-            invoke.resolve(JSObject())
+            val matched = TauriVpnService.requestStop(args.interfaceId)
+            invoke.resolve(if (matched) JSObject() else errorResponse("vpn_stale_interface"))
+        }
+    }
+
+    @Command
+    fun confirmVpnAttachment(invoke: Invoke) {
+        val id = invoke.parseArgs(StopVpnArgs::class.java).interfaceId
+        activity.runOnUiThread {
+            val confirmed = id != null && TauriVpnService.confirmAttachment(id)
+            invoke.resolve(if (confirmed) JSObject() else errorResponse("vpn_stale_interface"))
         }
     }
 
     @Command
     fun getVpnStatus(invoke: Invoke) {
-        val ret = JSObject()
-        ret.put("running", TauriVpnService.self != null)
-        ret.put("ipv4Addr", TauriVpnService.ipv4Addr)
-        ret.put("ipv4Addrs", JSONArray(TauriVpnService.ipv4Addrs))
-        ret.put("routes", JSONArray(TauriVpnService.routes))
-        ret.put("dns", TauriVpnService.dns)
-        invoke.resolve(ret)
+        invoke.resolve(TauriVpnService.status.toJson())
     }
 
     @Command
@@ -187,4 +243,6 @@ class VpnServicePlugin(private val activity: Activity) : Plugin(activity) {
         ret.put("action", EasyTierVpnTileService.consumePendingAction(activity))
         invoke.resolve(ret)
     }
+
+    private fun errorResponse(code: String) = JSObject().apply { put("errorMsg", code) }
 }

@@ -1057,6 +1057,7 @@ mod tests {
                     desired_enabled: vec![removed_id.to_string(), retained_id.to_string()],
                     profile: serde_json::json!({"mode": "normal"}),
                     selected_network: Some(removed_id.to_string()),
+                    android_vpn_app_settings: Default::default(),
                 },
             )
             .unwrap(),

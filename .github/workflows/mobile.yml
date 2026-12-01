@@ -2,6 +2,15 @@ name: EasyTier Mobile
 
 on:
   workflow_dispatch:
+    inputs:
+      routing_test:
+        description: Test per-app routing on Android 14 and build a side-by-side ARM64 APK
+        type: boolean
+        default: false
+      routing_apk_run:
+        description: Optional previous Mobile run for an emulator-only routing retest on this feature branch
+        type: string
+        default: ''
   push:
     branches: ["develop", "main", "releases/**"]
   pull_request:
@@ -10,7 +19,7 @@ on:
 
 concurrency:
   # A new PR or branch push must not cancel a full build.
-  group: ${{ github.workflow }}-${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/')) && 'full' || 'check' }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.routing_apk_run != '' && 'routing-retest' || (github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/')) && 'full' || 'check' }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -25,6 +34,10 @@ jobs:
   pre_job:
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     env:
       RELEVANT_PATHS: >-
         ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/**",
@@ -34,10 +47,13 @@ jobs:
         "easytier-web/frontend-lib/**", ".github/workflows/mobile.yml",
         ".github/actions/**"]
     outputs:
+      routing_artifact: ${{ steps.reuse.outputs.id }}
+      routing_digest: ${{ steps.reuse.outputs.digest }}
       full_build: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/') }}
       # Release builds must run even if they only change release metadata.
       should_skip: >-
         ${{
+          (github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != '') ||
           (
             steps.skip_check.outputs.should_skip == 'true' ||
             (
@@ -49,6 +65,21 @@ jobs:
           !startsWith(github.ref_name, 'releases/')
         }}
     steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != ''
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source of the reusable x86_64 APK
+        id: reuse
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_apk_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.routing_apk_run }}
+          ROUTING_TEST: ${{ inputs.routing_test }}
+        run: |
+          ruby .github/android-vpn-test/test_reuse_apk.rb
+          ruby .github/android-vpn-test/reuse_apk.rb
       - id: skip_check
         if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref_name, 'releases/')
         uses: fkirc/skip-duplicate-actions@v5
@@ -122,21 +153,24 @@ jobs:
           cache-targets: "true"
           save-if: ${{ github.event_name != 'pull_request' }}
 
-      - name: Check Android ARM64
-        if: needs.pre_job.outputs.full_build != 'true'
-        run: cargo check --locked --lib --target "$TARGET" --package easytier-gui --features custom-protocol
+      - name: Test Android GUI composables
+        if: matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui
+        run: pnpm exec vitest run --config vitest.config.ts src/composables
 
       - name: Prepare the fork Android signing key
-        if: needs.pre_job.outputs.full_build == 'true'
+        id: android_signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.AWG_ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.AWG_ANDROID_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.AWG_ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.AWG_ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEYSTORE_BASE64 || '' }}
+          STORE_PASSWORD: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_STORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ needs.pre_job.outputs.full_build == 'true' && secrets.AWG_ANDROID_KEY_PASSWORD || '' }}
         run: |
           umask 077
           keystore="$RUNNER_TEMP/easytier-awg.jks"
+          temporary=false
           if [[ -z "$KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            temporary=true
             KEY_ALIAS=androiddebugkey
             STORE_PASSWORD=android
             KEY_PASSWORD=android
@@ -155,41 +189,215 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
             > easytier-gui/src-tauri/gen/android/keystore.properties
+          printf 'temporary=%s\n' "$temporary" >> "$GITHUB_OUTPUT"
 
       - name: Build AWG APK
-        if: needs.pre_job.outputs.full_build == 'true'
+        working-directory: easytier-gui
         env:
           ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
-        run: |
-          cd easytier-gui
-          pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+        run: pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+
+      # The Tauri build above generates the plugin's Gradle project mapping.
+      - name: Test Android VPN Kotlin plugin
+        if: matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui/src-tauri/gen/android
+        run: ./gradlew :tauri-plugin-vpnservice:testDebugUnitTest
 
       - name: Verify and collect AWG APK
-        if: needs.pre_job.outputs.full_build == 'true'
         run: |
           build_tools="$ANDROID_HOME/build-tools/34.0.0"
           mkdir artifacts
-          for apk in easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk; do
+          case "$ARCH" in
+            aarch64) abi=arm64-v8a ;;
+            armv7) abi=armeabi-v7a ;;
+            i686) abi=x86 ;;
+            x86_64) abi=x86_64 ;;
+            *) exit 1 ;;
+          esac
+          shopt -s nullglob
+          apks=(easytier-gui/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk)
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
             "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/awg-apk-badging.txt"
             grep -q "^package: name='com.kkrainbow.easytier.awgpreview'" "$RUNNER_TEMP/awg-apk-badging.txt"
+            grep -q "^native-code:.*'$abi'" "$RUNNER_TEMP/awg-apk-badging.txt"
             "$build_tools/apksigner" verify --verbose "$apk"
             cp "$apk" artifacts/
           done
 
       - name: Archive artifact
-        if: needs.pre_job.outputs.full_build == 'true'
         uses: actions/upload-artifact@v5
         with:
-          name: easytier-mobile-android-${{ matrix.ARCH }}
+          name: ${{ needs.pre_job.outputs.full_build == 'true' && format('easytier-mobile-android-{0}', matrix.ARCH) || format('easytier-mobile-check-android-{0}', matrix.ARCH) }}
           if-no-files-found: error
           path: |
             ./artifacts/*
 
+      - name: Build and verify side-by-side routing test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_test && matrix.ARCH == 'aarch64'
+        working-directory: easytier-gui
+        env:
+          ORG_GRADLE_PROJECT_easytierAwgPreview: 'true'
+          ORG_GRADLE_PROJECT_easytierRoutingTest: 'true'
+          TEMPORARY_ANDROID_SIGNING: ${{ steps.android_signing.outputs.temporary }}
+        run: |
+          expected_package=com.kkrainbow.easytier.awgpreview.routingtest
+          if [[ "$TEMPORARY_ANDROID_SIGNING" == 'true' ]]; then
+            run_suffix="r${GITHUB_RUN_ID}a${GITHUB_RUN_ATTEMPT}"
+            export ORG_GRADLE_PROJECT_easytierRoutingTestSuffix="$run_suffix"
+            expected_package+=".$run_suffix"
+          fi
+          pnpm tauri android build --apk --target "$ARCH" --split-per-abi --features amneziawg
+          shopt -s nullglob
+          apks=(src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          badging="$RUNNER_TEMP/routing-test-badging.txt"
+          "$build_tools/aapt" dump badging "${apks[0]}" > "$badging"
+          grep -Fq "package: name='$expected_package'" "$badging"
+          grep -Eq "^native-code:[[:space:]]+'arm64-v8a'[[:space:]]*$" "$badging"
+          "$build_tools/apksigner" verify --verbose "${apks[0]}"
+          cp "${apks[0]}" "$RUNNER_TEMP/easytier-awg-routingtest-arm64.apk"
+
+      - name: Archive side-by-side routing test APK
+        if: github.event_name == 'workflow_dispatch' && inputs.routing_test && matrix.ARCH == 'aarch64'
+        uses: actions/upload-artifact@v5
+        with:
+          name: easytier-mobile-routingtest-aarch64
+          path: ${{ runner.temp }}/easytier-awg-routingtest-arm64.apk
+          if-no-files-found: error
+
+  build-routing-peer:
+    if: github.event_name == 'workflow_dispatch' && inputs.routing_test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-build
+        with:
+          gui: 'false'
+          pnpm: 'false'
+          token: ${{ github.token }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: android-routing-linux-peer
+      - name: Build the Linux AWG peer and CLI
+        run: |
+          cargo build --locked -p easytier --features full,amneziawg --bin easytier-core --bin easytier-cli
+          tar -czf "$RUNNER_TEMP/routing-peer.tar.gz" -C "${CARGO_TARGET_DIR:-target}/debug" easytier-core easytier-cli
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-routing-linux-peer
+          path: ${{ runner.temp }}/routing-peer.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  test-emulator-routing:
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.routing_test &&
+      needs.pre_job.result == 'success' && needs.build-routing-peer.result == 'success' &&
+      (needs.build-mobile.result == 'success' ||
+       (needs.build-mobile.result == 'skipped' && needs.pre_job.outputs.routing_artifact != ''))
+    needs: [pre_job, build-mobile, build-routing-peer]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        if: inputs.routing_apk_run == ''
+        with:
+          name: easytier-mobile-android-x86_64
+          path: ${{ runner.temp }}/routing-apk
+      - name: Download the verified APK from the previous run
+        if: inputs.routing_apk_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.pre_job.outputs.routing_artifact }}
+          ARCHIVE_DIGEST: ${{ needs.pre_job.outputs.routing_digest }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > routing-apk.zip
+          printf '%s  routing-apk.zip\n' "$ARCHIVE_DIGEST" | sha256sum --check
+          test "$(unzip -Z1 routing-apk.zip)" = app-x86_64-release.apk
+          mkdir routing-apk
+          unzip -p routing-apk.zip app-x86_64-release.apk > routing-apk/app-x86_64-release.apk
+      - uses: actions/download-artifact@v5
+        with:
+          name: android-routing-linux-peer
+          path: ${{ runner.temp }}/routing-peer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the WebView test client
+        working-directory: .github/android-vpn-test
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - name: Prepare the CI runner and check the test binaries
+        run: |
+          tar -xzf "$RUNNER_TEMP/routing-peer/routing-peer.tar.gz" -C "$RUNNER_TEMP/routing-peer"
+          test -x "$RUNNER_TEMP/routing-peer/easytier-core"
+          test -x "$RUNNER_TEMP/routing-peer/easytier-cli"
+          apk="$RUNNER_TEMP/routing-apk/app-x86_64-release.apk"
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$build_tools/apksigner" verify "$apk"
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/emulator-apk-badging.txt"
+          grep -Fq "package: name='com.kkrainbow.easytier.awgpreview'" "$RUNNER_TEMP/emulator-apk-badging.txt"
+          grep -Eq "^native-code:[[:space:]]+'x86_64'[[:space:]]*$" "$RUNNER_TEMP/emulator-apk-badging.txt"
+          test -c /dev/kvm
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Run per-app routing tests on Android 14
+        id: routing
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          avd-name: easytier-routing
+          force-avd-creation: true
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-port: 5554
+          script: |
+            adb -s emulator-5554 shell wm size 1080x1920
+            adb -s emulator-5554 shell wm density 160
+            adb -s emulator-5554 shell am get-config | grep -Eq '^config: (.*-)?en(-r[A-Z]{2})?-'
+            python3 .github/android-vpn-test/test_routing.py --serial emulator-5554 --apk "$RUNNER_TEMP/routing-apk/app-x86_64-release.apk" --core "$RUNNER_TEMP/routing-peer/easytier-core" --cli "$RUNNER_TEMP/routing-peer/easytier-cli" --results "$RUNNER_TEMP/routing-results.json"
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && steps.routing.outcome != 'skipped' }}
+        with:
+          name: android-routing-results
+          path: ${{ runner.temp }}/routing-results.json
+          if-no-files-found: error
+          retention-days: 7
+
   mobile-result:
     runs-on: ubuntu-latest
-    needs: [ pre_job, build-mobile ]
+    needs: [ pre_job, build-mobile, test-emulator-routing ]
     if: ${{ always() }}
     steps:
       - name: Mark result as failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        if: >-
+          contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') ||
+          (github.event_name == 'workflow_dispatch' && inputs.routing_test && needs.test-emulator-routing.result != 'success')
         run: exit 1

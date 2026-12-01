@@ -3,6 +3,8 @@
 
 #[cfg(target_os = "android")]
 mod android_management;
+#[cfg(target_os = "android")]
+mod android_tun;
 mod elevate;
 
 #[cfg(target_os = "linux")]
@@ -13,12 +15,10 @@ pub mod macos_export;
 mod mcp;
 
 use anyhow::Context;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+use easytier::instance::factory::get_mobile_tun_config as native_mobile_tun_config;
 #[cfg(target_os = "android")]
 use easytier::instance::factory::subscribe_native_instance_event;
-#[cfg(any(target_os = "android", target_os = "ios"))]
-use easytier::instance::factory::{
-    attach_mobile_tun_fd, get_mobile_tun_config as native_mobile_tun_config,
-};
 use easytier::proto::api::config::{ConfigPatchAction, VpnPortalClientPatch};
 use easytier::proto::api::instance::{
     GetVpnPortalInfoRequest, InstanceIdentifier, VpnPortalInfo, VpnPortalRpc,
@@ -257,15 +257,30 @@ async fn network_path_changed() {
 }
 
 #[tauri::command]
-async fn set_tun_fd(fd: i32, instance_ids: Option<Vec<Uuid>>) -> Result<MobileTunConfig, String> {
+async fn set_tun_fd(
+    fd: i32,
+    instance_ids: Option<Vec<Uuid>>,
+    interface_id: Option<Uuid>,
+) -> Result<MobileTunConfig, String> {
     let Some(instance_manager) = INSTANCE_MANAGER.read().await.clone() else {
         return Err("set_tun_fd is not supported in remote mode".to_string());
     };
 
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    return attach_mobile_tun_fd(instance_manager.as_ref(), fd, instance_ids.as_deref())
+    #[cfg(target_os = "android")]
+    return android_tun::set_fd(interface_id, fd, instance_manager, instance_ids.as_deref())
         .await
         .map_err(|error| error.to_string());
+
+    #[cfg(not(target_os = "android"))]
+    let _ = interface_id;
+    #[cfg(target_os = "ios")]
+    return easytier::instance::factory::attach_mobile_tun_fd(
+        instance_manager.as_ref(),
+        fd,
+        instance_ids.as_deref(),
+    )
+    .await
+    .map_err(|error| error.to_string());
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
@@ -1199,6 +1214,8 @@ pub fn run_gui() -> std::process::ExitCode {
             android_management::bootstrap_android_management,
             #[cfg(target_os = "android")]
             android_management::save_android_management_preferences,
+            #[cfg(target_os = "android")]
+            android_management::save_android_vpn_app_settings,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             mcp::confirm_profile_save,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

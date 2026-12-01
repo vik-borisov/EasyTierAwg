@@ -3,121 +3,374 @@ package com.plugin.vpnservice
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.os.Bundle
-import android.content.pm.ServiceInfo
-import androidx.core.app.NotificationCompat
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.system.OsConstants.AF_INET6
-import java.net.InetAddress
-import java.util.Arrays
-
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import app.tauri.plugin.JSObject
+import org.json.JSONArray
+import java.util.UUID
+
+internal data class NativeVpnStatus(
+    val running: Boolean = false,
+    val interfaceId: String? = null,
+    val ipv4Addrs: List<String> = emptyList(),
+    val routes: List<String> = emptyList(),
+    val dns: String? = null,
+    val appPolicy: VpnAppPolicy? = null,
+    val errorMsg: String? = null,
+    val attached: Boolean = false,
+) {
+    fun confirmAttachment(id: String): NativeVpnStatus? =
+        if (running && interfaceId == id) copy(attached = true) else null
+
+    fun awaitingAttachment(id: String): Boolean = running && interfaceId == id && !attached
+
+    fun toJson() = JSObject().apply {
+        put("running", running)
+        put("attached", attached)
+        interfaceId?.let { put("interfaceId", it) }
+        ipv4Addrs.firstOrNull()?.let { put("ipv4Addr", it) }
+        put("ipv4Addrs", JSONArray(ipv4Addrs))
+        put("routes", JSONArray(routes))
+        dns?.let { put("dns", it) }
+        appPolicy?.let { put("appPolicy", it.toJson()) }
+        errorMsg?.let { put("errorMsg", it) }
+    }
+}
 
 class TauriVpnService : VpnService() {
-    companion object {
-        @JvmField var triggerCallback: (String, JSObject) -> Unit = { _, _ -> }
-        @JvmField var self: TauriVpnService? = null
-        @JvmField var ipv4Addr: String? = null
-        @JvmField var ipv4Addrs: Array<String> = emptyArray()
-        @JvmField var routes: Array<String> = emptyArray()
-        @JvmField var dns: String? = null
+    private data class StartReservation(
+        val interfaceId: String,
+        val owner: TauriVpnService? = null,
+        val stopping: Boolean = false,
+    )
 
+    companion object {
+        @Volatile internal var triggerCallback: ((String, JSObject) -> Boolean)? = null
+        @Volatile internal var status = NativeVpnStatus()
+            private set
+        // The plugin and Android service lifecycle update this only on the main thread.
+        private var reservation: StartReservation? = null
+
+        const val INTERFACE_ID = "INTERFACE_ID"
         const val IPV4_ADDR = "IPV4_ADDR"
         const val IPV4_ADDRS = "IPV4_ADDRS"
         const val ROUTES = "ROUTES"
         const val DNS = "DNS"
+        const val ALLOWED_APPLICATIONS = "ALLOWED_APPLICATIONS"
         const val DISALLOWED_APPLICATIONS = "DISALLOWED_APPLICATIONS"
+        const val EXCLUDE_OWN_APPLICATION = "EXCLUDE_OWN_APPLICATION"
         const val MTU = "MTU"
 
+        private const val TAG = "EasyTierVpn"
         private const val NOTIFICATION_CHANNEL_ID = "easytier_vpn_channel"
         private const val NOTIFICATION_ID = 1356
+        private const val PACKAGE_CHANGE_GRACE_MS = 5_000L
+        // The GUI allows five seconds for the start event, then attaches the shared FD in Rust.
+        // The native deadline starts only after establish(), including for a cold tile launch.
+        private const val ATTACHMENT_CONFIRM_TIMEOUT_MS = 15_000L
+
+        internal fun reserveStart(id: String): Boolean {
+            if (reservation != null) return false
+            reservation = StartReservation(id)
+            status = NativeVpnStatus(interfaceId = id)
+            return true
+        }
+
+        internal fun cancelStart(id: String, error: String) {
+            val current = reservation ?: return
+            if (current.interfaceId == id && current.owner == null) {
+                reservation = null
+                status = NativeVpnStatus(errorMsg = error)
+            }
+        }
+
+        internal fun requestStop(id: String?): Boolean {
+            val current = reservation ?: return true
+            if (id != null && current.interfaceId != id) return false
+            reservation = current.copy(stopping = true)
+            current.owner?.beginStop()
+            return true
+        }
+
+        internal fun confirmAttachment(id: String): Boolean {
+            val current = reservation ?: return false
+            val owner = current.owner ?: return false
+            if (owner.stopping || current.stopping) return false
+            status = status.confirmAttachment(id) ?: return false
+            owner.mainHandler.removeCallbacksAndMessages(owner)
+            EasyTierVpnTileService.requestStateUpdate(owner)
+            return true
+        }
+
+        private fun publish(event: String, payload: JSObject): Boolean {
+            val callback = triggerCallback ?: return false
+            return try {
+                callback(event, payload)
+            } catch (error: RuntimeException) {
+                Log.w(TAG, "Could not deliver VPN event", error)
+                false
+            }
+        }
     }
 
     private val connectivity by lazy { getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager }
+    private var underlayChangesRegistered = false
     private val underlayChanges = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = triggerCallback("network_path_changed", JSObject())
-        override fun onLost(network: Network) = triggerCallback("network_path_changed", JSObject())
+        override fun onAvailable(network: Network) = notifyUnderlayChanged()
+
+        override fun onLost(network: Network) = notifyUnderlayChanged()
     }
-    private lateinit var vpnInterface: ParcelFileDescriptor
+
+    private var vpnInterface: ParcelFileDescriptor? = null
+    private var registeredTun: UUID? = null
+    private var ownedInterfaceId: String? = null
+    private var appPolicyRequest: VpnAppPolicyRequest? = null
+    private var packageReceiverRegistered = false
+    private var stopping = false
+    private var stopError: String? = null
+    private var keepaliveDisabled = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var packageChangePending = false
+    private val stopIfPolicyStale = Runnable {
+        packageChangePending = false
+        if (stopping || reservation?.owner !== this) return@Runnable
+        val request = appPolicyRequest ?: return@Runnable
+        val applied = status.appPolicy ?: return@Runnable
+        try {
+            if (applied.uids != request.resolve(this).uids) beginStop("vpn_app_policy_changed")
+        } catch (error: VpnAppPolicyException) {
+            beginStop(error.code)
+        }
+    }
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val name = intent.data?.schemeSpecificPart ?: return
+            if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            ) return
+            onAppPackageChanged(name)
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        println("vpn on start command ${intent?.getExtras()} $intent")
-        var args = intent?.getExtras()
-        ipv4Addrs = getIpv4Addrs(args)
-        // A sticky restart can have no Intent after process death. The VPN
-        // owner must supply the active addresses before creating an interface.
-        if (ipv4Addrs.isEmpty()) {
+        // The existing interface has a single owner until onDestroy completes.
+        if (ownedInterfaceId != null) return START_NOT_STICKY
+
+        val args = intent?.extras
+        val id = args?.getString(INTERFACE_ID)
+        val pending = reservation
+        // Android may invoke the service without a request after process death.
+        if (args == null || id == null || pending == null || pending.interfaceId != id || pending.owner != null) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        startVpnForegroundService()
-        ipv4Addr = ipv4Addrs.firstOrNull()
-        routes = args?.getStringArray(ROUTES) ?: emptyArray()
-        dns = args?.getString(DNS)
+        ownedInterfaceId = id
+        reservation = pending.copy(owner = this)
 
-        vpnInterface = createVpnInterface(args)
-        println("vpn created ${vpnInterface.fd}")
+        try {
+            // A startForegroundService request must be acknowledged even if it was cancelled
+            // while Android was creating this instance.
+            startVpnForegroundService()
+            if (pending.stopping) {
+                beginStop()
+                return START_NOT_STICKY
+            }
+            val addresses = getIpv4Addrs(args).toList()
+            check(addresses.isNotEmpty()) { "VPN requires an interface address" }
+            val routes = args.getStringArray(ROUTES)?.toList().orEmpty()
+            val dns = args.getString(DNS)
+            val request = VpnAppPolicyRequest(
+                args.getStringArray(ALLOWED_APPLICATIONS)?.toList(),
+                args.getStringArray(DISALLOWED_APPLICATIONS)?.toList(),
+                args.getBoolean(EXCLUDE_OWN_APPLICATION),
+            )
+            appPolicyRequest = request
+            listenForPackageChanges()
+            val (descriptor, policy) = createVpnInterface(addresses, routes, dns, args.getInt(MTU, 1500), request)
+            vpnInterface = descriptor
+            val generation = UUID.fromString(id)
+            if (!AndroidTunLifecycle.register(generation.mostSignificantBits, generation.leastSignificantBits, descriptor.fd)) {
+                throw VpnAppPolicyException("vpn_tun_not_attached")
+            }
+            registeredTun = generation
+            setMainForegroundServiceEnabled(false)
+            keepaliveDisabled = true
+            status = NativeVpnStatus(true, id, addresses, routes, dns, policy)
+            val delivered = publish("vpn_service_start", JSObject().apply {
+                put("fd", descriptor.fd)
+                put("interfaceId", id)
+                put("appPolicy", policy.toJson())
+            })
+            if (!delivered) {
+                beginStop("vpn_tun_not_attached")
+                return START_NOT_STICKY
+            }
+            mainHandler.postAtTime({
+                if (!stopping && reservation?.owner === this && status.awaitingAttachment(id)) {
+                    beginStop("vpn_tun_not_attached")
+                }
+            }, this, android.os.SystemClock.uptimeMillis() + ATTACHMENT_CONFIRM_TIMEOUT_MS)
+            EasyTierVpnTileService.requestStateUpdate(this)
+        } catch (error: VpnAppPolicyException) {
+            beginStop(error.code)
+        } catch (error: LinkageError) {
+            Log.e(TAG, "Could not register native VPN interface", error)
+            beginStop("vpn_tun_not_attached")
+        } catch (error: RuntimeException) {
+            Log.e(TAG, "Could not establish VPN interface", error)
+            beginStop("vpn_establish_failed")
+        }
+        return START_NOT_STICKY
+    }
 
-        var event_data = JSObject()
-        event_data.put("fd", vpnInterface.fd)
-        triggerCallback("vpn_service_start", event_data)
-        EasyTierVpnTileService.requestStateUpdate(this)
-
-        return START_STICKY
+    private fun notifyUnderlayChanged() {
+        mainHandler.post {
+            if (underlayChangesRegistered) {
+                publish("network_path_changed", JSObject())
+            }
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
-        self = this
-        val underlays = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-            .build()
-        connectivity.registerNetworkCallback(underlays, underlayChanges)
-        println("vpn on create")
+        try {
+            val underlays = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .build()
+            connectivity.registerNetworkCallback(underlays, underlayChanges)
+            underlayChangesRegistered = true
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Could not observe underlying network changes", error)
+        }
     }
 
     override fun onDestroy() {
-        connectivity.unregisterNetworkCallback(underlayChanges)
-        println("vpn on destroy")
-        disconnect()
-        setMainForegroundServiceEnabled(true)
+        if (underlayChangesRegistered) {
+            runCatching { connectivity.unregisterNetworkCallback(underlayChanges) }
+                .onFailure { Log.w(TAG, "Could not unregister the underlying network callback", it) }
+            underlayChangesRegistered = false
+        }
+        val id = ownedInterfaceId
+        mainHandler.removeCallbacksAndMessages(this)
+        mainHandler.removeCallbacks(stopIfPolicyStale)
+        if (packageReceiverRegistered) {
+            unregisterReceiver(packageReceiver)
+            packageReceiverRegistered = false
+        }
+        closeInterface()
+        if (keepaliveDisabled) {
+            runCatching { setMainForegroundServiceEnabled(true) }
+                .onFailure { Log.w(TAG, "Could not restore EasyTier foreground service", it) }
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        self = null
-        EasyTierVpnTileService.requestStateUpdate(this)
         super.onDestroy()
+
+        if (id != null && reservation?.owner === this) {
+            reservation = null
+            status = NativeVpnStatus(errorMsg = stopError)
+            stopError?.let { error ->
+                publish("vpn_service_error", JSObject().apply {
+                    put("interfaceId", id)
+                    put("errorMsg", error)
+                })
+            }
+            publish("vpn_service_stop", JSObject().apply { put("interfaceId", id) })
+            EasyTierVpnTileService.requestStateUpdate(this)
+        }
     }
 
     override fun onRevoke() {
-        println("vpn on revoke")
-        disconnect()
-        setMainForegroundServiceEnabled(true)
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        self = null
-        EasyTierVpnTileService.requestStateUpdate(this)
-        super.onRevoke()
-    }
-
-    private fun disconnect() {
-        if (self == this && this::vpnInterface.isInitialized) {
-            triggerCallback("vpn_service_stop", JSObject())
-            vpnInterface.close()
+        // The platform may deliver this callback away from the main thread.
+        mainHandler.post {
+            if (reservation?.owner === this) beginStop("vpn_permission_revoked")
         }
-        clearStatus()
     }
 
-    private fun clearStatus() {
-        ipv4Addr = null
-        ipv4Addrs = emptyArray()
-        routes = emptyArray()
-        dns = null
+    private fun beginStop(error: String? = null) {
+        if (stopping) return
+        stopping = true
+        stopError = error
+        if (status.attached && reservation?.owner === this) {
+            status = status.copy(attached = false)
+            EasyTierVpnTileService.requestStateUpdate(this)
+        }
+        // Android binds the VPN service until the interface is removed.
+        closeInterface()
+        stopSelf()
+    }
+
+    private fun closeInterface() {
+        registeredTun?.let { generation ->
+            registeredTun = null
+            AndroidTunLifecycle.revoke(generation.mostSignificantBits, generation.leastSignificantBits)
+        }
+        vpnInterface?.let { descriptor ->
+            vpnInterface = null
+            runCatching { descriptor.close() }
+                .onFailure { Log.w(TAG, "Could not close VPN descriptor", it) }
+        }
+    }
+
+    private fun listenForPackageChanges() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(this, packageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        packageReceiverRegistered = true
+    }
+
+    private fun onAppPackageChanged(name: String) {
+        if (stopping) return
+        val id = ownedInterfaceId ?: return
+        val request = appPolicyRequest ?: return
+        val applied = status.appPolicy ?: return
+        if (!request.references(name)) return
+        val updated = try {
+            request.resolve(this)
+        } catch (error: VpnAppPolicyException) {
+            // Keep the stored allow-list intact but remove the stale interface even
+            // if no WebView exists to reconcile it.
+            beginStop(error.code)
+            return
+        }
+        if (updated == applied) return
+        val delivered = publish("vpn_app_packages_changed", JSObject().apply { put("interfaceId", id) })
+        if (applied.uids != updated.uids) {
+            if (delivered) {
+                // The WebView may suspend after accepting the event. Recheck the same
+                // interface after allowing the GUI to detach and replace it normally.
+                if (!packageChangePending) {
+                    packageChangePending = true
+                    mainHandler.postDelayed(stopIfPolicyStale, PACKAGE_CHANGE_GRACE_MS)
+                }
+            } else {
+                beginStop("vpn_app_policy_changed")
+            }
+        }
     }
 
     private fun startVpnForegroundService() {
@@ -155,9 +408,6 @@ class TauriVpnService : VpnService() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        // A TUN-backed network is now protected by this foreground service, so the
-        // no-TUN keepalive service is redundant and would show a second notification.
-        setMainForegroundServiceEnabled(false)
     }
 
     private fun setMainForegroundServiceEnabled(enabled: Boolean) {
@@ -198,21 +448,16 @@ class TauriVpnService : VpnService() {
         return listOfNotNull(args?.getString(IPV4_ADDR)?.takeIf { it.isNotBlank() }).toTypedArray()
     }
 
-    private fun createVpnInterface(args: Bundle?): ParcelFileDescriptor {
-        var builder = Builder()
-                .setSession("TauriVpnService")
-                .setBlocking(false)
-        
-        var mtu = args?.getInt(MTU) ?: 1500
-        var ipv4Addrs = getIpv4Addrs(args)
-        var dns: String? = args?.getString(DNS)
-        var routes = args?.getStringArray(ROUTES) ?: emptyArray()
-        var disallowedApplications = args?.getStringArray(DISALLOWED_APPLICATIONS) ?: emptyArray()
-
-        println("vpn create vpn interface. mtu: $mtu, ipv4Addrs: ${java.util.Arrays.toString(ipv4Addrs)}, dns:" +
-            "$dns, routes: ${java.util.Arrays.toString(routes)}," +
-            "disallowedApplications:  ${java.util.Arrays.toString(disallowedApplications)}")
-
+    private fun createVpnInterface(
+        ipv4Addrs: List<String>,
+        routes: List<String>,
+        dns: String?,
+        mtu: Int,
+        request: VpnAppPolicyRequest,
+    ): Pair<ParcelFileDescriptor, VpnAppPolicy> {
+        val builder = Builder()
+            .setSession("TauriVpnService")
+            .setBlocking(false)
         for (ipv4Addr in ipv4Addrs) {
             val ipParts = ipv4Addr.split("/")
             if (ipParts.size != 2) throw IllegalArgumentException("Invalid IP addr string")
@@ -228,17 +473,25 @@ class TauriVpnService : VpnService() {
             if (ipParts.size != 2) throw IllegalArgumentException("Invalid route cidr string")
             builder.addRoute(ipParts[0], ipParts[1].toInt())
         }
-        
-        for (app in disallowedApplications) {
-            builder.addDisallowedApplication(app)
-        }
-
-        return builder.also {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                it.setMetered(false)
+        val policy = request.resolve(this) { packageName ->
+            try {
+                if (request.allowedApplications != null) {
+                    builder.addAllowedApplication(packageName)
+                } else {
+                    builder.addDisallowedApplication(packageName)
+                }
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                // The package can disappear after the package manager lookup.
+                false
             }
         }
-        .establish()
-        ?: throw IllegalStateException("Failed to init VpnService")
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            builder.setMetered(false)
+        }
+        val descriptor = builder.establish()
+            ?: throw VpnAppPolicyException("vpn_permission_revoked")
+        return descriptor to policy
     }
 }

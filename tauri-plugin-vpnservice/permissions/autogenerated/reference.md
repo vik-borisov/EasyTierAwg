@@ -19,6 +19,32 @@ Default permissions for the plugin
 <tr>
 <td>
 
+`vpnservice:allow-confirm-vpn-attachment`
+
+</td>
+<td>
+
+Enables the confirm_vpn_attachment command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vpnservice:deny-confirm-vpn-attachment`
+
+</td>
+<td>
+
+Denies the confirm_vpn_attachment command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `vpnservice:allow-consume-vpn-tile-action`
 
 </td>
@@ -64,6 +90,32 @@ Enables the get_vpn_status command without any pre-configured scope.
 <td>
 
 Denies the get_vpn_status command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vpnservice:allow-list-vpn-apps`
+
+</td>
+<td>
+
+Enables the list_vpn_apps command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vpnservice:deny-list-vpn-apps`
+
+</td>
+<td>
+
+Denies the list_vpn_apps command without any pre-configured scope.
 
 </td>
 </tr>
@@ -168,6 +220,32 @@ Enables the register_listener command without any pre-configured scope.
 <td>
 
 Denies the register_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vpnservice:allow-resolve-vpn-app-policy`
+
+</td>
+<td>
+
+Enables the resolve_vpn_app_policy command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`vpnservice:deny-resolve-vpn-app-policy`
+
+</td>
+<td>
+
+Denies the resolve_vpn_app_policy command without any pre-configured scope.
 
 </td>
 </tr>

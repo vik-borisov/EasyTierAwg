@@ -4,7 +4,7 @@
 
 | 触发方式 | Core | GUI | Mobile |
 | --- | --- | --- | --- |
-| 目标为 `main`/`develop` 的 PR，或 push 到这两个分支 | Linux x64、Windows x64、macOS ARM64 的 Core/Web `cargo check` | Linux 前端构建和 Rust 检查 | Android ARM64 前端构建和 Rust 检查 |
+| 目标为 `main`/`develop` 的 PR，或 push 到这两个分支 | Linux x64、Windows x64、macOS ARM64 的 Core/Web `cargo check` | Linux 前端构建和 Rust 检查 | Android GUI 和 VPN 测试、ARM64 AWG 预览 APK |
 | Push 到 `releases/**`，或手动触发 | 16 个目标和 Magisk 产物 | 7 个目标的安装包 | 4 个架构的 APK |
 
 Test 运行 CI 脚本测试、fmt、clippy、WASI、Cargo.lock 检查，以及
@@ -26,8 +26,10 @@ PR 仅在前端、Core 配置源码、schema 或构建配置变化时构建 Web 
 Test 在普通模式下跳过前端构建，测试归档仅构建 Rust 包。
 
 PR 可上传供 CI 内部复用的测试归档。Web 前端仅在全量模式上传。
-Core 二进制、GUI 安装包、APK 和 Magisk 产物仅在全量模式上传。编译产物
-启用缓存。普通 push 不会取消全量构建。
+Core 二进制、GUI 安装包、正式发布的 APK 和 Magisk 产物仅在全量模式上传。
+普通 Mobile 检查使用临时密钥签名，并将设备测试 APK 上传为
+`easytier-mobile-check-android-aarch64`。编译产物启用缓存。普通 push
+不会取消全量构建。
 
 ## 每日构建
 
@@ -64,6 +66,27 @@ GUI 安装包和 Android APK 保留原始文件名，不再套一层 ZIP。`SHA2
 Release 是独立的手动 workflow。输入的 Core/GUI/Mobile run ID 必须分别来自
 正确的 workflow、全量构建成功，且提交相同。它下载这些产物并创建 draft
 release。
+
+手动运行 Mobile 时，勾选 `routing_test` 并留空 `routing_apk_run` 可额外构建一个 ARM64 APK。
+它可与现有预览版同时安装，并使用独立的配置存储。使用已配置的签名密钥时，
+应用 ID 为 `com.kkrainbow.easytier.awgpreview.routingtest`。CI 生成临时签名
+密钥时会附加 `.r<RUN_ID>a<RUN_ATTEMPT>`，使每次尝试的 APK 可与此前版本并存。
+从该次运行的产物中下载
+`easytier-mobile-routingtest-aarch64`。
+
+此选项还会在全新的 Android 14 模拟器上运行普通 x86_64 预览版 APK。两个具有
+不同 UID 的测试应用分别验证标准模式、排除所选应用和仅允许所选应用。测试配置
+在运行时生成，Linux AWG 对端与 APK 使用同一提交。测试检查虚拟网络流量、
+MagicDNS 和 AWG 直连。可下载 `android-routing-results` 查看报告。勾选此选项
+时，模拟器测试通过后 `mobile-result` 才会成功。
+如果编译成功但模拟器测试失败，在产物仍然可用时选择 **Re-run failed jobs**
+可以重用该次运行的二进制文件。
+
+在功能分支上修改测试控制器后，可设置 `routing_test=true`，并将同一分支上此前
+手动运行且 x86_64 编译成功的 Mobile run ID 填入 `routing_apk_run`。CI 核对源码提交、
+APK 构建定义和产物摘要。仅允许路由测试、CI 文档及 Mobile workflow 发生上述
+构建定义之外的变动。此模式重新编译 Linux 对端，在全新的模拟器上验证既有 APK，
+并生成测试报告。最终验证时请留空 run ID，重新构建四种 ABI 和设备测试 APK。
 
 ## 其他 workflow
 

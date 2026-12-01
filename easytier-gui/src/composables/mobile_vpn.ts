@@ -2,20 +2,38 @@ import type { MobileTunConfig } from './backend'
 import { addPluginListener } from '@tauri-apps/api/core'
 import { Utils } from 'easytier-frontend-lib'
 import {
+  confirm_vpn_attachment,
   consume_vpn_tile_action,
   get_vpn_status,
   prepare_vpn,
+  resolve_vpn_app_policy,
   start_vpn,
   stop_vpn,
+  type VpnAppPolicy,
+  type VpnAppPolicyRequest,
+  type VpnServiceStartEvent,
+  type VpnServiceStopEvent,
   type VpnTileAction,
 } from 'tauri-plugin-vpnservice-api'
+import { v4 as uuidv4 } from 'uuid'
+import { getAndroidVpnAppSettings, saveAndroidVpnAppSettings, type AndroidVpnAppSettings } from './android_management'
 import { collectNetworkInfo, getConfig, getMobileTunConfig, listNetworkInstanceIds, setTunFd } from './backend'
+import { sameVpnAppPolicy, vpnAppPolicyRequest } from './mobile_vpn_app_policy'
 
 interface vpnStatus {
   running: boolean
+  interfaceId?: string
+  appPolicy?: VpnAppPolicy
   ipv4Addrs: string[]
   routes: string[]
   dns: string | null | undefined
+}
+
+interface VpnStartAttempt {
+  interfaceId: string
+  instanceIds: string[]
+  attachment?: Promise<MobileTunConfig>
+  error?: Error
 }
 
 let vpnReconcileTimer: ReturnType<typeof setTimeout> | null = null
@@ -27,16 +45,26 @@ let vpnReconcileGeneration = 0
 let vpnReconcileAttempts = 0
 let vpnReconcileQueue: Promise<void> = Promise.resolve()
 let vpnPermissionRequest: Promise<boolean> | null = null
+let vpnListenersReady: Promise<void> | undefined
 let vpnTileActionHandler: ((action: VpnTileAction) => Promise<void>) | undefined
 let vpnTileActionQueue: Promise<void> = Promise.resolve()
 let vpnAttachedInstanceIds: string[] = []
-let vpnStartingInstanceIds: string[] | undefined
-let vpnAttachment: Promise<MobileTunConfig> | null = null
+let vpnStarting: VpnStartAttempt | undefined
+let vpnStopping: { interfaceId?: string, done: boolean } | undefined
+let vpnNativeCleanup: Promise<void> = Promise.resolve()
 let vpnErrorHandler: ((error: string) => void) | undefined
 let vpnMemberErrors = ''
+let lastVpnError = ''
 
 export function setMobileVpnErrorHandler(handler?: (error: string) => void) {
   vpnErrorHandler = handler
+}
+
+function reportVpnError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  if (message !== lastVpnError)
+    vpnErrorHandler?.(message)
+  lastVpnError = message
 }
 
 function reportRejectedMembers(config: MobileTunConfig) {
@@ -162,56 +190,82 @@ function scheduleVpnReconcile(generation: number, reason: string) {
 
 function resetVpnConfigStatus() {
   vpnAttachedInstanceIds = []
+  curVpnStatus.interfaceId = undefined
+  curVpnStatus.appPolicy = undefined
   curVpnStatus.ipv4Addrs = []
   curVpnStatus.routes = []
   curVpnStatus.dns = undefined
 }
 
 function syncVpnStatusFromNative(status: Awaited<ReturnType<typeof get_vpn_status>>) {
+  if (status?.interfaceId !== curVpnStatus.interfaceId)
+    resetVpnConfigStatus()
   curVpnStatus.running = status?.running ?? false
   if (!curVpnStatus.running) {
     resetVpnConfigStatus()
+    curVpnStatus.interfaceId = status?.interfaceId
     return
   }
 
+  curVpnStatus.interfaceId = status?.interfaceId
+  curVpnStatus.appPolicy = status?.appPolicy
   curVpnStatus.ipv4Addrs = [...(status?.ipv4Addrs ?? [])]
   curVpnStatus.routes = [...(status?.routes ?? [])]
   curVpnStatus.dns = status?.dns ?? undefined
 }
 
-async function waitVpnStatus(target_status: boolean, timeout_sec: number) {
-  const start_time = Date.now()
-  while (curVpnStatus.running !== target_status) {
-    if (Date.now() - start_time > timeout_sec * 1000) {
-      throw new Error('wait vpn status timeout')
-    }
-    await new Promise(r => setTimeout(r, 50))
+async function waitForVpnTransition(complete: () => boolean, timeoutMessage: string) {
+  const deadline = Date.now() + 5000
+  while (!complete()) {
+    if (Date.now() >= deadline)
+      throw new Error(timeoutMessage)
+    await new Promise(resolve => setTimeout(resolve, 50))
   }
 }
 
-async function detachTunFd() {
-  try {
-    await setTunFd(0)
-  }
-  catch (e) {
-    console.error('detach tun fd failed', e)
-  }
+async function refreshVpnStatus() {
+  const revision = vpnNativeStatusRevision
+  const status = await get_vpn_status()
+  if (revision === vpnNativeStatusRevision)
+    syncVpnStatusFromNative(status)
+  return status
 }
 
-async function doStopVpn(force = false) {
-  const wasRunning = curVpnStatus.running
-  if (!force && !wasRunning) {
+async function doStopVpn(interfaceId = curVpnStatus.interfaceId) {
+  if (!curVpnStatus.running && !interfaceId)
     return
-  }
-  await detachTunFd()
-  console.log('stop vpn')
-  const stop_ret = await stop_vpn()
-  console.log('stop vpn', JSON.stringify((stop_ret)))
-  if (wasRunning) {
-    await waitVpnStatus(false, 3)
-  }
 
-  resetVpnConfigStatus()
+  const stopping = { interfaceId, done: false }
+  vpnStopping = stopping
+  try {
+    await vpnNativeCleanup
+    // Finish detaching this generation from the active profiles before
+    // requesting a normal service stop. A failed detach can then be retried.
+    await setTunFd(0, undefined, interfaceId)
+    vpnAttachedInstanceIds = []
+    if (!stopping.done) {
+      const response = await stop_vpn(interfaceId)
+      if (response?.errorMsg)
+        throw new Error(response.errorMsg)
+      // A completed stop can precede the command if the service was revoked
+      // or failed on the Android side while the command was being prepared.
+      if (!stopping.done && !curVpnStatus.running) {
+        const status = await refreshVpnStatus()
+        stopping.done ||= !status?.running && !status?.interfaceId
+      }
+      try {
+        await waitForVpnTransition(() => stopping.done, 'vpn_stop_timeout')
+      }
+      catch (error) {
+        const status = await refreshVpnStatus()
+        if (status?.running || status?.interfaceId)
+          throw error
+      }
+    }
+  }
+  finally {
+    vpnStopping = undefined
+  }
 }
 
 async function doStartVpn(
@@ -219,109 +273,137 @@ async function doStartVpn(
   ipv4Addrs: string[],
   routes: string[],
   dns: string | undefined,
+  appPolicyRequest: VpnAppPolicyRequest,
+  appPolicy: VpnAppPolicy,
 ) {
-  if (curVpnStatus.running) {
-    return
-  }
+  await vpnNativeCleanup
+  if (curVpnStatus.running || curVpnStatus.interfaceId)
+    throw new Error('vpn_previous_interface_active')
 
-  vpnStartingInstanceIds = instanceIds
-  vpnAttachment = null
-
-  console.log('start vpn service', ipv4Addrs, routes, dns)
+  const attempt: VpnStartAttempt = { interfaceId: uuidv4(), instanceIds }
+  vpnStarting = attempt
   const request = {
     ipv4Addrs,
     routes,
     dns,
-    excludeOwnApplication: true,
+    ...appPolicyRequest,
+    interfaceId: attempt.interfaceId,
     mtu: 1300,
   }
-
-  let start_ret = await start_vpn(request)
-  console.log('start vpn response', JSON.stringify(start_ret))
-  if (start_ret?.errorMsg === 'need_prepare') {
-    const granted = await requestVpnPermission()
-    if (!granted) {
-      throw new Error('vpn_permission_denied')
+  let dispatched = false
+  try {
+    let response = await start_vpn(request)
+    if (response?.errorMsg === 'need_prepare') {
+      if (!await requestVpnPermission())
+        throw new Error('vpn_permission_denied')
+      response = await start_vpn(request)
     }
-    start_ret = await start_vpn(request)
-    console.log('start vpn retry response', JSON.stringify(start_ret))
-  }
+    if (response?.errorMsg)
+      throw new Error(response.errorMsg)
+    dispatched = true
+    await waitForVpnTransition(() => !!(attempt.attachment || attempt.error), 'vpn_start_timeout')
+    if (attempt.error)
+      throw attempt.error
+    const actual = await attempt.attachment!
+    reportRejectedMembers(actual)
+    if (!curVpnStatus.running || curVpnStatus.interfaceId !== attempt.interfaceId || !actual.instance_ids.length)
+      throw new Error('vpn_tun_not_attached')
+    const confirmation = await confirm_vpn_attachment(attempt.interfaceId)
+    if (confirmation?.errorMsg)
+      throw new Error(confirmation.errorMsg)
+    if (!curVpnStatus.running || curVpnStatus.interfaceId !== attempt.interfaceId)
+      throw new Error('vpn_tun_not_attached')
 
-  if (start_ret?.errorMsg?.length) {
-    throw new Error(start_ret.errorMsg)
+    curVpnStatus.ipv4Addrs = [...ipv4Addrs]
+    curVpnStatus.routes = routes
+    curVpnStatus.dns = dns
+    curVpnStatus.appPolicy ??= appPolicy
+    vpnAttachedInstanceIds = [...actual.instance_ids].sort()
+    if (JSON.stringify(actual.addresses) !== JSON.stringify(ipv4Addrs)
+      || JSON.stringify(actual.routes) !== JSON.stringify(routes)
+      || (actual.dns ?? undefined) !== dns) {
+      scheduleVpnReconcile(vpnReconcileGeneration, 'attachment_configuration_changed')
+    }
   }
-  const actual = await waitVpnAttachment()
-
-  curVpnStatus.ipv4Addrs = [...ipv4Addrs]
-  curVpnStatus.routes = routes
-  curVpnStatus.dns = dns
-  vpnAttachedInstanceIds = [...actual.instance_ids].sort()
-  if (JSON.stringify(actual.addresses) !== JSON.stringify(ipv4Addrs)
-    || JSON.stringify(actual.routes) !== JSON.stringify(routes)
-    || (actual.dns ?? undefined) !== dns) {
-    scheduleVpnReconcile(vpnReconcileGeneration, 'attachment_configuration_changed')
+  catch (error) {
+    if (attempt.attachment || dispatched) {
+      await doStopVpn(attempt.interfaceId).catch(stopError => console.error('stop failed VPN start', stopError))
+    }
+    throw error
+  }
+  finally {
+    vpnStarting = undefined
   }
 }
 
-async function waitVpnAttachment() {
-  if (!vpnAttachment)
-    await waitVpnStatus(true, 3)
-  const actual = await vpnAttachment
-  if (!actual?.instance_ids.length)
-    throw new Error('no mobile TUN member was attached')
-  return actual
-}
-
-async function onVpnServiceStart(payload: any) {
+async function onVpnServiceStart(payload: VpnServiceStartEvent) {
+  const attempt = vpnStarting
+  if (!attempt || attempt.interfaceId !== payload.interfaceId || attempt.error || attempt.attachment || vpnStopping)
+    return
   vpnNativeStatusRevision += 1
-  console.log('vpn service start', JSON.stringify(payload))
   curVpnStatus.running = true
-  if (payload.fd) {
-    vpnAttachment = setTunFd(payload.fd, vpnStartingInstanceIds)
-    await vpnAttachment.then(async (actual) => {
-      reportRejectedMembers(actual)
-      vpnAttachedInstanceIds = [...actual.instance_ids].sort()
-      if (!actual.instance_ids.length)
-        await doStopVpn(true)
-    }).catch(async (e) => {
-      console.error('set tun fd failed', e)
-      vpnErrorHandler?.(String(e))
-      await doStopVpn(true).catch(stopError => console.error('stop vpn after tun attach failure', stopError))
-    })
+  curVpnStatus.interfaceId = payload.interfaceId
+  curVpnStatus.appPolicy = payload.appPolicy
+  if (payload.fd > 0) {
+    attempt.attachment = setTunFd(payload.fd, attempt.instanceIds, payload.interfaceId)
+    await attempt.attachment.catch(() => {})
+  }
+  else {
+    attempt.error = new Error('vpn_tun_not_attached')
   }
 }
 
-async function onVpnServiceStop(payload: any) {
-  console.log('vpn service stop', JSON.stringify(payload))
-  await detachTunFd()
+async function onVpnServiceStop(payload: VpnServiceStopEvent) {
+  const expected = vpnStopping && payload.interfaceId === vpnStopping.interfaceId
+  const relevant = expected || payload.interfaceId === curVpnStatus.interfaceId || payload.interfaceId === vpnStarting?.interfaceId
+  if (!payload.interfaceId || !relevant)
+    return
+  if (vpnStarting?.interfaceId === payload.interfaceId)
+    vpnStarting.error ??= new Error('vpn_tun_not_attached')
+  const hadTun = curVpnStatus.running
   vpnNativeStatusRevision += 1
   curVpnStatus.running = false
   resetVpnConfigStatus()
+  if (expected && vpnStopping) {
+    vpnStopping.done = true
+  }
+  else if (hadTun) {
+    const attachment = vpnStarting?.attachment
+    vpnNativeCleanup = (async () => {
+      await attachment?.catch(() => {})
+      await setTunFd(0, undefined, payload.interfaceId)
+    })().catch(reportVpnError)
+    await vpnNativeCleanup
+  }
+}
+
+function onVpnServiceError(payload: { interfaceId: string, errorMsg: string }) {
+  if (vpnStarting?.interfaceId === payload.interfaceId)
+    vpnStarting.error = new Error(payload.errorMsg)
+  else if (curVpnStatus.interfaceId === payload.interfaceId)
+    reportVpnError(payload.errorMsg)
 }
 
 async function registerVpnServiceListener() {
-  console.log('register vpn service listener')
-  await addPluginListener(
-    'vpnservice',
-    'vpn_service_start',
-    onVpnServiceStart,
-  )
-
-  await addPluginListener(
-    'vpnservice',
-    'vpn_service_stop',
-    onVpnServiceStop,
-  )
-
-  await addPluginListener(
-    'vpnservice',
-    'vpn_tile_action',
-    () => {
+  const listeners = await Promise.allSettled([
+    addPluginListener('vpnservice', 'vpn_service_start', onVpnServiceStart),
+    addPluginListener('vpnservice', 'vpn_service_stop', onVpnServiceStop),
+    addPluginListener('vpnservice', 'vpn_service_error', onVpnServiceError),
+    addPluginListener('vpnservice', 'vpn_app_packages_changed', (payload: VpnServiceStopEvent) => {
+      if (payload.interfaceId === curVpnStatus.interfaceId)
+        void syncMobileVpnService()
+    }),
+    addPluginListener('vpnservice', 'vpn_tile_action', () => {
       void consumePendingMobileVpnTileAction().catch((error) => {
         console.error('consume VPN tile action failed', error)
       })
-    },
-  )
+    }),
+  ])
+  const failed = listeners.find(result => result.status === 'rejected')
+  if (failed?.status === 'rejected') {
+    await Promise.allSettled(listeners.flatMap(result => result.status === 'fulfilled' ? [result.value.unregister()] : []))
+    throw failed.reason
+  }
 }
 
 async function reconcileNetworkInstance(generation: number) {
@@ -344,10 +426,26 @@ async function reconcileNetworkInstance(generation: number) {
     return
 
   if (!instances.length) {
-    if (curVpnStatus.running)
+    if (curVpnStatus.running || curVpnStatus.interfaceId)
       await doStopVpn()
-    return
+    return false
   }
+
+  const policyRequest = vpnAppPolicyRequest(getAndroidVpnAppSettings())
+  let policy: VpnAppPolicy
+  try {
+    policy = await resolve_vpn_app_policy(policyRequest)
+  }
+  catch (error) {
+    // Check the committed allow-list even while a profile awaits DHCP or
+    // network info. A draft is validated separately before saving.
+    const message = error instanceof Error ? error.message : String(error)
+    if (message === 'vpn_no_allowed_apps' && isCurrentVpnReconcile(generation) && (curVpnStatus.running || curVpnStatus.interfaceId))
+      await doStopVpn()
+    throw error
+  }
+  if (!isCurrentVpnReconcile(generation))
+    return
 
   let retryReason: string | undefined
   let networkInfoUnavailable = false
@@ -420,7 +518,7 @@ async function reconcileNetworkInstance(generation: number) {
   if (!config.addresses.length) {
     if (retryReason)
       scheduleVpnReconcile(generation, retryReason)
-    if (curVpnStatus.running)
+    if (curVpnStatus.running || curVpnStatus.interfaceId)
       await doStopVpn()
     return
   }
@@ -433,55 +531,43 @@ async function reconcileNetworkInstance(generation: number) {
   const sortedRoutes = [...config.routes].sort()
   const instanceIds = [...config.instance_ids].sort()
   const dns = config.dns ?? undefined
+
   // A replacement runtime needs its own attachment even with identical OS routes.
   const membersChanged = JSON.stringify(instanceIds) !== JSON.stringify(vpnAttachedInstanceIds)
   const configChanged
     = JSON.stringify(sortedIpv4Addrs) !== JSON.stringify(curVpnStatus.ipv4Addrs)
       || JSON.stringify(sortedRoutes) !== JSON.stringify(curVpnStatus.routes)
       || dns !== curVpnStatus.dns
+      || !sameVpnAppPolicy(curVpnStatus.appPolicy, policy)
 
   if (!curVpnStatus.running || configChanged || membersChanged) {
-    if (curVpnStatus.running) {
-      try {
-        await doStopVpn()
-      }
-      catch (error) {
-        console.error('stop vpn service failed', error)
-      }
-    }
+    if (curVpnStatus.running && !await requestVpnPermission())
+      throw new Error('vpn_permission_denied')
 
     if (!isCurrentVpnReconcile(generation))
       return
 
-    try {
-      await doStartVpn(instanceIds, sortedIpv4Addrs, sortedRoutes, dns)
-      if (!isCurrentVpnReconcile(generation))
-        await doStopVpn()
-    }
-    catch (error) {
-      if (error instanceof Error && error.message === 'vpn_permission_denied') {
-        console.info('vpn permission request was denied or dismissed')
-        return
-      }
-      console.error('start vpn service failed', error)
-    }
+    if (curVpnStatus.running || curVpnStatus.interfaceId)
+      await doStopVpn()
+
+    if (!isCurrentVpnReconcile(generation))
+      return
+
+    await doStartVpn(instanceIds, sortedIpv4Addrs, sortedRoutes, dns, policyRequest, policy)
   }
+  lastVpnError = ''
+  return true
 }
 
-function enqueueVpnTask(task: () => Promise<void>) {
+function enqueueVpnTask<T>(task: () => Promise<T>) {
   const run = vpnReconcileQueue
-    .catch((e) => {
-      console.error('previous vpn service reconcile failed', e)
-    })
     .then(task)
-  vpnReconcileQueue = run.catch((e) => {
-    console.error('vpn service reconcile failed', e)
-  })
+  vpnReconcileQueue = run.then(() => {}, () => {})
   return run
 }
 
 function enqueueVpnReconcile(generation: number) {
-  return enqueueVpnTask(() => reconcileNetworkInstance(generation))
+  return enqueueVpnTask(() => reconcileNetworkInstance(generation)).catch(reportVpnError)
 }
 
 export async function onNetworkInstanceChange(instanceId: string) {
@@ -523,7 +609,11 @@ async function findRunningTunInstances() {
 }
 
 export async function initMobileVpnService() {
-  await registerVpnServiceListener()
+  vpnListenersReady ??= registerVpnServiceListener().catch((error) => {
+    vpnListenersReady = undefined
+    throw error
+  })
+  await vpnListenersReady
 }
 
 export async function prepareVpnService(instanceId: string) {
@@ -534,15 +624,44 @@ export async function prepareVpnService(instanceId: string) {
   await requestVpnPermission()
 }
 
-export async function syncMobileVpnService() {
+export async function syncMobileVpnService(expected?: 'running' | 'stopped') {
   const generation = beginVpnReconcile()
-  await enqueueVpnTask(async () => {
-    const nativeStatusRevision = vpnNativeStatusRevision
-    const status = await get_vpn_status()
-    // Even a superseded sync must refresh native state for the next queued
-    // reconcile. Only a newer native event can invalidate this status sample.
-    if (nativeStatusRevision === vpnNativeStatusRevision)
-      syncVpnStatusFromNative(status)
+  const run = enqueueVpnTask(async () => {
+    // Sample native state even when another reconcile supersedes this one.
+    await refreshVpnStatus()
     await reconcileNetworkInstance(generation)
+    if (expected === 'running') {
+      if (!curVpnStatus.running || !vpnAttachedInstanceIds.length)
+        throw new Error('vpn_tun_not_attached')
+      const requested = await resolve_vpn_app_policy(vpnAppPolicyRequest(getAndroidVpnAppSettings()))
+      if (!curVpnStatus.running || !sameVpnAppPolicy(curVpnStatus.appPolicy, requested))
+        throw new Error('vpn_app_policy_changed')
+    }
+    if (expected === 'stopped' && (curVpnStatus.running || curVpnStatus.interfaceId))
+      throw new Error('vpn_previous_interface_active')
+  })
+  return expected ? run : run.catch(reportVpnError)
+}
+
+export async function applyMobileVpnAppSettings(settings: AndroidVpnAppSettings) {
+  return enqueueVpnTask(async () => {
+    const policy = await resolve_vpn_app_policy(vpnAppPolicyRequest(settings))
+    await refreshVpnStatus()
+    if (curVpnStatus.running && !sameVpnAppPolicy(curVpnStatus.appPolicy, policy) && !await requestVpnPermission())
+      throw new Error('vpn_permission_denied')
+
+    await saveAndroidVpnAppSettings(settings)
+    try {
+      // Android can stop the interface while EasyTier profiles remain running.
+      const hasRunningTunInstances = await reconcileNetworkInstance(beginVpnReconcile())
+      if (hasRunningTunInstances === false)
+        return { status: 'saved' as const, unavailablePackages: policy.unavailablePackages }
+      const applied = curVpnStatus.running && !!vpnAttachedInstanceIds.length && sameVpnAppPolicy(curVpnStatus.appPolicy, policy)
+      return { status: applied ? 'applied' as const : 'pending' as const, unavailablePackages: policy.unavailablePackages }
+    }
+    catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { status: 'failed' as const, error: message, unavailablePackages: policy.unavailablePackages }
+    }
   })
 }

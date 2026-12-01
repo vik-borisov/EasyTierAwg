@@ -18,6 +18,7 @@ import {
   syncMobileVpnService,
 } from '~/composables/mobile_vpn'
 import { executeVpnTileAction } from '~/composables/mobile_vpn_tile'
+import { vpnAppErrorMessage } from '~/composables/mobile_vpn_app_policy'
 import { bootstrapAndroidManagement } from '~/composables/android_management'
 import { GUIRemoteClient } from '~/modules/api'
 
@@ -31,6 +32,7 @@ import {
 } from '~/composables/config'
 import ModeSwitcher from '~/components/ModeSwitcher.vue'
 import McpServerDialog from '~/components/McpServerDialog.vue'
+import AndroidVpnAppsDialog from '~/components/AndroidVpnAppsDialog.vue'
 import { getEasytierVersion, getServiceStatus, getManagementStatus } from '~/composables/backend'
 import { managementWarningDetails, type OperationOutcome } from '~/composables/management_status'
 
@@ -45,6 +47,7 @@ const manualDisconnect = ref(false)
 const managementReady = ref(type() !== 'android')
 const supportsAmneziawg = ref(false)
 const mcpDialogVisible = ref(false)
+const vpnAppsDialogVisible = ref(false)
 const supportsMcp = ['linux', 'macos', 'windows'].includes(type())
 const saveToml = type() === 'macos'
   ? (toml: string, instanceId: string) => invoke<void>('save_exported_config', { toml, instanceId })
@@ -250,11 +253,12 @@ async function initWithMode(mode: Mode) {
   clientRunning.value = await isClientRunning()
 }
 
-onMounted(async () => {
-  const cleanupFns: Array<() => void> = []
+const cleanupFns: Array<() => void> = []
+onUnmounted(() => cleanupFns.forEach(unlisten => unlisten()))
 
+onMounted(async () => {
   if (type() === 'android') {
-    setMobileVpnErrorHandler(error => toast.add({ severity: 'error', summary: t('error'), detail: error, life: 10000 }))
+    setMobileVpnErrorHandler(error => toast.add({ severity: 'error', summary: t('error'), detail: vpnAppErrorMessage(error, t), life: 10000 }))
     cleanupFns.push(() => setMobileVpnErrorHandler())
     try {
       await bootstrapAndroidManagement()
@@ -284,6 +288,12 @@ onMounted(async () => {
   if (type() === 'android') {
     setMobileVpnTileActionHandler(handleMobileVpnTileAction)
     cleanupFns.push(() => setMobileVpnTileActionHandler())
+    const refreshOnResume = () => {
+      if (document.visibilityState === 'visible')
+        void syncMobileVpnService()
+    }
+    document.addEventListener('visibilitychange', refreshOnResume)
+    cleanupFns.push(() => document.removeEventListener('visibilitychange', refreshOnResume))
     try {
       await consumePendingMobileVpnTileAction()
       await syncMobileVpnService()
@@ -292,9 +302,6 @@ onMounted(async () => {
     }
   }
 
-  onUnmounted(() => {
-    cleanupFns.forEach(unlisten => unlisten())
-  })
 });
 
 useTray(true)
@@ -318,7 +325,7 @@ async function handleMobileVpnTileAction(action: 'start' | 'stop') {
       lastInstanceId: loadLastNetworkInstanceId(),
       stoppedInstanceIds: loadVpnTileStoppedInstanceIds(),
       saveStoppedInstanceIds: saveVpnTileStoppedInstanceIds,
-      syncVpnService: syncMobileVpnService,
+      syncVpnService: () => syncMobileVpnService(action === 'start' ? 'running' : 'stopped'),
     })
 
     if (!result.instanceId) {
@@ -344,7 +351,7 @@ async function handleMobileVpnTileAction(action: 'start' | 'stop') {
     toast.add({
       severity: 'error',
       summary: t('error'),
-      detail: t('vpn_tile_action_failed', { error: String(error) }),
+      detail: t('vpn_tile_action_failed', { error: vpnAppErrorMessage(error, t) }),
       life: 8000,
     })
   }
@@ -489,6 +496,12 @@ const setting_menu_items: Ref<MenuItem[]> = ref([
     visible: () => supportsMcp,
   },
   {
+    label: () => t('android_vpn_apps.title'),
+    icon: 'pi pi-th-large',
+    command: () => { vpnAppsDialogVisible.value = true },
+    visible: () => type() === 'android' && managementReady.value && currentMode.value.mode === 'normal',
+  },
+  {
     key: 'logging_menu',
     label: () => t('logging'),
     icon: 'pi pi-file',
@@ -605,6 +618,8 @@ const configServerConnectionStatus = computed(() => {
 
     <McpServerDialog v-if="supportsMcp" v-model:visible="mcpDialogVisible"
       :remote-mode="currentMode.mode === 'remote'" />
+
+    <AndroidVpnAppsDialog v-if="type() === 'android' && managementReady" v-model="vpnAppsDialogVisible" />
 
     <Menu ref="log_menu" :model="log_menu_items_popup" :popup="true" />
 

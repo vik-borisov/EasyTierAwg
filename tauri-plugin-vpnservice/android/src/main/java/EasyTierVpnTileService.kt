@@ -61,7 +61,9 @@ class EasyTierVpnTileService : TileService() {
     }
 
     private fun handleClick() {
-        val action = pendingAction(this) ?: if (TauriVpnService.self == null) ACTION_START else ACTION_STOP
+        val status = TauriVpnService.status
+        if (status.interfaceId != null && !status.attached) return
+        val action = pendingAction(this) ?: if (status.attached) ACTION_STOP else ACTION_START
         savePendingAction(this, action)
         updateTileState()
 
@@ -74,7 +76,12 @@ class EasyTierVpnTileService : TileService() {
 
     private fun updateTileState() {
         qsTile?.apply {
-            state = if (TauriVpnService.self == null) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+            val status = TauriVpnService.status
+            state = when {
+                status.attached -> Tile.STATE_ACTIVE
+                status.interfaceId != null -> Tile.STATE_UNAVAILABLE
+                else -> Tile.STATE_INACTIVE
+            }
             updateTile()
         }
     }

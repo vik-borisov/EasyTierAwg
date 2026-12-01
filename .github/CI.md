@@ -4,7 +4,7 @@
 
 | Trigger | Core | GUI | Mobile |
 | --- | --- | --- | --- |
-| PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android ARM64 frontend build and Rust check |
+| PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android GUI and VPN tests, ARM64 AWG preview APK |
 | Push to `releases/**`, or manual dispatch | 17 targets and Magisk artifacts | Installers for 7 targets | APKs for 4 architectures |
 
 Full Core, GUI, and Mobile builds enable `amneziawg` in this fork. The
@@ -33,7 +33,9 @@ only Rust packages.
 
 PR runs can upload the test archive for reuse within CI. The dashboard is
 uploaded only in full mode.
-Core binaries, GUI installers, APKs, and Magisk artifacts require full mode.
+Core binaries, GUI installers, release APKs, and Magisk artifacts require full
+mode. Ordinary Mobile checks use a temporary key and upload the APK as
+`easytier-mobile-check-android-aarch64` for device testing.
 Compilation outputs are cached. Ordinary pushes do not cancel full builds.
 
 ## Nightly
@@ -84,6 +86,32 @@ For APKs that can update between builds, configure
 `AWG_ANDROID_KEY_ALIAS`, and `AWG_ANDROID_KEY_PASSWORD`. With no signing
 secrets the workflow generates a temporary preview key for each job, so
 installing a later APK requires uninstalling the previous preview first.
+
+Enable `routing_test` in a manual Mobile run and leave `routing_apk_run`
+empty to also build a side-by-side ARM64 APK with its own profile storage.
+With configured signing, its application ID is
+`com.kkrainbow.easytier.awgpreview.routingtest`. When CI generates a temporary
+signing key, it appends `.r<RUN_ID>a<RUN_ATTEMPT>` so each attempt can install
+alongside earlier copies.
+Download `easytier-mobile-routingtest-aarch64` from that run's artifacts.
+
+The same option runs the regular x86_64 preview APK on a fresh Android 14
+emulator. Two test apps with separate UIDs exercise standard, excluded-app
+and selected-app routing against a temporary Linux AWG peer built from the
+same commit. The tests use generated profiles and check overlay traffic,
+MagicDNS and the direct AWG connection. Download `android-routing-results`
+for the test report. When requested, the emulator test must pass for
+`mobile-result` to succeed. If the emulator job fails after the builds
+succeed, **Re-run failed jobs** reuses the binaries from that run while its
+artifacts are available.
+
+On a feature branch, set both `routing_test=true` and `routing_apk_run` to
+retest a changed controller. Enter the ID of an earlier manual Mobile run
+on the same branch whose x86_64 build succeeded. CI checks the source
+commit, build definition and artifact digest before using that APK on a
+fresh emulator. Only the routing tests, CI documentation and Mobile
+workflow can differ. This run rebuilds the Linux peer and produces a test
+report. Leave the run ID empty for the final four-ABI build and device APK.
 
 ## Other workflows
 

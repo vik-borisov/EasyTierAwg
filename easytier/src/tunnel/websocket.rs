@@ -337,7 +337,7 @@ where
         ClientBuilder::from_uri(http::Uri::try_from(remote_url.as_str()).map_err(websocket_error)?)
             .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
             .max_headers(128);
-    let strict_rustls_profile = configured_tls.is_some();
+    let strict_rustls_profile = configured_tls.is_some() || verify_tls;
     let stream: MaybeTlsStream<S> = if is_wss {
         let config = match configured_tls {
             Some(config) => config,

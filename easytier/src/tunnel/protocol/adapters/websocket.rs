@@ -16,7 +16,13 @@ use easytier_core::{
 use crate::{
     common::global_ctx::ArcGlobalCtx,
     socket::tcp::RuntimeTcpSocket,
-    tunnel::{tls_transport, websocket::{CONNECT_TIMEOUT, SERVER_HANDSHAKE_TIMEOUT, upgrade_accepted_with_tls_config, upgrade_connected_with_tls_config}},
+    tunnel::{
+        tls_transport,
+        websocket::{
+            CONNECT_TIMEOUT, SERVER_HANDSHAKE_TIMEOUT, upgrade_accepted_with_tls_config,
+            upgrade_connected_with_tls_config,
+        },
+    },
 };
 
 use super::{ClientAdapter, ServerAdapter};
