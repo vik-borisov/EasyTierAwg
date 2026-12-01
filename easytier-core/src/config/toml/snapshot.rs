@@ -23,7 +23,6 @@ impl TomlConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::config::toml::{ConfigLoader as _, TomlConfigLoader, TransportTlsConfig};
 
     #[test]
@@ -45,6 +44,9 @@ mod tests {
         assert!(!serialized.contains("/local/"));
         let restored = TomlConfigLoader::new_from_str(&serialized).unwrap();
         assert!(restored.transport_tls_configured());
-        assert_eq!(restored.transport_tls(), Some(TransportTlsConfig::default()));
+        assert_eq!(
+            restored.transport_tls(),
+            Some(TransportTlsConfig::default())
+        );
     }
 }

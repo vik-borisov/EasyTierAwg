@@ -2,16 +2,23 @@ use std::{fs::File, io::BufReader, path::Path, sync::Arc};
 
 use easytier_core::{
     socket::tcp::VirtualTcpSocket,
-    tunnel::{Tunnel, framed::{FramedReader, FramedWriter}, wrapper::TunnelWrapper},
+    tunnel::{
+        Tunnel,
+        framed::{FramedReader, FramedWriter},
+        wrapper::TunnelWrapper,
+    },
 };
 use tokio_rustls::{TlsAcceptor, TlsConnector};
 
-use crate::{common::global_ctx::ArcGlobalCtx, proto::common::TunnelInfo, socket::tcp::RuntimeTcpSocket};
+use crate::{
+    common::global_ctx::ArcGlobalCtx, proto::common::TunnelInfo, socket::tcp::RuntimeTcpSocket,
+};
 
 const MAX_TLS_TUNNEL_PACKET_SIZE: usize = 65_535;
 
 fn tls_roots(ca_certificate: Option<&Path>) -> anyhow::Result<rustls::RootCertStore> {
-    let mut roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let mut roots =
+        rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     if let Some(path) = ca_certificate {
         let file = File::open(path)?;
         for certificate in rustls_pemfile::certs(&mut BufReader::new(file)) {
@@ -23,7 +30,10 @@ fn tls_roots(ca_certificate: Option<&Path>) -> anyhow::Result<rustls::RootCertSt
 
 pub(crate) fn client_config(global_ctx: &ArcGlobalCtx) -> anyhow::Result<rustls::ClientConfig> {
     let tls = global_ctx.config.transport_tls();
-    let roots = tls_roots(tls.as_ref().and_then(|config| config.ca_certificate.as_deref()))?;
+    let roots = tls_roots(
+        tls.as_ref()
+            .and_then(|config| config.ca_certificate.as_deref()),
+    )?;
     Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
     ))
@@ -33,10 +43,9 @@ pub(crate) fn client_config(global_ctx: &ArcGlobalCtx) -> anyhow::Result<rustls:
 }
 
 pub(crate) fn server_config(global_ctx: &ArcGlobalCtx) -> anyhow::Result<rustls::ServerConfig> {
-    let tls = global_ctx
-        .config
-        .transport_tls()
-        .ok_or_else(|| anyhow::anyhow!("tcp+tls listener requires [transport_tls] certificate and private_key"))?;
+    let tls = global_ctx.config.transport_tls().ok_or_else(|| {
+        anyhow::anyhow!("tcp+tls listener requires [transport_tls] certificate and private_key")
+    })?;
     let certificate_path = tls
         .certificate
         .as_deref()
@@ -48,9 +57,13 @@ pub(crate) fn server_config(global_ctx: &ArcGlobalCtx) -> anyhow::Result<rustls:
 
     let certificates = rustls_pemfile::certs(&mut BufReader::new(File::open(certificate_path)?))
         .collect::<Result<Vec<_>, _>>()?;
-    anyhow::ensure!(!certificates.is_empty(), "transport TLS certificate file is empty");
-    let private_key = rustls_pemfile::private_key(&mut BufReader::new(File::open(private_key_path)?))?
-        .ok_or_else(|| anyhow::anyhow!("transport TLS private key file is empty"))?;
+    anyhow::ensure!(
+        !certificates.is_empty(),
+        "transport TLS certificate file is empty"
+    );
+    let private_key =
+        rustls_pemfile::private_key(&mut BufReader::new(File::open(private_key_path)?))?
+            .ok_or_else(|| anyhow::anyhow!("transport TLS private key file is empty"))?;
 
     Ok(rustls::ServerConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
@@ -75,7 +88,9 @@ pub(crate) async fn connect(
     let resolved = super::build_url_from_socket_addr(&peer_addr.to_string(), "tcp+tls");
     let info = TunnelInfo {
         tunnel_type: "tcp+tls".to_owned(),
-        local_addr: Some(super::build_url_from_socket_addr(&local_addr.to_string(), "tcp+tls").into()),
+        local_addr: Some(
+            super::build_url_from_socket_addr(&local_addr.to_string(), "tcp+tls").into(),
+        ),
         remote_addr: Some(remote_url.into()),
         resolved_remote_addr: Some(resolved.into()),
     };

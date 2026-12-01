@@ -577,11 +577,25 @@ pub(crate) mod tests {
         .context("send timed out")?
         .context("send failed")?;
 
-        let ret = tokio::time::timeout(tokio::time::Duration::from_secs(1), recv.next())
-            .await
-            .context("echo timed out")?
-            .context("tunnel closed before echo")?
-            .context("echo read failed")?;
+        let echo_interval = std::time::Duration::from_secs(1);
+        let retry_udp = connector.remote_url().scheme() == "udp" && timeout > echo_interval;
+        let echo_timeout = if retry_udp { timeout } else { echo_interval };
+        let ret = tokio::time::timeout(echo_timeout, async {
+            loop {
+                tokio::select! {
+                    reply = recv.next() => {
+                        return reply.context("tunnel closed before echo")?.context("echo read failed");
+                    }
+                    _ = tokio::time::sleep(echo_interval), if retry_udp => {
+                        send.send(ZCPacket::new_with_payload(&buf))
+                            .await
+                            .context("UDP probe resend failed")?;
+                    }
+                }
+            }
+        })
+        .await
+        .context("echo timed out")??;
         println!("echo back: {:?}", ret);
         assert_eq!(ret.payload(), Bytes::from(buf));
 

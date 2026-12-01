@@ -671,14 +671,6 @@ pub(crate) trait PeerContext: Send + Sync {
         None
     }
 
-    #[cfg(test)]
-    fn secret_digest(&self, network_identity: &NetworkIdentity) -> Vec<u8> {
-        network_identity
-            .secret_digest()
-            .unwrap_or_default()
-            .to_vec()
-    }
-
     fn is_pubkey_trusted(&self, _pubkey: &[u8], _network_name: &str) -> bool {
         false
     }
@@ -920,26 +912,6 @@ impl PeerContext for CorePeerContext {
         let snapshot = self.snapshot();
         let secret = snapshot.runtime.network_identity.network_secret.as_ref()?;
         secret_proof_from_secret(secret, challenge)
-    }
-
-    #[cfg(test)]
-    fn secret_digest(&self, network_identity: &NetworkIdentity) -> Vec<u8> {
-        let snapshot = self.snapshot();
-        if snapshot.hmac_secret_digest {
-            snapshot
-                .runtime
-                .network_identity
-                .network_secret
-                .as_deref()
-                .and_then(|secret| secret_proof_from_secret(secret, b"digest"))
-                .map(|mac| mac.finalize().into_bytes().to_vec())
-                .unwrap_or_default()
-        } else {
-            network_identity
-                .secret_digest()
-                .unwrap_or_default()
-                .to_vec()
-        }
     }
 
     fn peer_groups(&self, peer_id: PeerId) -> Vec<PeerGroupInfo> {

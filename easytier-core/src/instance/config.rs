@@ -64,9 +64,8 @@ fn group_peer_seeds(peers: Vec<PeerConfig>, verified_wss: bool) -> anyhow::Resul
             parent[a.max(b)] = a.min(b);
         }
     }
-    let verifies_certificate = |url: &url::Url| {
-        requires_verified_tls(url) || verified_wss && url.scheme() == "wss"
-    };
+    let verifies_certificate =
+        |url: &url::Url| requires_verified_tls(url) || verified_wss && url.scheme() == "wss";
     let mut groups = BTreeMap::<usize, PeerConfig>::new();
     for (i, peer) in peers.into_iter().enumerate() {
         let group = groups

@@ -784,10 +784,10 @@ async fn advertised_candidates(
                 host.trim_matches(['[', ']'])
                     .parse::<IpAddr>()
                     .map_or(true, |ip| ipv4 == ip.is_ipv4())
-            }) {
-                if url.set_host(Some(host)).is_ok() && !urls.contains(&url) {
-                    urls.push(url);
-                }
+            }) && url.set_host(Some(host)).is_ok()
+                && !urls.contains(&url)
+            {
+                urls.push(url);
             }
             let addr = if ipv4 {
                 public_v4.map(IpAddr::V4)

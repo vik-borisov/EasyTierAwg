@@ -14,9 +14,7 @@ use easytier_core::{
 };
 
 use crate::{
-    common::global_ctx::ArcGlobalCtx,
-    socket::tcp::RuntimeTcpSocket,
-    tunnel::tls_transport,
+    common::global_ctx::ArcGlobalCtx, socket::tcp::RuntimeTcpSocket, tunnel::tls_transport,
 };
 
 use super::{ClientAdapter, ServerAdapter};

@@ -3622,7 +3622,9 @@ impl<'a> CommandHandler<'a> {
         let strict_tls_candidate = has_strict_tls_transport
             || endpoint_verified_wss
             || (strict_tls_policy
-                && endpoints.iter().any(|endpoint| endpoint.starts_with("wss:")));
+                && endpoints
+                    .iter()
+                    .any(|endpoint| endpoint.starts_with("wss:")));
         let secure = config.secure_mode.filter(|s| s.enabled);
         let peer_public_key = secure
             .as_ref()

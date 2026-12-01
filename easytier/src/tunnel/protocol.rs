@@ -82,7 +82,11 @@ pub(crate) fn runtime_server_protocol_upgrader(
 const fn faketcp_runtime_supported() -> bool {
     cfg!(all(
         feature = "faketcp",
-        not(any(target_os = "android", target_os = "ios", target_env = "ohos"))
+        not(any(
+            target_os = "android",
+            target_os = "ios",
+            target_env = "ohos"
+        ))
     ))
 }
 
@@ -203,7 +207,10 @@ mod tests {
         std::fs::write(&certificate_path, certified.cert.pem()).unwrap();
         std::fs::write(&key_path, certified.signing_key.serialize_pem()).unwrap();
         let ca_setting = if trust_certificate {
-            format!("ca_certificate = {:?}\n", certificate_path.to_string_lossy())
+            format!(
+                "ca_certificate = {:?}\n",
+                certificate_path.to_string_lossy()
+            )
         } else {
             String::new()
         };
@@ -223,19 +230,25 @@ mod tests {
         server_name: &str,
         expected_error: &str,
     ) {
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
         let addr = listener.local_addr().unwrap();
         let url: url::Url = format!("tcp+tls://{server_name}:{}", addr.port())
             .parse()
             .unwrap();
         let server = runtime_server_protocol_upgrader(global_ctx.clone());
-        let server_url = format!("tcp+tls://0.0.0.0:{}", addr.port()).parse().unwrap();
+        let server_url = format!("tcp+tls://0.0.0.0:{}", addr.port())
+            .parse()
+            .unwrap();
         let server_task = tokio::spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
-            assert!(server
-                .upgrade_tcp(RuntimeTcpSocket::new(socket), server_url)
-                .await
-                .is_err());
+            assert!(
+                server
+                    .upgrade_tcp(RuntimeTcpSocket::new(socket), server_url)
+                    .await
+                    .is_err()
+            );
         });
 
         let client = runtime_client_protocol_upgrader(global_ctx);
@@ -255,11 +268,17 @@ mod tests {
 
         let directory = tempfile::tempdir().unwrap();
         let context = tls_test_context(&directory, true);
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
         let addr = listener.local_addr().unwrap();
-        let url: url::Url = format!("tcp+tls://localhost:{}", addr.port()).parse().unwrap();
+        let url: url::Url = format!("tcp+tls://localhost:{}", addr.port())
+            .parse()
+            .unwrap();
         let server = runtime_server_protocol_upgrader(context.clone());
-        let server_url = format!("tcp+tls://0.0.0.0:{}", addr.port()).parse().unwrap();
+        let server_url = format!("tcp+tls://0.0.0.0:{}", addr.port())
+            .parse()
+            .unwrap();
         let server_task = tokio::spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
             let tunnel = match server
@@ -302,7 +321,9 @@ mod tests {
 
         let directory = tempfile::tempdir().unwrap();
         let context = tls_test_context(&directory, true);
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
         let addr = listener.local_addr().unwrap();
         let url: url::Url = format!("wss://localhost:{}", addr.port()).parse().unwrap();
         let server = runtime_server_protocol_upgrader(context.clone());
@@ -344,17 +365,21 @@ mod tests {
     async fn wss_does_not_fall_back_after_explicit_trust_failure() {
         let directory = tempfile::tempdir().unwrap();
         let context = tls_test_context(&directory, false);
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
         let addr = listener.local_addr().unwrap();
         let url: url::Url = format!("wss://localhost:{}", addr.port()).parse().unwrap();
         let server = runtime_server_protocol_upgrader(context.clone());
         let server_url = format!("wss://0.0.0.0:{}", addr.port()).parse().unwrap();
         let server_task = tokio::spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
-            assert!(server
-                .upgrade_tcp(RuntimeTcpSocket::new(socket), server_url)
-                .await
-                .is_err());
+            assert!(
+                server
+                    .upgrade_tcp(RuntimeTcpSocket::new(socket), server_url)
+                    .await
+                    .is_err()
+            );
         });
 
         let client = runtime_client_protocol_upgrader(context);
@@ -364,7 +389,10 @@ mod tests {
             .await
             .unwrap_err();
         assert!(format!("{error:#}").contains("certificate"));
-        assert!(format!("{error:#}").contains("configure it locally with [transport_tls].ca_certificate"));
+        assert!(
+            format!("{error:#}")
+                .contains("configure it locally with [transport_tls].ca_certificate")
+        );
         server_task.await.unwrap();
     }
 
@@ -379,7 +407,10 @@ mod tests {
         assert_eq!(external.supports_scheme("wss"), cfg!(feature = "websocket"));
         assert_eq!(external.supports_scheme("wg"), cfg!(feature = "wireguard"));
         assert_eq!(external.supports_scheme("quic"), cfg!(feature = "quic"));
-        assert_eq!(external.supports_scheme("tcp+tls"), cfg!(feature = "transport-tls"));
+        assert_eq!(
+            external.supports_scheme("tcp+tls"),
+            cfg!(feature = "transport-tls")
+        );
         assert_eq!(
             external.supports_scheme("udp+quic"),
             cfg!(all(feature = "quic", feature = "transport-tls"))
@@ -395,7 +426,10 @@ mod tests {
         assert_eq!(upgrader.supports_scheme("wss"), cfg!(feature = "websocket"));
         assert_eq!(upgrader.supports_scheme("wg"), cfg!(feature = "wireguard"));
         assert_eq!(upgrader.supports_scheme("quic"), cfg!(feature = "quic"));
-        assert_eq!(upgrader.supports_scheme("tcp+tls"), cfg!(feature = "transport-tls"));
+        assert_eq!(
+            upgrader.supports_scheme("tcp+tls"),
+            cfg!(feature = "transport-tls")
+        );
         assert_eq!(
             upgrader.supports_scheme("udp+quic"),
             cfg!(all(feature = "quic", feature = "transport-tls"))

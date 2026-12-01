@@ -1015,9 +1015,9 @@ impl PeerConn {
             .await??;
             self.record_control_rx(&network.network_name, packet.buf_len() as u64);
         }
-        if !packet
+        if packet
             .peer_manager_header()
-            .is_some_and(|header| header.packet_type == PacketType::NoiseHandshakeMsg2 as u8)
+            .is_none_or(|header| header.packet_type != PacketType::NoiseHandshakeMsg2 as u8)
         {
             return Err(Error::WaitRespError(
                 "expected Noise responder handshake".to_owned(),

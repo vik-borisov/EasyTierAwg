@@ -767,14 +767,23 @@ mod tests {
         let legacy = client
             .connect_with(client_config(), address, "127.0.0.1")
             .unwrap();
-        match tokio::time::timeout(Duration::from_millis(300), legacy).await {
-            Ok(result) => assert!(result.is_err()),
-            Err(_) => {}
-        }
+        let server_handshakes = async {
+            // Quinn can report an incoming attempt before authenticating it.
+            while let Some(incoming) = server.accept().await {
+                assert!(
+                    incoming.await.is_err(),
+                    "native QUIC server completed a legacy handshake"
+                );
+            }
+        };
+        let deadline = Duration::from_millis(350);
+        let (client_result, _) = tokio::join!(
+            tokio::time::timeout(deadline, legacy),
+            tokio::time::timeout(deadline, server_handshakes),
+        );
         assert!(
-            tokio::time::timeout(Duration::from_millis(50), server.accept())
-                .await
-                .is_err()
+            !matches!(client_result, Ok(Ok(_))),
+            "legacy client completed a native QUIC handshake"
         );
     }
 

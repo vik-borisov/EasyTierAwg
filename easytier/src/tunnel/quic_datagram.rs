@@ -151,9 +151,8 @@ pub(crate) async fn connect(
         Endpoint::new_with_abstract_socket(endpoint_config(), None, socket, endpoint_runtime()?)?;
     endpoint.set_default_client_config(client_config(global_ctx)?);
     let server_name = tls::server_name(&remote_url)?;
-    let server_name = server_name.to_str().to_owned();
     let connection = endpoint
-        .connect(remote_addr, &server_name)?
+        .connect(remote_addr, &server_name.to_str())?
         .await
         .map_err(|error| anyhow::anyhow!("QUIC TLS handshake failed: {error}"))?;
     Ok(make_tunnel(
@@ -181,10 +180,10 @@ fn make_tunnel(
                 Ok(datagram) => datagram,
                 Err(_) => break,
             };
-            if let Some(packet) = reassembler.push(&datagram) {
-                if tx.send(Ok(packet)).await.is_err() {
-                    break;
-                }
+            if let Some(packet) = reassembler.push(&datagram)
+                && tx.send(Ok(packet)).await.is_err()
+            {
+                break;
             }
         }
     }));
@@ -244,7 +243,7 @@ impl Stream for DatagramReceiver {
 struct DatagramSink {
     connection: Connection,
     next_id: u32,
-    pending: Option<Pin<Box<dyn Future<Output = Result<u32, TunnelError>> + Send>>>,
+    pending: Option<futures::future::BoxFuture<'static, Result<u32, TunnelError>>>,
 }
 
 const MAX_MTU_RETRIES: usize = 3;
@@ -451,10 +450,9 @@ impl Reassembler {
     fn expire_old(&mut self) {
         let now = Instant::now();
         self.packets.retain(|_, packet| {
-            let alive = packet
+            packet
                 .created_at
-                .is_some_and(|created| now.duration_since(created) < REASSEMBLY_TIMEOUT);
-            alive
+                .is_some_and(|created| now.duration_since(created) < REASSEMBLY_TIMEOUT)
         });
         self.buffered_bytes = self.packets.values().map(|packet| packet.total_len).sum();
     }
@@ -495,26 +493,24 @@ impl QuicDatagramAcceptedSession {
 #[async_trait::async_trait]
 impl ServerTunnelAcceptor for QuicDatagramAcceptedSession {
     async fn accept(&mut self) -> anyhow::Result<Box<dyn Tunnel>> {
-        loop {
-            let incoming = self
-                .endpoint
-                .accept()
-                .await
-                .ok_or_else(|| anyhow::anyhow!("QUIC endpoint shut down"))?;
-            let _handshake = self.handshakes.clone().acquire_owned().await?;
-            let remote_addr = incoming.remote_address();
-            let connection = tokio::time::timeout(ACCEPT_TIMEOUT, async {
-                incoming.accept()?.await.map_err(anyhow::Error::from)
-            })
-            .await??;
-            return Ok(make_tunnel(
-                connection,
-                self.endpoint.clone(),
-                self.local_url.clone(),
-                super::build_url_from_socket_addr(&remote_addr.to_string(), "udp+quic"),
-                remote_addr,
-            ));
-        }
+        let incoming = self
+            .endpoint
+            .accept()
+            .await
+            .ok_or_else(|| anyhow::anyhow!("QUIC endpoint shut down"))?;
+        let _handshake = self.handshakes.clone().acquire_owned().await?;
+        let remote_addr = incoming.remote_address();
+        let connection = tokio::time::timeout(ACCEPT_TIMEOUT, async {
+            incoming.accept()?.await.map_err(anyhow::Error::from)
+        })
+        .await??;
+        Ok(make_tunnel(
+            connection,
+            self.endpoint.clone(),
+            self.local_url.clone(),
+            super::build_url_from_socket_addr(&remote_addr.to_string(), "udp+quic"),
+            remote_addr,
+        ))
     }
 }
 
@@ -531,9 +527,7 @@ mod tests {
     };
     use easytier_core::{
         connectivity::{
-            protocol::{
-                ServerProtocolAdmissionController, ServerProtocolUpgrade,
-            },
+            protocol::{ServerProtocolAdmissionController, ServerProtocolUpgrade},
             transport::{ConnectedTransport, UdpSessionMode, connect_udp},
         },
         socket::SocketListener,

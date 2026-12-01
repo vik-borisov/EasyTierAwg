@@ -96,10 +96,10 @@ impl TransportHistory {
             .filter(|s| s.record.public_key == record.public_key)
             .map(|s| s.networks)
             .unwrap_or_default();
-        if let (Some(key), Some(last)) = (network, record.last.take()) {
-            if record.ordered.contains(&last) {
-                networks.insert(hash_network(key), (now(), last));
-            }
+        if let (Some(key), Some(last)) = (network, record.last.take())
+            && record.ordered.contains(&last)
+        {
+            networks.insert(hash_network(key), (now(), last));
         }
         while networks.len() > 8 {
             let oldest = networks
@@ -153,8 +153,7 @@ fn cacheable(url: &Url) -> bool {
         && (url.query().is_none()
             || url.scheme() == "awg"
                 && matches!(url.query(), Some("profile=plain" | "profile=quic")))
-        && (url.fragment().is_none()
-            || crate::connectivity::protocol::is_verified_wss_url(url))
+        && (url.fragment().is_none() || crate::connectivity::protocol::is_verified_wss_url(url))
         && url.as_str().len() <= 1024
 }
 
@@ -172,13 +171,17 @@ mod tests {
     #[test]
     fn only_reserved_verified_wss_fragment_is_cacheable() {
         assert!(cacheable(
-            &"wss://edge.example:443/#easytier-tls=verify".parse().unwrap()
+            &"wss://edge.example:443/#easytier-tls=verify"
+                .parse()
+                .unwrap()
         ));
         assert!(!cacheable(
             &"wss://edge.example:443/#anything-else".parse().unwrap()
         ));
         assert!(!cacheable(
-            &"tcp://edge.example:443/#easytier-tls=verify".parse().unwrap()
+            &"tcp://edge.example:443/#easytier-tls=verify"
+                .parse()
+                .unwrap()
         ));
     }
 

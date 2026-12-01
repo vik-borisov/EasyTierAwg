@@ -61,6 +61,7 @@ fn client_instance(
         config.set_peers(vec![PeerConfig {
             uri: "ring://secure-gateway".parse().unwrap(),
             peer_public_key: Some(base64::engine::general_purpose::STANDARD.encode(key)),
+            alternatives: Vec::new(),
         }]);
     }
     create_native_instance(config).unwrap()

@@ -70,16 +70,6 @@ impl PeerContext for SecurityContext {
     fn hmac_secret_digest(&self) -> bool {
         self.legacy_hmac_digest
     }
-
-    fn secret_digest(&self, network: &NetworkIdentity) -> Vec<u8> {
-        if self.legacy_hmac_digest {
-            // Legacy guest contexts can produce a nonzero name HMAC with an
-            // empty secret. Secure credential identity must ignore that value.
-            vec![42; 32]
-        } else {
-            self.inner.secret_digest(network)
-        }
-    }
 }
 
 struct HandshakePair {

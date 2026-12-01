@@ -1370,50 +1370,31 @@ async fn subnet_proxy_test_udp(
     target_ip: &str,
     timeout: Duration,
 ) {
-    use crate::tunnel::common::tests::_tunnel_pingpong_netns_with_timeout;
-    use rand::Rng;
-
-    let udp_listener = core_udp_listener(format!("udp://{}:22233", listen_ip).parse().unwrap());
-    let udp_connector = core_udp_dialer(format!("udp://{}:22233", target_ip).parse().unwrap());
-
-    // NOTE: this should not excced udp tunnel max buffer size
-    let mut buf = vec![0; 7 * 1024];
-    rand::thread_rng().fill(&mut buf[..]);
-
     let ns_name = if target_ip == "10.144.144.3" {
         network.namespace("net_c")
     } else {
         network.namespace("net_d")
     };
+    // Cover a fragmented datagram and one that fits in the tunnel MTU.
+    for payload_len in [7 * 1024, 1024] {
+        let listener = core_udp_listener(format!("udp://{listen_ip}:22233").parse().unwrap());
+        let dialer = core_udp_dialer(format!("udp://{target_ip}:22233").parse().unwrap());
+        let mut payload = vec![0; payload_len];
+        rand::thread_rng().fill(&mut payload[..]);
 
-    let result = _tunnel_pingpong_netns_with_timeout(
-        udp_listener,
-        udp_connector,
-        NetNS::new(Some(ns_name.into())),
-        NetNS::new(Some(network.namespace("net_a").into())),
-        buf,
-        timeout,
-    )
-    .await;
-    assert!(result.is_ok(), "{}", result.unwrap_err());
-
-    // no fragment
-    let udp_listener = core_udp_listener(format!("udp://{}:22233", listen_ip).parse().unwrap());
-    let udp_connector = core_udp_dialer(format!("udp://{}:22233", target_ip).parse().unwrap());
-
-    let mut buf = vec![0; 1024];
-    rand::thread_rng().fill(&mut buf[..]);
-
-    let result = _tunnel_pingpong_netns_with_timeout(
-        udp_listener,
-        udp_connector,
-        NetNS::new(Some(ns_name.into())),
-        NetNS::new(Some(network.namespace("net_a").into())),
-        buf,
-        timeout,
-    )
-    .await;
-    assert!(result.is_ok(), "{}", result.unwrap_err());
+        _tunnel_pingpong_netns_with_timeout(
+            listener,
+            dialer,
+            NetNS::new(Some(ns_name.into())),
+            NetNS::new(Some(network.namespace("net_a").into())),
+            payload,
+            timeout,
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!("UDP probe to {target_ip} with {payload_len} bytes failed: {error:#}")
+        });
+    }
 }
 
 async fn subnet_proxy_test_tcp(

@@ -295,17 +295,6 @@ impl easytier_core::socket::SocketListener for WsTunnelListener {
     }
 }
 
-pub(crate) async fn upgrade_connected<S>(
-    stream: S,
-    remote_url: url::Url,
-    verify_tls: bool,
-) -> Result<Box<dyn Tunnel>, TunnelError>
-where
-    S: VirtualTcpSocket,
-{
-    upgrade_connected_with_tls_config(stream, remote_url, verify_tls, None).await
-}
-
 pub(crate) async fn upgrade_connected_with_tls_config<S>(
     stream: S,
     remote_url: url::Url,

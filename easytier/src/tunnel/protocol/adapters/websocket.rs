@@ -124,25 +124,22 @@ impl ServerProtocolUpgrader<RuntimeTcpSocket> for WebSocketAdapter {
         local_url: url::Url,
     ) -> anyhow::Result<ServerProtocolUpgrade> {
         Ok(ServerProtocolUpgrade::Tunnel(
-            tokio::time::timeout(
-                SERVER_HANDSHAKE_TIMEOUT,
-                async {
-                    let configured_tls = match local_url.scheme() {
-                        "wss" => match self.global_ctx.config.transport_tls() {
+            tokio::time::timeout(SERVER_HANDSHAKE_TIMEOUT, async {
+                let configured_tls = match local_url.scheme() {
+                    "wss" => match self.global_ctx.config.transport_tls() {
                         Some(config)
                             if config.certificate.is_some() || config.private_key.is_some() =>
                         {
                             Some(tls_transport::server_config(&self.global_ctx)?)
                         }
                         _ => None,
-                        },
-                        _ => None,
-                    };
-                    Ok::<_, anyhow::Error>(
-                        upgrade_accepted_with_tls_config(socket, local_url, configured_tls).await?,
-                    )
-                },
-            )
+                    },
+                    _ => None,
+                };
+                Ok::<_, anyhow::Error>(
+                    upgrade_accepted_with_tls_config(socket, local_url, configured_tls).await?,
+                )
+            })
             .await??,
         ))
     }

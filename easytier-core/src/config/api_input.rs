@@ -271,9 +271,7 @@ impl NetworkConfigExt for NetworkConfig {
             super::dns::compile_dns(dns)?;
         }
         let cfg = TomlConfigLoader::default();
-        if self.verify_transport_tls.unwrap_or(false)
-            || network_config_declares_strict_tls(self)
-        {
+        if self.verify_transport_tls.unwrap_or(false) || network_config_declares_strict_tls(self) {
             cfg.set_transport_tls(Some(super::toml::TransportTlsConfig::default()));
         }
         cfg.set_amneziawg_protocol_imitation(match self.amneziawg_protocol_imitation.as_deref() {
