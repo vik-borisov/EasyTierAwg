@@ -12,7 +12,7 @@ use crate::{
         log,
     },
     instance::{
-        config::RuntimeAwgConfig,
+        config::{RuntimeAwgConfig, runtime_core_host_config},
         factory::{NativeInstanceManager, native_cli_instance_manager},
     },
     proto::common::{CompressionAlgoPb, Flags, FlagsPatch, SecureModeConfig},
@@ -1685,6 +1685,12 @@ async fn validate_config(cli: &Cli) -> anyhow::Result<()> {
             load_toml_config_from_path(config_file)?
         };
         RuntimeAwgConfig::load(&config)?;
+        if !config.get_flags().auto_exit_node_group.is_empty() {
+            easytier_core::instance::CoreInstanceConfig::from_toml_with_host(
+                &config,
+                &runtime_core_host_config(),
+            )?;
+        }
     }
 
     Ok(())
@@ -2077,6 +2083,10 @@ enabled = true
             "--enable-udp-fec",
             "--enable-udp-fec-kcp",
             "--enable-udp-fec-quic",
+            "--auto-exit-node-group",
+            "exit",
+            "--exit-node-probe-url",
+            "https://probe.example/check",
         ])
         .unwrap();
         assert_eq!(patch.enable_encryption, Some(true));
@@ -2091,6 +2101,11 @@ enabled = true
         assert_eq!(patch.enable_udp_fec, Some(true));
         assert_eq!(patch.enable_udp_fec_kcp, Some(true));
         assert_eq!(patch.enable_udp_fec_quic, Some(true));
+        assert_eq!(patch.auto_exit_node_group.as_deref(), Some("exit"));
+        assert_eq!(
+            patch.exit_node_probe_url.as_deref(),
+            Some("https://probe.example/check"),
+        );
         assert_eq!(patch.enable_ipv6, None);
 
         let patch = parse_flags(&[

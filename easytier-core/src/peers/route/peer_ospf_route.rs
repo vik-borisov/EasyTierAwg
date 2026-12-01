@@ -281,6 +281,45 @@ impl OspfRouteTable {
         self.ipv4_peer_id_map.get(ipv4_addr).map(|p| p.peer_id)
     }
 
+    fn exit_node_ipv4_hops(
+        &self,
+        my_peer_id: PeerId,
+        info: &RoutePeerInfo,
+        group: &PeerGroupIdentity,
+    ) -> Option<u32> {
+        let flags = info.feature_flag?;
+        if info.peer_id == my_peer_id
+            || !flags.exit_node_ipv4
+            || flags.is_public_server
+            || flags.is_credential_peer
+            || info.noise_static_pubkey.len() != 32
+        {
+            return None;
+        }
+
+        let address: Ipv4Addr = info.ipv4_addr?.into();
+        if address.is_unspecified()
+            || address.is_loopback()
+            || address.is_multicast()
+            || address.is_broadcast()
+            || info.network_length > 32
+            || self.get_peer_id_by_ipv4(&address) != Some(info.peer_id)
+        {
+            return None;
+        }
+
+        let next_hop = self.get_next_hop(info.peer_id)?;
+        // The ACL trust map also accepts some name-only grants. An exit needs
+        // proof of group membership for this particular peer ID.
+        info.groups
+            .iter()
+            .any(|proof| {
+                proof.group_name == group.group_name
+                    && proof.verify(&group.group_secret, info.peer_id)
+            })
+            .then_some(next_hop.path_len as u32)
+    }
+
     pub fn get_peer_id_by_ipv6(&self, ipv6_addr: &Ipv6Addr) -> Option<PeerId> {
         self.ipv6_peer_id_map.get(ipv6_addr).map(|p| p.peer_id)
     }
@@ -4337,6 +4376,24 @@ impl Debug for PeerRoute {
 }
 
 impl PeerRoute {
+    fn exit_node_group_identity(&self, group: &str) -> Option<PeerGroupIdentity> {
+        if group.is_empty()
+            || !self.context.secure_mode().is_some_and(|mode| mode.enabled)
+            || self
+                .context
+                .network_identity()
+                .network_secret
+                .as_deref()
+                .is_none_or(str::is_empty)
+        {
+            return None;
+        }
+        self.context
+            .acl_group_declarations()
+            .into_iter()
+            .find(|identity| identity.group_name == group && !identity.group_secret.is_empty())
+    }
+
     pub(crate) async fn withdraw_self_conn_info(&self) -> bool {
         if self.service_impl.stopped.load(Ordering::Acquire) {
             return true;
@@ -4645,6 +4702,43 @@ impl Route for PeerRoute {
         self.service_impl
             .route_table
             .list_routes(self.my_peer_id, &self.service_impl.route_table_with_cost)
+    }
+
+    async fn exit_node_ipv4_candidates(&self, group: &str) -> Vec<(PeerId, u32)> {
+        let Some(group) = self.exit_node_group_identity(group) else {
+            return Vec::new();
+        };
+        let service = &self.service_impl;
+        service
+            .synced_route_info
+            .peer_infos
+            .read()
+            .iter()
+            .filter_map(|(_, info)| {
+                service
+                    .route_table
+                    .exit_node_ipv4_hops(self.my_peer_id, info, &group)
+                    .map(|hops| (info.peer_id, hops))
+            })
+            .collect()
+    }
+
+    async fn is_exit_node_ipv4_candidate(&self, group: &str, peer_id: PeerId) -> bool {
+        let Some(group) = self.exit_node_group_identity(group) else {
+            return false;
+        };
+        let service = &self.service_impl;
+        service
+            .synced_route_info
+            .peer_infos
+            .read()
+            .get(&peer_id)
+            .and_then(|info| {
+                service
+                    .route_table
+                    .exit_node_ipv4_hops(self.my_peer_id, info, &group)
+            })
+            .is_some()
     }
 
     async fn list_proxy_cidrs(&self) -> BTreeSet<Ipv4Cidr> {
@@ -6522,6 +6616,83 @@ mod tests {
             let forced = table.get_next_hop(5).unwrap();
             assert_eq!((forced.next_hop_peer_id, forced.path_latency), (2, 2));
         }
+    }
+
+    #[test]
+    fn exit_candidate_requires_a_current_route_and_group_proof() {
+        let client_id = 1;
+        let relay_id = 2;
+        let exit_id = 3;
+        let group = PeerGroupIdentity {
+            group_name: "gateways".to_owned(),
+            group_secret: "test-group-secret".to_owned(),
+        };
+        let mut exit = peer(exit_id);
+        exit.info.ipv4_addr = Some(Ipv4Addr::new(10, 0, 0, 3).into());
+        exit.info.noise_static_pubkey = vec![3; 32];
+        exit.info.feature_flag = Some(crate::proto::common::PeerFeatureFlag {
+            exit_node_ipv4: true,
+            ..Default::default()
+        });
+        exit.info.groups = vec![PeerGroupInfo::generate_with_proof(
+            group.group_name.clone(),
+            group.group_secret.clone(),
+            exit_id,
+        )];
+        let snapshot = OspfRouteSnapshot {
+            peer_infos: vec![peer(client_id), peer(relay_id), exit.clone()],
+            conn_map: vec![
+                connected(client_id, [relay_id]),
+                connected(relay_id, [exit_id]),
+            ],
+            suppressed_peer_ids: BTreeSet::new(),
+            version: 1,
+        };
+        let table = OspfRouteTable::new();
+        table.build_from_snapshot(
+            client_id,
+            &snapshot,
+            NextHopPolicy::LeastHop,
+            &DefaultRouteCostCalculator,
+        );
+
+        let hops = |info: &RoutePeerInfo| table.exit_node_ipv4_hops(client_id, info, &group);
+        assert_eq!(hops(&exit.info), Some(2));
+        assert_eq!(table.exit_node_ipv4_hops(exit_id, &exit.info, &group), None);
+        assert_eq!(
+            OspfRouteTable::new().exit_node_ipv4_hops(client_id, &exit.info, &group),
+            None
+        );
+
+        let mut name_only = exit.info.clone();
+        name_only.groups[0].group_proof.clear();
+        assert_eq!(hops(&name_only), None);
+
+        let mut replayed_proof = exit.info.clone();
+        replayed_proof.groups = vec![PeerGroupInfo::generate_with_proof(
+            group.group_name.clone(),
+            group.group_secret.clone(),
+            relay_id,
+        )];
+        assert_eq!(hops(&replayed_proof), None);
+
+        let mut public = exit.info.clone();
+        public.feature_flag.get_or_insert_default().is_public_server = true;
+        assert_eq!(hops(&public), None);
+
+        let mut credential = exit.info.clone();
+        credential
+            .feature_flag
+            .get_or_insert_default()
+            .is_credential_peer = true;
+        assert_eq!(hops(&credential), None);
+
+        let mut withdrawn = exit.info;
+        withdrawn
+            .feature_flag
+            .get_or_insert_default()
+            .exit_node_ipv4 = false;
+        assert_eq!(hops(&withdrawn), None);
     }
 
     #[test]

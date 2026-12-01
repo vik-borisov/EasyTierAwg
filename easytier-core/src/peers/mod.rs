@@ -1,6 +1,7 @@
 pub(crate) mod acl;
 pub(crate) mod admission;
 pub(crate) mod attached;
+pub(crate) mod auto_exit;
 pub(crate) mod conn;
 pub mod context;
 pub mod credential_manager;

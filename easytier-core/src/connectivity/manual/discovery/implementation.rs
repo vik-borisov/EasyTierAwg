@@ -6,11 +6,7 @@ use http_body_util::{BodyExt as _, Empty};
 use hyper::{Request, header};
 use hyper_util::rt::TokioIo;
 use rand::{Rng as _, seq::SliceRandom};
-use rustls::pki_types::ServerName;
-#[cfg(feature = "system-certificates")]
-use rustls_platform_verifier::BuilderVerifierExt as _;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio_rustls::TlsConnector;
 use tokio_util::task::AbortOnDropHandle;
 use url::Url;
 
@@ -20,6 +16,7 @@ use crate::{
     socket::{
         IpVersion, SocketContext,
         tcp::{TcpBindOptions, TcpSocketPurpose, VirtualTcpSocketFactory},
+        tls::{tls_client_connector, tls_server_name},
     },
 };
 
@@ -186,40 +183,13 @@ where
 
     if request.url.scheme() == "https" {
         let server_name = tls_server_name(&request.url)?;
-        // A host application can enable another rustls backend through Cargo
-        // feature unification. Select ring explicitly instead of requiring a
-        // process-wide provider to have been initialized first (#2607).
-        let tls_config = rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .context("selecting HTTPS protocol versions failed")?;
-        #[cfg(feature = "system-certificates")]
-        let tls_config = tls_config
-            .with_platform_verifier()
-            .context("loading platform TLS verifier failed")?;
-        #[cfg(not(feature = "system-certificates"))]
-        let tls_config = tls_config.with_root_certificates(rustls::RootCertStore {
-            roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-        });
-        let tls_config = tls_config.with_no_client_auth();
-        let stream = TlsConnector::from(Arc::new(tls_config))
+        let stream = tls_client_connector()?
             .connect(server_name, socket)
             .await
             .with_context(|| format!("HTTPS handshake failed for {}", request.url))?;
         send_http_discovery_request(stream, request).await
     } else {
         send_http_discovery_request(socket, request).await
-    }
-}
-
-pub(super) fn tls_server_name(url: &Url) -> anyhow::Result<ServerName<'static>> {
-    match url.host() {
-        Some(url::Host::Domain(host)) => ServerName::try_from(host.to_owned())
-            .with_context(|| format!("invalid HTTPS server name in {url}")),
-        Some(url::Host::Ipv4(ip)) => Ok(ServerName::IpAddress(ip.into())),
-        Some(url::Host::Ipv6(ip)) => Ok(ServerName::IpAddress(ip.into())),
-        None => anyhow::bail!("HTTP discovery URL has no host: {url}"),
     }
 }
 
@@ -514,6 +484,7 @@ mod tests {
     };
 
     use async_trait::async_trait;
+    use rustls::pki_types::ServerName;
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _, DuplexStream, ReadBuf};
 
     use crate::connectivity::manual::resolve_manual_endpoint;

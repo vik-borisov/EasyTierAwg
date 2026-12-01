@@ -156,6 +156,12 @@ core_clap:
   enable_exit_node:
     en: "allow this node to be an exit node"
     zh-CN: "允许此节点成为出口节点"
+  auto_exit_node_group:
+    en: "discover IPv4 exit nodes in this trusted ACL group when no manual exit nodes are configured"
+    zh-CN: "未配置手动出口节点时，自动发现此受信任 ACL 组内的 IPv4 出口节点"
+  exit_node_probe_url:
+    en: "HTTPS URL that returns status 204 when tested through a discovered exit node"
+    zh-CN: "通过已发现的出口节点探测时返回状态码 204 的 HTTPS URL"
   proxy_forward_by_system:
     en: "forward packet to proxy networks via system kernel, disable internal nat for network proxy"
     zh-CN: "通过系统内核转发子网代理数据包，禁用内置NAT"

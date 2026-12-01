@@ -154,7 +154,7 @@ impl<V> FlowTable<V> {
         self.entries.contains_key(entry)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "endpoint-discovery"))]
     pub fn with_entry<R>(&self, entry: &FlowKey, f: impl FnOnce(&V) -> R) -> Option<R> {
         self.entries.get(entry).map(|value| f(&value.value().value))
     }

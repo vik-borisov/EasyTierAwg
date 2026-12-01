@@ -58,6 +58,8 @@ use crate::{
 
 mod deadline;
 mod error;
+#[cfg(feature = "endpoint-discovery")]
+mod exit_probe;
 mod flow;
 mod operation;
 mod packet;
@@ -83,7 +85,7 @@ use self::{
         DataPlaneRoutePolicy, DataPlaneTcpRoute, DataPlaneTcpRouteInput,
         DataPlaneTransportPreference,
     },
-    stack::SmoltcpPlane,
+    stack::{SmoltcpEgress, SmoltcpPlane},
 };
 
 pub(crate) use self::resource::DataPlaneConsumerLease;
@@ -166,6 +168,12 @@ pub(super) enum FlowData {
     Tcp {
         _reservation: Arc<dyn Any + Send + Sync>,
     },
+    #[cfg(feature = "endpoint-discovery")]
+    ExitProbe {
+        peer_id: crate::config::PeerId,
+        inbound: mpsc::Sender<ZCPacket>,
+        _reservation: Arc<dyn Any + Send + Sync>,
+    },
     // a data-plane routing entry that owns no resource. the entry_type in the
     // key distinguishes a listen route from an actively outbound route.
     DataPlaneRoute,
@@ -210,6 +218,8 @@ where
     net: Arc<Mutex<Option<SmoltcpPlane>>>,
     pub(super) entries: FlowSet,
     udp_fragments: Arc<std::sync::Mutex<UdpFragments>>,
+    #[cfg(all(test, feature = "endpoint-discovery"))]
+    exit_probe_tls: std::sync::OnceLock<tokio_rustls::TlsConnector>,
 
     data_plane_consumers: Arc<DataPlaneConsumers>,
     // Tracks whether the smoltcp `net` is ready for data-plane callers.
@@ -303,6 +313,25 @@ where
             }
         };
 
+        #[cfg(feature = "endpoint-discovery")]
+        if let Some((peer_id, inbound)) = self
+            .entries
+            .with_entry(&entry_key, |flow| match flow {
+                FlowData::ExitProbe {
+                    peer_id, inbound, ..
+                } => Some((*peer_id, inbound.clone())),
+                _ => None,
+            })
+            .flatten()
+        {
+            if packet.peer_manager_header().is_some_and(|header| {
+                header.packet_type == PacketType::Data as u8 && header.from_peer_id.get() == peer_id
+            }) {
+                let _ = inbound.try_send(packet);
+            }
+            return PeerPacketFilterResult::Consumed;
+        }
+
         tracing::trace!(
             ?entry_key,
             ?tcp_flags,
@@ -361,6 +390,8 @@ where
             net: Arc::new(Mutex::new(None)),
             entries: Arc::new(FlowTable::default()),
             udp_fragments: Arc::new(std::sync::Mutex::new(UdpFragments::default())),
+            #[cfg(all(test, feature = "endpoint-discovery"))]
+            exit_probe_tls: std::sync::OnceLock::new(),
 
             data_plane_consumers: Arc::new(DataPlaneConsumers::new()),
             data_plane_net_ready: tokio::sync::watch::channel(false).0,
@@ -477,6 +508,7 @@ where
                             cur_ipv4,
                             peer_manager.clone(),
                             packet_recv.clone(),
+                            SmoltcpEgress::Routed,
                         ));
                         tracing::trace!(
                             ?cur_ipv4,
@@ -601,19 +633,29 @@ where
                 "peer manager is no longer available",
             )
         })?;
-        let overlay_destination = if local_virtual_destination {
-            true
+        let auto_exit_socks = options.purpose == TcpSocketPurpose::Socks5
+            && options
+                .deadline
+                .run(async { Ok::<_, DataPlaneError>(peer_manager.auto_exit_ipv4_enabled().await) })
+                .await?;
+        let (overlay_destination, uses_exit) = if local_virtual_destination {
+            (true, false)
         } else {
-            let (peers, _) = options
+            let (peers, uses_exit) = options
                 .deadline
                 .run(async {
                     Ok::<_, DataPlaneError>(peer_manager.get_msg_dst_peer(&dst_addr.ip()).await)
                 })
                 .await?;
-            !peers.is_empty()
+            (!peers.is_empty(), uses_exit)
+        };
+        let transport = if auto_exit_socks && uses_exit {
+            DataPlaneTransportPreference::SmoltcpOnly
+        } else {
+            options.transport
         };
 
-        let prefer_kcp = options.transport == DataPlaneTransportPreference::PreferKcp;
+        let prefer_kcp = transport == DataPlaneTransportPreference::PreferKcp;
         let transport_proxy = self.transport_proxy.as_ref().and_then(Weak::upgrade);
         let kcp_ready = if prefer_kcp && overlay_destination {
             match &transport_proxy {
@@ -646,8 +688,12 @@ where
         };
 
         Ok(DataPlaneTcpRouteInput {
-            policy: options.policy,
-            transport: options.transport,
+            policy: if auto_exit_socks {
+                DataPlaneRoutePolicy::OverlayOnly
+            } else {
+                options.policy
+            },
+            transport,
             local_endpoint,
             local_virtual_destination,
             overlay_destination,
@@ -664,25 +710,9 @@ where
         data_plane_ref: DataPlaneLease,
     ) -> DataPlaneResult<DataPlaneTcpStream> {
         let (ipv4_addr, smoltcp_net, generation) = self.wait_data_plane_net(deadline).await?;
-        let listen_options = TcpListenOptions::port_lease("0.0.0.0:0".parse().unwrap());
-        let reservation = generation
-            .while_open(
-                deadline.run(
-                    self.host.bind_tcp(
-                        listen_options.clone().with_bind(
-                            listen_options
-                                .bind
-                                .with_context(self.socket_context.clone()),
-                        ),
-                    ),
-                ),
-            )
+        let (local_addr, reservation) = generation
+            .while_open(self.reserve_smoltcp_tcp_source(ipv4_addr.address(), deadline))
             .await?;
-        let local_port = reservation
-            .local_addr()
-            .map_err(DataPlaneError::from)?
-            .port();
-        let local_addr = SocketAddr::new(IpAddr::V4(ipv4_addr.address()), local_port);
         let (flow, _) = FlowLease::register(
             self.entries.clone(),
             FlowKey {
@@ -695,7 +725,7 @@ where
             },
         );
         let stream = generation
-            .while_open(deadline.run(smoltcp_net.tcp_connect(dst_addr, local_port)))
+            .while_open(deadline.run(smoltcp_net.tcp_connect(dst_addr, local_addr.port())))
             .await?;
         generation.ensure_open()?;
 
@@ -706,6 +736,23 @@ where
             DataPlaneTcpStreamRoute::Outbound { _flow: flow },
             generation,
         ))
+    }
+
+    async fn reserve_smoltcp_tcp_source(
+        &self,
+        ipv4: Ipv4Addr,
+        deadline: DataPlaneDeadline,
+    ) -> DataPlaneResult<(SocketAddr, Arc<H::Listener>)> {
+        let listen_options = TcpListenOptions::port_lease(SocketAddr::from(([0, 0, 0, 0], 0)));
+        let bind = listen_options
+            .bind
+            .clone()
+            .with_context(self.socket_context.clone());
+        let reservation = deadline
+            .run(self.host.bind_tcp(listen_options.with_bind(bind)))
+            .await?;
+        let local_addr = SocketAddr::new(IpAddr::V4(ipv4), reservation.local_addr()?.port());
+        Ok((local_addr, reservation))
     }
 
     async fn connect_host_tcp(

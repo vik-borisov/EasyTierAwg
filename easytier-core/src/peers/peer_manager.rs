@@ -52,6 +52,7 @@ use super::{
     BoxNicPacketFilter, BoxPeerPacketFilter, PacketRecvChanReceiver, PeerConnectionOrigin,
     PeerPacketFilter, PeerPacketFilterResult, PeerPacketIngress,
     acl::AclFilter,
+    auto_exit::{Settings as AutoExitSettings, Snapshot as AutoExitSnapshot},
     conn::{
         peer_conn::{PeerConn, PeerConnId},
         peer_map::{PeerMap, direct_peer_info},
@@ -1287,7 +1288,24 @@ impl PeerManagerCore {
     }
 
     pub async fn list_route_snapshots(&self) -> Vec<CoreRoute> {
-        self.get_route().list_routes().await
+        let mut routes = self.get_route().list_routes().await;
+        if let Some(settings) = self.outbound_packet_router.auto_exit_settings().await {
+            let snapshot = self.outbound_packet_router.auto_exit.load_full();
+            if snapshot.settings.as_ref() == Some(&settings) {
+                for route in &mut routes {
+                    if let Some(&status) = snapshot.candidates.get(&route.peer_id)
+                        && self
+                            .route
+                            .is_exit_node_ipv4_candidate(&settings.group, route.peer_id)
+                            .await
+                    {
+                        route.exit_node_ipv4_probe_status = Some(status.to_owned());
+                        route.exit_node_ipv4_active = snapshot.active == Some(route.peer_id);
+                    }
+                }
+            }
+        }
+        routes
     }
 
     pub async fn list_public_ipv6_routes(&self) -> BTreeSet<cidr::Ipv6Inet> {
@@ -1767,8 +1785,63 @@ impl PeerManagerCore {
         not_send_to_self: bool,
     ) -> Result<(), Error> {
         self.outbound_packet_router
-            .send_msg_by_ip(msg, ip_addr, not_send_to_self)
+            .send_msg_by_ip(msg, ip_addr, not_send_to_self, None)
             .await
+    }
+
+    #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+    pub(crate) async fn send_exit_probe_packet(
+        &self,
+        packet: ZCPacket,
+        destination: Ipv4Addr,
+        peer_id: PeerId,
+    ) -> Result<(), Error> {
+        self.outbound_packet_router
+            .send_msg_by_ip(packet, IpAddr::V4(destination), false, Some(peer_id))
+            .await
+    }
+
+    #[cfg(feature = "proxy-smoltcp-stack")]
+    pub(crate) async fn auto_exit_ipv4_enabled(&self) -> bool {
+        self.outbound_packet_router
+            .auto_exit_settings()
+            .await
+            .is_some()
+    }
+
+    #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+    pub(crate) async fn start_auto_exit_monitor<H: crate::instance::CoreInstanceHost>(
+        self: &Arc<Self>,
+        data_plane: Arc<crate::gateway::DataPlaneRuntime<H>>,
+        dns: Arc<dyn crate::host::dns::DnsResolver>,
+        cancel: tokio_util::sync::CancellationToken,
+    ) {
+        if !self.context.flags().auto_exit_node_group.is_empty() {
+            self.tasks
+                .lock()
+                .await
+                .spawn(super::auto_exit::monitor::run(
+                    Arc::downgrade(self),
+                    data_plane,
+                    dns,
+                    cancel,
+                ));
+        }
+    }
+
+    #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+    pub(super) async fn auto_exit_settings(&self) -> Option<AutoExitSettings> {
+        self.outbound_packet_router.auto_exit_settings().await
+    }
+
+    #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+    pub(super) fn publish_auto_exit(&self, snapshot: AutoExitSnapshot) {
+        let current = self.outbound_packet_router.auto_exit.load();
+        if **current != snapshot {
+            self.outbound_packet_router
+                .auto_exit
+                .store(Arc::new(snapshot));
+        }
     }
 
     pub async fn check_allow_kcp_to_dst(&self, dst_ip: &IpAddr) -> bool {
@@ -2469,6 +2542,7 @@ pub(crate) struct PeerOutboundPacketRouter {
     encryptor: Arc<dyn Encryptor>,
     data_compress_algo: CompressorAlgo,
     exit_nodes: Arc<RwLock<Vec<IpAddr>>>,
+    auto_exit: ArcSwap<AutoExitSnapshot>,
     recent_traffic: RecentTrafficTracker,
     traffic_metrics: Arc<TrafficMetricRecorder>,
     acl_filter: Arc<AclFilter>,
@@ -2511,6 +2585,7 @@ impl PeerOutboundPacketRouter {
             encryptor,
             data_compress_algo,
             exit_nodes,
+            auto_exit: ArcSwap::from_pointee(AutoExitSnapshot::default()),
             recent_traffic,
             traffic_metrics,
             acl_filter,
@@ -2545,7 +2620,11 @@ impl PeerOutboundPacketRouter {
         );
     }
 
-    async fn run_nic_packet_process_pipeline(&self, mut data: ZCPacket) -> Option<ZCPacket> {
+    async fn run_nic_packet_process_pipeline(
+        &self,
+        mut data: ZCPacket,
+        apply_nic_filters: bool,
+    ) -> Option<ZCPacket> {
         // Enforce ACL for outbound (NIC-originated) packets. If ACL denies, stop processing.
         if !self.acl_filter.process_packet_with_acl(
             &data,
@@ -2555,6 +2634,10 @@ impl PeerOutboundPacketRouter {
             self.route.as_ref(),
         ) {
             return None;
+        }
+
+        if !apply_nic_filters {
+            return Some(data);
         }
 
         let pipelines = self.nic_packet_process_pipeline.load_full();
@@ -2726,6 +2809,7 @@ impl PeerOutboundPacketRouter {
 
     pub async fn get_msg_dst_peer_ipv4(&self, ipv4_addr: &Ipv4Addr) -> (Vec<PeerId>, bool) {
         let mut is_exit_node = false;
+        let mut auto_exit_enabled = false;
         let mut dst_peers = vec![];
         if self.is_all_peers_broadcast_ipv4(ipv4_addr) {
             dst_peers.extend(Self::select_ipv4_broadcast_peers(
@@ -2738,7 +2822,22 @@ impl PeerOutboundPacketRouter {
             .context
             .is_ip_in_same_network(&std::net::IpAddr::V4(*ipv4_addr))
         {
-            for exit_node in self.exit_nodes.read().await.iter() {
+            let exit_nodes = self.exit_nodes.read().await;
+            if let Some(settings) = self.auto_exit_settings_for(&exit_nodes) {
+                auto_exit_enabled = true;
+                let snapshot = self.auto_exit.load_full();
+                if snapshot.settings.as_ref() == Some(&settings)
+                    && let Some(peer_id) = snapshot.active
+                    && self
+                        .route
+                        .is_exit_node_ipv4_candidate(&settings.group, peer_id)
+                        .await
+                {
+                    dst_peers.push(peer_id);
+                    is_exit_node = true;
+                }
+            }
+            for exit_node in exit_nodes.iter() {
                 let IpAddr::V4(exit_node) = exit_node else {
                     continue;
                 };
@@ -2750,6 +2849,7 @@ impl PeerOutboundPacketRouter {
             }
         }
         if self.host_routing.local_exit_node_fallback
+            && !auto_exit_enabled
             && dst_peers.is_empty()
             && !self
                 .context
@@ -2763,6 +2863,29 @@ impl PeerOutboundPacketRouter {
             is_exit_node = true;
         }
         (dst_peers, is_exit_node)
+    }
+
+    async fn auto_exit_settings(&self) -> Option<AutoExitSettings> {
+        self.auto_exit_settings_for(&self.exit_nodes.read().await)
+    }
+
+    fn auto_exit_settings_for(&self, manual_exit_nodes: &[IpAddr]) -> Option<AutoExitSettings> {
+        if !cfg!(all(
+            feature = "proxy-smoltcp-stack",
+            feature = "endpoint-discovery"
+        )) || !manual_exit_nodes.is_empty()
+            || !self.is_secure_mode_enabled
+        {
+            return None;
+        }
+        let flags = self.context.flags();
+        if flags.auto_exit_node_group.is_empty() {
+            return None;
+        }
+        Some(AutoExitSettings {
+            group: flags.auto_exit_node_group,
+            probe_url: flags.exit_node_probe_url,
+        })
     }
 
     pub async fn get_msg_dst_peer_ipv6(&self, ipv6_addr: &Ipv6Addr) -> (Vec<PeerId>, bool) {
@@ -2798,6 +2921,7 @@ impl PeerOutboundPacketRouter {
         mut msg: ZCPacket,
         mut ip_addr: IpAddr,
         not_send_to_self: bool,
+        exit_probe_peer: Option<PeerId>,
     ) -> Result<(), Error> {
         tracing::trace!(
             "do send_msg in peer manager, msg: {:?}, ip_addr: {}",
@@ -2806,8 +2930,15 @@ impl PeerOutboundPacketRouter {
         );
 
         msg.fill_peer_manager_hdr(self.my_peer_id, 0, PacketType::Data as u8);
-        let filters_registered = !self.nic_packet_process_pipeline.load().is_empty();
-        let Some(mut msg) = self.run_nic_packet_process_pipeline(msg).await else {
+        // A probe follows the regular ACL and packet egress, but its TCP flow
+        // must never be redirected by a NIC filter (for example KCP/QUIC).
+        let apply_nic_filters = exit_probe_peer.is_none();
+        let filters_registered =
+            apply_nic_filters && !self.nic_packet_process_pipeline.load().is_empty();
+        let Some(mut msg) = self
+            .run_nic_packet_process_pipeline(msg, apply_nic_filters)
+            .await
+        else {
             return Ok(());
         };
 
@@ -2841,9 +2972,25 @@ impl PeerOutboundPacketRouter {
             .await;
         }
 
-        let (dst_peers, is_exit_node) = match ip_addr {
-            IpAddr::V4(ipv4_addr) => self.get_msg_dst_peer_ipv4(&ipv4_addr).await,
-            IpAddr::V6(ipv6_addr) => self.get_msg_dst_peer_ipv6(&ipv6_addr).await,
+        let (dst_peers, is_exit_node) = if let Some(peer_id) = exit_probe_peer {
+            let settings = self
+                .auto_exit_settings()
+                .await
+                .ok_or(Error::RouteError(None))?;
+            if !self
+                .route
+                .is_exit_node_ipv4_candidate(&settings.group, peer_id)
+                .await
+                || self.context.is_ip_in_same_network(&ip_addr)
+            {
+                return Err(Error::RouteError(None));
+            }
+            (vec![peer_id], true)
+        } else {
+            match ip_addr {
+                IpAddr::V4(ipv4_addr) => self.get_msg_dst_peer_ipv4(&ipv4_addr).await,
+                IpAddr::V6(ipv6_addr) => self.get_msg_dst_peer_ipv6(&ipv6_addr).await,
+            }
         };
 
         if dst_peers.is_empty() {

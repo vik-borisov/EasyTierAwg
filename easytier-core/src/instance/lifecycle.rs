@@ -158,6 +158,14 @@ where
         self.vpn_portal.start().await?;
         #[cfg(feature = "proxy-smoltcp-stack")]
         self.data_plane_runtime.start_runtime().await?;
+        #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+        self.peer_manager
+            .start_auto_exit_monitor(
+                self.data_plane_runtime.clone(),
+                self.exit_probe_dns.clone(),
+                self.cancel.clone(),
+            )
+            .await;
         #[cfg(feature = "proxy-smoltcp-stack")]
         self.data_plane_session
             .start()

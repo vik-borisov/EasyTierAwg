@@ -100,6 +100,14 @@ pub trait Route {
 
     async fn list_routes(&self) -> Vec<CoreRoute>;
 
+    async fn exit_node_ipv4_candidates(&self, _group: &str) -> Vec<(PeerId, u32)> {
+        Vec::new()
+    }
+
+    async fn is_exit_node_ipv4_candidate(&self, _group: &str, _peer_id: PeerId) -> bool {
+        false
+    }
+
     // TODO: rewrite route management, remove this
     async fn list_proxy_cidrs(&self) -> BTreeSet<Ipv4Cidr>;
 

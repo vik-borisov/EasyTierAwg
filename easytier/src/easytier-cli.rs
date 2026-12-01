@@ -2433,6 +2433,8 @@ impl<'a> CommandHandler<'a> {
         struct RouteTableItem {
             ipv4: String,
             hostname: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            exit_node: String,
             #[tabled(display("format_proxy_cidrs"))]
             proxy_cidrs: String,
 
@@ -2454,6 +2456,7 @@ impl<'a> CommandHandler<'a> {
             let mut items = vec![RouteTableItem {
                 ipv4: data.node_info.ipv4_addr.clone(),
                 hostname: data.node_info.hostname.clone(),
+                exit_node: String::new(),
                 proxy_cidrs: data.node_info.proxy_cidrs.join(", "),
                 next_hop_ipv4: "-".to_string(),
                 next_hop_hostname: "Local".to_string(),
@@ -2488,6 +2491,14 @@ impl<'a> CommandHandler<'a> {
                 items.push(RouteTableItem {
                     ipv4: route.ipv4_addr.map(|ip| ip.to_string()).unwrap_or_default(),
                     hostname: route.hostname.clone(),
+                    exit_node: match (
+                        route.exit_node_ipv4_active,
+                        route.exit_node_ipv4_probe_status,
+                    ) {
+                        (true, Some(status)) => format!("active ({status})"),
+                        (true, None) => "active".to_owned(),
+                        (false, status) => status.unwrap_or_default(),
+                    },
                     proxy_cidrs: route.proxy_cidrs.clone().join(","),
                     next_hop_ipv4: if route.cost == 1 {
                         "DIRECT".to_string()

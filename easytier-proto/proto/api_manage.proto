@@ -116,6 +116,8 @@ message NetworkConfig {
   optional bool enable_udp_fec = 78;
   optional bool enable_udp_fec_kcp = 79;
   optional bool enable_udp_fec_quic = 80;
+  optional string auto_exit_node_group = 83;
+  optional string exit_node_probe_url = 84;
 }
 
 message ManagedCredentialConfig {

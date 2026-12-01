@@ -27,11 +27,19 @@ pub(super) struct SmoltcpPlane {
     _forward_tasks: Arc<std::sync::Mutex<JoinSet<()>>>,
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum SmoltcpEgress {
+    Routed,
+    #[cfg(feature = "endpoint-discovery")]
+    ExitProbe(crate::config::PeerId),
+}
+
 impl SmoltcpPlane {
     pub(super) fn new(
         ipv4_addr: cidr::Ipv4Inet,
         peer_manager: Weak<PeerManagerCore>,
         packet_recv: Arc<Mutex<mpsc::Receiver<ZCPacket>>>,
+        egress: SmoltcpEgress,
     ) -> Self {
         let mut forward_tasks = JoinSet::new();
         let mut capabilities = smoltcp::phy::DeviceCapabilities::default();
@@ -63,14 +71,21 @@ impl SmoltcpPlane {
                     tracing::debug!("smoltcp-to-peer bridge lost PeerManager");
                     return;
                 };
-                if let Err(error) = peer_manager
-                    .send_msg_by_ip(
-                        ZCPacket::new_with_payload(&data),
-                        IpAddr::V4(destination),
-                        false,
-                    )
-                    .await
-                {
+                let packet = ZCPacket::new_with_payload(&data);
+                let result = match egress {
+                    SmoltcpEgress::Routed => {
+                        peer_manager
+                            .send_msg_by_ip(packet, IpAddr::V4(destination), false)
+                            .await
+                    }
+                    #[cfg(feature = "endpoint-discovery")]
+                    SmoltcpEgress::ExitProbe(peer_id) => {
+                        peer_manager
+                            .send_exit_probe_packet(packet, destination, peer_id)
+                            .await
+                    }
+                };
+                if let Err(error) = result {
                     tracing::error!(?error, "deliver smoltcp packet to peer failed");
                 }
             }

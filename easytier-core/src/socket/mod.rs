@@ -9,6 +9,8 @@
 pub mod retry;
 pub mod ring;
 pub mod tcp;
+#[cfg(feature = "endpoint-discovery")]
+pub(crate) mod tls;
 pub mod udp;
 
 /// Keep Rust constructors and deserialization consistent: host sockets normally

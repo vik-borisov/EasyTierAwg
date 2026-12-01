@@ -63,6 +63,9 @@ message Route {
   common.Ipv6Inet ipv6_addr = 15;
   common.Ipv6Inet public_ipv6_addr = 16;
   common.Ipv6Inet ipv6_public_addr_prefix = 17;
+  // Local health and selection state of a verified IPv4 exit candidate.
+  optional string exit_node_ipv4_probe_status = 18;
+  bool exit_node_ipv4_active = 19;
 }
 
 message PublicIpv6LeaseInfo {

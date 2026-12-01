@@ -74,6 +74,8 @@ pub(crate) fn set_network_flags(result: &mut NetworkConfig, flags: FlagsPatch) {
     result.socket_mark = flags.socket_mark;
     result.no_tun = flags.no_tun;
     result.enable_exit_node = flags.enable_exit_node;
+    result.auto_exit_node_group = flags.auto_exit_node_group;
+    result.exit_node_probe_url = flags.exit_node_probe_url;
     result.relay_all_peer_rpc = flags.relay_all_peer_rpc;
     result.need_p2p = flags.need_p2p;
     result.multi_thread = flags.multi_thread;
@@ -547,6 +549,8 @@ impl NetworkConfigExt for NetworkConfig {
             bind_device: self.bind_device,
             no_tun: self.no_tun,
             enable_exit_node: self.enable_exit_node,
+            auto_exit_node_group: self.auto_exit_node_group.clone(),
+            exit_node_probe_url: self.exit_node_probe_url.clone(),
             relay_all_peer_rpc: self.relay_all_peer_rpc,
             need_p2p: self.need_p2p,
             multi_thread: self.multi_thread,
@@ -1150,6 +1154,21 @@ records = [
                 "flipping {name} should leave {api_field} as the annotation declares"
             );
         }
+    }
+
+    #[cfg(feature = "config-write")]
+    #[test]
+    fn auto_exit_flags_survive_api_and_toml_round_trip() {
+        let input = NetworkConfig {
+            auto_exit_node_group: Some("exit".to_owned()),
+            exit_node_probe_url: Some("https://probe.example/check".to_owned()),
+            ..standalone_config()
+        };
+        let config = input.gen_config().unwrap();
+        let config = TomlConfigLoader::new_from_str(&config.dump()).unwrap();
+        let output = NetworkConfig::new_from_config(&config).unwrap();
+        assert_eq!(output.auto_exit_node_group, input.auto_exit_node_group);
+        assert_eq!(output.exit_node_probe_url, input.exit_node_probe_url);
     }
 
     #[cfg(feature = "config-write")]

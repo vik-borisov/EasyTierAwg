@@ -185,6 +185,7 @@ futures = { workspace = true, features = ["executor"] }
 prost-reflect = "0.16.4"
 
 [target.'cfg(not(target_os = "wasi"))'.dev-dependencies]
+rcgen = "0.14.10"
 tokio = { workspace = true, features = ["rt-multi-thread", "test-util"] }
 
 [package.metadata.cargo-machete]

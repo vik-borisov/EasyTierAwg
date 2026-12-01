@@ -435,6 +435,328 @@ mod portable_runtime {
         adapters
     }
 
+    #[cfg(all(
+        feature = "proxy-smoltcp-stack",
+        feature = "endpoint-discovery",
+        not(target_os = "wasi")
+    ))]
+    #[tokio::test]
+    async fn auto_exit_failover_uses_real_https_egress_for_each_gateway() {
+        use crate::{packet::ZCPacket, peers::NicPacketFilter};
+        use rustls::pki_types::PrivatePkcs8KeyDer;
+        use smoltcp::wire::{IpProtocol, Ipv4Packet, TcpPacket};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio_rustls::{TlsAcceptor, TlsConnector};
+
+        const HTTPS: &str = "198.51.100.42:443";
+        const APP: &str = "198.51.100.42:8443";
+        const SOCKS: &str = "127.0.0.1:1080";
+        const GROUP: &str = "test-exits";
+
+        struct DropRoutedHttps;
+
+        #[async_trait]
+        impl NicPacketFilter for DropRoutedHttps {
+            async fn try_process_packet_from_nic(&self, packet: ZCPacket) -> Option<ZCPacket> {
+                let drops_packet = Ipv4Packet::new_checked(packet.payload()).is_ok_and(|ip| {
+                    ip.next_header() == IpProtocol::Tcp
+                        && TcpPacket::new_checked(ip.payload())
+                            .is_ok_and(|tcp| tcp.dst_port() == 443)
+                });
+                (!drops_packet).then_some(packet)
+            }
+        }
+
+        async fn wait_routes(
+            client: &CoreInstance<TestHost>,
+            matches: impl Fn(&[crate::proto::core_peer::peer::Route]) -> bool,
+        ) {
+            if tokio::time::timeout(Duration::from_secs(26), async {
+                loop {
+                    if matches(&client.route_snapshots().await) {
+                        return;
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            })
+            .await
+            .is_err()
+            {
+                panic!(
+                    "automatic exit did not reach expected route state: {:?}",
+                    client.route_snapshots().await
+                );
+            }
+        }
+
+        let endpoint = |address: &str, member: bool, host: Arc<TestHost>| {
+            let flags = if member {
+                "enable_exit_node = true\nuse_smoltcp = true".to_owned()
+            } else {
+                format!(
+                    "auto_exit_node_group = '{GROUP}'\nexit_node_probe_url = 'https://{HTTPS}/health'"
+                )
+            };
+            let membership = if member {
+                format!("members = ['{GROUP}']")
+            } else {
+                String::new()
+            };
+            let socks = if member {
+                String::new()
+            } else {
+                format!("socks5_proxy = 'socks5://{SOCKS}'")
+            };
+            let toml = crate::config::toml::TomlConfig::new_from_str(&format!(
+                r#"
+ipv4 = "{address}"
+{socks}
+
+[flags]
+{flags}
+
+[network_identity]
+network_name = "auto-exit-integration"
+network_secret = "fake-integration-network-secret"
+
+[secure_mode]
+enabled = true
+
+[acl.acl_v1.group]
+{membership}
+
+[[acl.acl_v1.group.declares]]
+group_name = "{GROUP}"
+group_secret = "fake-integration-group-secret"
+"#
+            ))
+            .unwrap();
+            let config = CoreInstanceConfig::from_toml_with_host(
+                &toml,
+                &CoreInstanceHostConfig {
+                    smoltcp_available: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let (sink, _received_packets) = tokio::sync::mpsc::channel(16);
+            CoreInstance::new(config, adapters_with_host(host, None, Arc::new(sink))).unwrap()
+        };
+
+        let mut roots = rustls::RootCertStore::empty();
+        let cert = rcgen::generate_simple_self_signed(vec!["198.51.100.42".to_owned()]).unwrap();
+        roots.add(cert.cert.der().clone()).unwrap();
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let connector = rustls::ClientConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        let acceptor = TlsAcceptor::from(Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(
+                    vec![cert.cert.der().clone()],
+                    PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der()).into(),
+                )
+                .unwrap(),
+        ));
+
+        let gateway = |id, address| {
+            let (connections, mut accepted) =
+                tokio::sync::mpsc::unbounded_channel::<(SocketAddr, tokio::io::DuplexStream)>();
+            let host = Arc::new(TestHost {
+                proxy_nat_connections: Some(connections),
+                ..Default::default()
+            });
+            let up = Arc::new(AtomicBool::new(true));
+            let health = up.clone();
+            let acceptor = acceptor.clone();
+            let https_address: SocketAddr = HTTPS.parse().unwrap();
+            let app_address: SocketAddr = APP.parse().unwrap();
+            let server = AbortOnDropHandle::new(tokio::spawn(async move {
+                let mut responses = tokio::task::JoinSet::new();
+                loop {
+                    tokio::select! {
+                        stream = accepted.recv() => {
+                            let Some((destination, mut stream)) = stream else { break };
+                            assert!(destination == https_address || destination == app_address);
+                            if !health.load(Ordering::SeqCst) {
+                                continue;
+                            }
+                            let acceptor = acceptor.clone();
+                            responses.spawn(async move {
+                                if destination == app_address {
+                                    stream.write_u8(id).await?;
+                                } else {
+                                    let mut stream = acceptor.accept(stream).await?;
+                                    let mut request = Vec::new();
+                                    while !request.ends_with(b"\r\n\r\n") {
+                                        request.push(stream.read_u8().await?);
+                                    }
+                                    assert!(request.starts_with(b"GET /health HTTP/1.1\r\n"));
+                                    stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n").await?;
+                                    stream.shutdown().await?;
+                                }
+                                Ok::<_, std::io::Error>(())
+                            });
+                        }
+                        result = responses.join_next(), if !responses.is_empty() => {
+                            if let Some(Err(error)) = result {
+                                panic!("test egress task failed: {error}");
+                            }
+                        }
+                    }
+                }
+            }));
+            (endpoint(address, true, host), up, server)
+        };
+
+        let client_host = Arc::new(TestHost {
+            ephemeral_tcp_port: Some(std::sync::atomic::AtomicU16::new(20000)),
+            tcp_listeners: Some(Arc::new(StdMutex::new(Default::default()))),
+            ..Default::default()
+        });
+        let client = endpoint("10.126.148.1/24", false, client_host.clone());
+        client
+            .data_plane_runtime
+            .set_exit_probe_tls(TlsConnector::from(Arc::new(connector)));
+        client
+            .peer_manager
+            .add_nic_packet_process_pipeline(Box::new(DropRoutedHttps))
+            .await;
+        let (first, first_up, _first_server) = gateway(1, "10.126.148.2/24");
+        let (second, second_up, _second_server) = gateway(2, "10.126.148.3/24");
+        for node in [&client, &first, &second] {
+            node.start().await.unwrap();
+        }
+        for node in [&first, &second] {
+            let (outbound, inbound) = crate::tunnel::ring::create_ring_tunnel_pair();
+            let (connected, accepted) = tokio::join!(
+                client.peer_manager.add_client_tunnel(outbound),
+                node.peer_manager.add_tunnel_as_server(inbound),
+            );
+            connected.unwrap();
+            accepted.unwrap();
+        }
+
+        let healthy = |routes: &[crate::proto::core_peer::peer::Route]| {
+            routes
+                .iter()
+                .filter(|route| route.exit_node_ipv4_probe_status.as_deref() == Some("healthy"))
+                .count()
+                == 2
+        };
+        let active = |routes: &[crate::proto::core_peer::peer::Route]| {
+            routes
+                .iter()
+                .find(|route| route.exit_node_ipv4_active)
+                .map(|route| route.peer_id)
+        };
+        let app = || async {
+            let mut socket = client
+                .data_plane_runtime
+                .data_plane_tcp_connect(APP.parse().unwrap(), Duration::from_secs(3))
+                .await
+                .unwrap();
+            tokio::time::timeout(Duration::from_secs(3), socket.read_u8())
+                .await
+                .unwrap()
+                .unwrap()
+        };
+        let socks_reply = |command| {
+            let client_host = &client_host;
+            async move {
+                let mut stream = client_host.connect_to_listener(SOCKS.parse().unwrap());
+                stream.write_all(&[5, 1, 0]).await.unwrap();
+                let mut method = [0; 2];
+                stream.read_exact(&mut method).await.unwrap();
+                assert_eq!(method, [5, 0]);
+                let [port_hi, port_lo] = 8443u16.to_be_bytes();
+                stream
+                    .write_all(&[5, command, 0, 1, 198, 51, 100, 42, port_hi, port_lo])
+                    .await
+                    .unwrap();
+                let mut reply = [0; 2];
+                tokio::time::timeout(Duration::from_secs(3), stream.read_exact(&mut reply))
+                    .await
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(reply[0], 5);
+                reply[1]
+            }
+        };
+
+        wait_routes(&client, healthy).await;
+        let (previous, previous_up, previous_tag, backup, backup_up, backup_tag) =
+            if active(&client.route_snapshots().await) == Some(first.peer_id()) {
+                (&first, &first_up, 1, &second, &second_up, 2)
+            } else {
+                (&second, &second_up, 2, &first, &first_up, 1)
+            };
+        assert_eq!(app().await, previous_tag);
+        previous_up.store(false, Ordering::SeqCst);
+        wait_routes(&client, |routes| {
+            routes.iter().any(|route| {
+                route.peer_id == previous.peer_id()
+                    && route.exit_node_ipv4_probe_status.as_deref() == Some("failed")
+                    && route.exit_node_ipv4_active
+            })
+        })
+        .await;
+        wait_routes(&client, |routes| active(routes) == Some(backup.peer_id())).await;
+        let previous_ip = if previous_tag == 1 {
+            "10.126.148.2"
+        } else {
+            "10.126.148.3"
+        }
+        .parse()
+        .unwrap();
+        assert_eq!(
+            client.peer_manager.get_msg_dst_peer(&previous_ip).await,
+            (vec![previous.peer_id()], false)
+        );
+        assert_eq!(app().await, backup_tag);
+
+        previous_up.store(true, Ordering::SeqCst);
+        wait_routes(&client, healthy).await;
+        assert_eq!(app().await, backup_tag);
+        previous_up.store(false, Ordering::SeqCst);
+        backup_up.store(false, Ordering::SeqCst);
+        wait_routes(&client, |routes| active(routes).is_none()).await;
+        let no_exit = client
+            .data_plane_runtime
+            .data_plane_tcp_connect(APP.parse().unwrap(), Duration::from_secs(3))
+            .await;
+        assert!(matches!(
+            no_exit,
+            Err(error) if error.kind() == crate::gateway::DataPlaneErrorKind::NoOverlayRoute
+        ));
+        assert_eq!(socks_reply(1).await, 3, "SOCKS5 CONNECT must fail closed");
+        assert_eq!(
+            socks_reply(3).await,
+            7,
+            "SOCKS5 UDP ASSOCIATE must fail closed"
+        );
+        client
+            .peer_manager
+            .update_exit_nodes(vec![previous_ip])
+            .await;
+        assert_eq!(
+            client
+                .peer_manager
+                .get_msg_dst_peer(&"198.51.100.42".parse().unwrap())
+                .await,
+            (vec![previous.peer_id()], true)
+        );
+
+        for node in [&client, &first, &second] {
+            node.stop().await;
+        }
+    }
+
     fn build_with_engines(
         config: CoreInstanceConfig,
         engines: WrappedTransportEngines,

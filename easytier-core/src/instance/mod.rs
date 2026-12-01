@@ -424,6 +424,8 @@ where
     wrapped_transport: Option<Arc<WrappedTransportProxyModule>>,
     #[cfg(feature = "proxy-smoltcp-stack")]
     data_plane_runtime: Arc<DataPlaneRuntime<H>>,
+    #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+    exit_probe_dns: Arc<dyn DnsResolver>,
     #[cfg(feature = "proxy-smoltcp-stack")]
     data_plane_session: Arc<DataPlaneSession<H>>,
     #[cfg(feature = "proxy-smoltcp-stack")]
@@ -816,7 +818,7 @@ where
                     protected_tcp_ports,
                     stun,
                     running_listeners.clone(),
-                    dns,
+                    dns.clone(),
                     protocol,
                     direct_options,
                 ))
@@ -872,6 +874,8 @@ where
             wrapped_transport,
             #[cfg(feature = "proxy-smoltcp-stack")]
             data_plane_runtime,
+            #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
+            exit_probe_dns: dns,
             #[cfg(feature = "proxy-smoltcp-stack")]
             data_plane_session,
             #[cfg(feature = "proxy-smoltcp-stack")]

@@ -330,6 +330,45 @@ mod tests {
     }
 
     #[test]
+    fn legacy_route_reflection_keeps_ipv4_exit_advertisement() {
+        #[derive(Clone, PartialEq, Message)]
+        struct LegacyPeerFeatureFlag {
+            #[prost(bool, tag = "2")]
+            avoid_relay_data: bool,
+        }
+
+        let mut info = RoutePeerInfo {
+            peer_id: 7,
+            feature_flag: Some(PeerFeatureFlag {
+                exit_node_ipv4: true,
+                avoid_relay_data: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let raw = raw_route_peer_info(&info);
+        let raw_flags =
+            merged_length_delimited_field(&raw, ROUTE_PEER_INFO_FEATURE_FLAG_TAG).unwrap();
+        let legacy_flags = LegacyPeerFeatureFlag::decode(raw_flags.as_slice()).unwrap();
+
+        // Reflect the retained bytes alongside a typed view with the new flag absent.
+        info.feature_flag = Some(PeerFeatureFlag {
+            avoid_relay_data: legacy_flags.avoid_relay_data,
+            ..Default::default()
+        });
+        let request = SyncRouteInfoRequest {
+            peer_infos: Some(RoutePeerInfos { items: vec![info] }),
+            ..Default::default()
+        };
+        let reflected = encode_sync_route_request(&request, std::slice::from_ref(&raw)).unwrap();
+        assert_eq!(extract_route_peer_infos(&reflected).unwrap(), [raw]);
+        let decoded = SyncRouteInfoRequest::decode(reflected.as_slice()).unwrap();
+        let flags = decoded.peer_infos.unwrap().items[0].feature_flag.unwrap();
+        assert!(flags.avoid_relay_data);
+        assert!(flags.exit_node_ipv4);
+    }
+
+    #[test]
     fn multi_hop_sync_keeps_raw_peer_info_exactly() {
         let info = RoutePeerInfo {
             peer_id: 9,

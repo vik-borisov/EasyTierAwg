@@ -1,12 +1,12 @@
 //! Portable normalization from the shared TOML model into one core instance.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, net::IpAddr};
 
 use crate::{
     config::{
         EncryptionAlgorithm, IpPrefix, NodeConfig, ProxyNetworkConfig, RouteConfig,
         gateway::{GatewayRuntimeConfig, ProxyRuntimeConfig},
-        peers::{AclRuleConfig, HostRoutingPolicy, PublicIpv6ProviderConfig},
+        peers::{AclRuleConfig, HostRoutingPolicy, PeerRuntimeSnapshot, PublicIpv6ProviderConfig},
         runtime::CoreRuntimeConfig,
         toml::{ConfigLoader as _, Flags, TomlConfig},
     },
@@ -167,6 +167,62 @@ impl CoreInstanceHostConfig {
     }
 }
 
+fn validate_auto_exit_node_config(
+    peer: &PeerRuntimeSnapshot,
+    manual_exit_nodes: &[IpAddr],
+    host: &CoreInstanceHostConfig,
+) -> anyhow::Result<()> {
+    let group = &peer.flags.auto_exit_node_group;
+    if group.is_empty() || !manual_exit_nodes.is_empty() {
+        return Ok(());
+    }
+
+    anyhow::ensure!(
+        peer.runtime
+            .secure_mode
+            .as_ref()
+            .is_some_and(|mode| mode.enabled)
+            && peer
+                .runtime
+                .network_identity
+                .network_secret
+                .as_ref()
+                .is_some_and(|secret| !secret.is_empty()),
+        "auto_exit_node_group requires Secure Mode with a nonempty network_secret",
+    );
+    anyhow::ensure!(
+        peer.acl_group_declarations
+            .iter()
+            .any(|declared| declared.group_name == *group && !declared.group_secret.is_empty()),
+        "auto_exit_node_group must name a declared ACL group with a nonempty secret",
+    );
+
+    let invalid_url = || {
+        anyhow::anyhow!(
+            "exit_node_probe_url must be an HTTPS URL with an IPv4 address or hostname, without user information or a fragment"
+        )
+    };
+    let url = url::Url::parse(&peer.flags.exit_node_probe_url).map_err(|_| invalid_url())?;
+    if url.scheme() != "https"
+        || !matches!(url.host(), Some(url::Host::Domain(_) | url::Host::Ipv4(_)))
+        || url.port() == Some(0)
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(invalid_url());
+    }
+
+    anyhow::ensure!(
+        cfg!(all(
+            feature = "proxy-smoltcp-stack",
+            feature = "endpoint-discovery"
+        )) && host.gateway_enabled,
+        "automatic exit nodes require the gateway and HTTPS discovery capabilities",
+    );
+    Ok(())
+}
+
 impl CoreInstanceConfig {
     /// Normalizes the complete shared TOML model using OS-independent defaults.
     ///
@@ -223,7 +279,16 @@ impl CoreInstanceConfig {
             config.get_proxy_cidrs()
         };
 
-        let peer_snapshot =
+        let proxy = ProxyRuntimeConfig {
+            enable_exit_node: flags.enable_exit_node || host.force_exit_node,
+            no_tun: flags.no_tun,
+            forward_by_system: flags.proxy_forward_by_system,
+            force_smoltcp: host.smoltcp_available
+                && (flags.use_smoltcp || flags.no_tun || host.requires_smoltcp),
+            icmp_failure_is_fatal: host.icmp_failure_is_fatal,
+            udp_response_ipv4_mtu: 1280,
+        };
+        let mut peer_snapshot =
             crate::config::peers::PeerRuntimeSnapshot::from_host_input(PeerRuntimeSnapshotInput {
                 node: NodeConfig {
                     peer_id: None,
@@ -279,14 +344,20 @@ impl CoreInstanceConfig {
                     MAX_DIRECT_CONNS_PER_PEER_IN_FOREIGN_NETWORK,
                 hmac_secret_digest: false,
             });
+        peer_snapshot.runtime.feature_flags.exit_node_ipv4 = cfg!(feature = "proxy-packet")
+            && host.proxy_enabled
+            && proxy.enable_exit_node
+            && proxy.should_start(false);
+        let exit_nodes = if host.ignore_unsupported_config && !host.proxy_enabled {
+            Vec::new()
+        } else {
+            config.get_exit_nodes()
+        };
+        validate_auto_exit_node_config(&peer_snapshot, &exit_nodes, host)?;
         let peer = PortablePeerManagerConfig {
             snapshot: peer_snapshot,
             route_algo: RouteAlgoType::Ospf,
-            exit_nodes: if host.ignore_unsupported_config && !host.proxy_enabled {
-                Vec::new()
-            } else {
-                config.get_exit_nodes()
-            },
+            exit_nodes,
             foreign_context_default_flags: host.runtime_flags(TomlConfig::default().get_flags()),
         };
 
@@ -338,15 +409,7 @@ impl CoreInstanceConfig {
             manual_routes: config
                 .get_routes()
                 .map(|routes| routes.into_iter().collect::<BTreeSet<_>>()),
-            proxy: ProxyRuntimeConfig {
-                enable_exit_node: flags.enable_exit_node || host.force_exit_node,
-                no_tun: flags.no_tun,
-                forward_by_system: flags.proxy_forward_by_system,
-                force_smoltcp: host.smoltcp_available
-                    && (flags.use_smoltcp || flags.no_tun || host.requires_smoltcp),
-                icmp_failure_is_fatal: host.icmp_failure_is_fatal,
-                udp_response_ipv4_mtu: 1280,
-            },
+            proxy,
             public_ipv6_auto: config.get_ipv6_public_addr_auto()
                 && (!host.ignore_unsupported_config || host.public_ipv6_provider_supported),
             public_ipv6_provider: PublicIpv6ProviderConfig {
@@ -597,6 +660,98 @@ stun_servers_v6 = ["custom-v6.example.com:3478"]
 
         let error = CoreInstanceConfig::from_toml(&config).unwrap_err();
         assert!(error.to_string().contains("only admin nodes"));
+    }
+
+    #[test]
+    fn auto_exit_node_config_requires_verified_group_and_https_probe() {
+        let config = TomlConfig::new_from_str(
+            r#"
+[flags]
+auto_exit_node_group = "exit"
+exit_node_probe_url = "https://probe.example/check"
+
+[network_identity]
+network_name = "test-network"
+network_secret = "test-network-password"
+
+[secure_mode]
+enabled = true
+
+[[acl.acl_v1.group.declares]]
+group_name = "exit"
+group_secret = "test-group-password"
+"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            CoreInstanceConfig::from_toml(&config).is_ok(),
+            cfg!(all(
+                feature = "proxy-smoltcp-stack",
+                feature = "endpoint-discovery"
+            )),
+        );
+        for invalid in [
+            "",
+            "http://probe.example/check",
+            "https://user@probe.example/check",
+            "https://probe.example/check#fragment",
+            "https://probe.example:0/check",
+            "https://[2001:db8::1]/check",
+        ] {
+            config.patch_flags(crate::config::toml::FlagsPatch {
+                exit_node_probe_url: Some(invalid.to_owned()),
+                ..Default::default()
+            });
+            let error = CoreInstanceConfig::from_toml(&config).unwrap_err();
+            assert!(error.to_string().contains("exit_node_probe_url"), "{error}");
+        }
+
+        config.set_acl(None);
+        let error = CoreInstanceConfig::from_toml(&config).unwrap_err();
+        assert!(error.to_string().contains("declared ACL group"), "{error}");
+        config.set_secure_mode(None);
+        let error = CoreInstanceConfig::from_toml(&config).unwrap_err();
+        assert!(
+            error.to_string().contains("requires Secure Mode"),
+            "{error}"
+        );
+
+        config.set_exit_nodes(vec!["10.144.0.1".parse().unwrap()]);
+        let normalized = CoreInstanceConfig::from_toml(&config).unwrap();
+        assert_eq!(normalized.peer.exit_nodes, config.get_exit_nodes());
+    }
+
+    #[test]
+    fn exit_node_ipv4_advertisement_requires_the_ipv4_packet_proxy() {
+        let config = TomlConfig::new_from_str(
+            r#"
+ipv4 = "10.144.0.2/24"
+
+[flags]
+enable_exit_node = true
+"#,
+        )
+        .unwrap();
+        let mut host = CoreInstanceHostConfig::default();
+        let advertises_exit = |host: &CoreInstanceHostConfig| {
+            CoreInstanceConfig::from_toml_with_host(&config, host)
+                .unwrap()
+                .peer
+                .snapshot
+                .runtime
+                .feature_flags
+                .exit_node_ipv4
+        };
+        assert_eq!(advertises_exit(&host), cfg!(feature = "proxy-packet"));
+        host.proxy_enabled = false;
+        assert!(!advertises_exit(&host));
+        host.proxy_enabled = true;
+        config.patch_flags(crate::config::toml::FlagsPatch {
+            proxy_forward_by_system: Some(true),
+            ..Default::default()
+        });
+        assert!(!advertises_exit(&host));
     }
 
     #[cfg(feature = "config-write")]

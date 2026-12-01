@@ -37,6 +37,8 @@ fn test_gateway() -> Arc<DataPlaneRuntime<TestHost>> {
         net: Arc::new(Mutex::new(None)),
         entries: Arc::new(FlowTable::default()),
         udp_fragments: Arc::new(std::sync::Mutex::new(UdpFragments::default())),
+        #[cfg(feature = "endpoint-discovery")]
+        exit_probe_tls: std::sync::OnceLock::new(),
         data_plane_consumers: Arc::new(DataPlaneConsumers::new()),
         data_plane_net_ready: tokio::sync::watch::channel(false).0,
         pipeline_guard: Mutex::new(None),
@@ -900,6 +902,59 @@ async fn readiness_timeout_has_stable_error_kind() {
 
     endpoint.gateway.stop_runtime().await;
     endpoint.peer_manager.clear_resources().await;
+}
+
+#[cfg(feature = "endpoint-discovery")]
+#[tokio::test]
+async fn exit_probe_ingress_only_delivers_the_pinned_peer_and_tuple() {
+    let gateway = test_gateway();
+    let local = "10.126.126.1:40000".parse().unwrap();
+    let remote = "192.0.2.1:443".parse().unwrap();
+    let (inbound, mut receive) = mpsc::channel(2);
+    let flow = FlowLease::try_register(
+        gateway.entries.clone(),
+        FlowKey {
+            src: local,
+            dst: remote,
+            kind: TCP_ENTRY,
+        },
+        FlowData::ExitProbe {
+            peer_id: 7,
+            inbound,
+            _reservation: Arc::new(()),
+        },
+    )
+    .unwrap();
+    let send = |peer_id, destination| {
+        let gateway = &gateway;
+        async move {
+            let mut packet = ZCPacket::new_with_payload(&build_tcp_packet(remote, destination));
+            packet.fill_peer_manager_hdr(peer_id, 1, PacketType::Data as u8);
+            gateway.try_process_packet_from_peer(packet).await
+        }
+    };
+
+    assert!(matches!(
+        send(8, local).await,
+        PeerPacketFilterResult::Consumed
+    ));
+    assert!(receive.try_recv().is_err());
+    assert!(matches!(
+        send(7, "10.126.126.1:40001".parse().unwrap()).await,
+        PeerPacketFilterResult::Pass(_)
+    ));
+    assert!(matches!(
+        send(7, local).await,
+        PeerPacketFilterResult::Consumed
+    ));
+    assert!(receive.try_recv().is_ok());
+    assert!(gateway.packet_recv.lock().await.try_recv().is_err());
+
+    drop(flow);
+    assert!(matches!(
+        send(7, local).await,
+        PeerPacketFilterResult::Pass(_)
+    ));
 }
 
 #[tokio::test]

@@ -849,11 +849,22 @@ impl PeerContext for CorePeerContext {
     }
 
     fn feature_flags(&self) -> PeerFeatureFlag {
-        let snapshot = self.snapshot();
-        let mut flags = snapshot.runtime.feature_flags;
-        flags.avoid_relay_data = snapshot.flags.disable_relay_data
+        let snapshot = self.config.snapshot();
+        let mut flags = snapshot.peer.runtime.feature_flags;
+        flags.avoid_relay_data = snapshot.peer.flags.disable_relay_data
             || self.avoid_relay_data_preference.load(Ordering::Acquire);
         flags.ipv6_public_addr_provider |= self.public_ipv6_state.public_ipv6_provider_enabled();
+        flags.exit_node_ipv4 &= snapshot.services.proxy.enable_exit_node
+            && snapshot.services.proxy.should_start(false)
+            && snapshot
+                .peer
+                .runtime
+                .core
+                .routes
+                .ipv4
+                .as_ref()
+                .and_then(config_ipv4)
+                .is_some();
         flags
     }
 
@@ -1707,6 +1718,31 @@ pub(crate) mod tests {
             Flags::default(),
             None,
         )
+    }
+
+    #[test]
+    fn exit_node_ipv4_announcement_follows_live_ipv4_and_proxy_state() {
+        let context = core_context_with_routes(None, None);
+        context.config.update_peer_with(|peer| {
+            peer.runtime.feature_flags.exit_node_ipv4 = true;
+        });
+        context.config.update_services(|services| {
+            services.proxy.enable_exit_node = true;
+        });
+        assert!(!context.feature_flags().exit_node_ipv4);
+
+        context.config.update_peer_with(|peer| {
+            peer.runtime.core.routes.ipv4 = Some(IpPrefix {
+                address: "10.20.0.1".parse().unwrap(),
+                prefix_len: 24,
+            });
+        });
+        assert!(context.feature_flags().exit_node_ipv4);
+
+        context.config.update_services(|services| {
+            services.proxy.enable_exit_node = false;
+        });
+        assert!(!context.feature_flags().exit_node_ipv4);
     }
 
     #[tokio::test]

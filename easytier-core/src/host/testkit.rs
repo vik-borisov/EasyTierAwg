@@ -12,7 +12,7 @@ use std::{
     pin::Pin,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicU16, AtomicUsize, Ordering},
     },
     task::{Context, Poll},
 };
@@ -136,10 +136,14 @@ pub struct TestHost {
     pub tcp_bind_gate: Option<Arc<tokio::sync::Semaphore>>,
     pub tcp_bind_runtime: Mutex<Option<tokio::runtime::Id>>,
     pub reject_socks5_listener: bool,
+    pub ephemeral_tcp_port: Option<AtomicU16>,
 }
 
 impl TestHost {
-    #[cfg(all(feature = "management", feature = "proxy-smoltcp-stack"))]
+    #[cfg(all(
+        feature = "proxy-smoltcp-stack",
+        any(feature = "management", feature = "endpoint-discovery")
+    ))]
     pub fn connect_to_listener(&self, address: SocketAddr) -> tokio::io::DuplexStream {
         let (socket, peer) = tokio::io::duplex(1024);
         self.tcp_listeners
@@ -192,11 +196,14 @@ impl VirtualTcpListenerFactory for TestHost {
             .bind
             .local_addr
             .unwrap_or_else(|| "127.0.0.1:20000".parse().unwrap());
-        // Ephemeral binds still report a fixed nonzero port: the gateway
-        // smoltcp connector feeds `local_addr().port()` into the virtual
-        // stack, which rejects source port 0 as unaddressable.
+        // Most tests use a fixed source port. Tests that connect concurrently
+        // can opt into sequential source ports to model separate reservations.
         let address = if address.port() == 0 {
-            SocketAddr::new(address.ip(), 20000)
+            let port = self
+                .ephemeral_tcp_port
+                .as_ref()
+                .map_or(20000, |port| port.fetch_add(1, Ordering::Relaxed));
+            SocketAddr::new(address.ip(), port)
         } else {
             address
         };
