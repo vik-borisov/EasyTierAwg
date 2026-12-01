@@ -24,18 +24,20 @@ use crate::{
 use super::{ClientAdapter, ServerAdapter};
 
 #[derive(Default)]
-struct WebSocketAdapter;
+struct WebSocketAdapter {
+    verify_tls: bool,
+}
 
 fn supports_scheme(scheme: &str) -> bool {
     matches!(scheme, "ws" | "wss")
 }
 
-pub(super) fn client_adapter(_global_ctx: &ArcGlobalCtx) -> ClientAdapter {
-    Arc::new(WebSocketAdapter)
+pub(super) fn client_adapter(_global_ctx: &ArcGlobalCtx, verify_tls: bool) -> ClientAdapter {
+    Arc::new(WebSocketAdapter { verify_tls })
 }
 
 pub(super) fn server_adapter(_global_ctx: &ArcGlobalCtx) -> ServerAdapter {
-    Arc::new(WebSocketAdapter)
+    Arc::new(WebSocketAdapter::default())
 }
 
 #[async_trait]
@@ -56,7 +58,7 @@ impl ClientProtocolUpgrader<RuntimeTcpSocket> for WebSocketAdapter {
         let ConnectedTransport::Tcp(socket) = connected else {
             anyhow::bail!("WebSocket protocol requires a TCP transport");
         };
-        Ok(upgrade_connected(socket, requested_url).await?)
+        Ok(upgrade_connected(socket, requested_url, self.verify_tls).await?)
     }
 }
 

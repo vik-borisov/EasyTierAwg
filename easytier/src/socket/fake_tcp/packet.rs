@@ -159,8 +159,6 @@ pub fn parse_ip_packet(buf: &Bytes) -> Option<(MacAddr, MacAddr, IPPacket<'_>, T
     let dst_mac = eth.dst_addr();
     let ethertype = eth.ethertype();
 
-    tracing::trace!("Parsing IP packet: {:?}", eth);
-
     let ip_payload = eth.payload();
 
     match ethertype {

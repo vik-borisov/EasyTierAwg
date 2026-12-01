@@ -110,6 +110,7 @@ pub enum PacketType {
     NoiseHandshakeMsg3 = 15,
     RelayHandshake = 20,
     RelayHandshakeAck = 21,
+    GatewayRouting = 26,
 
     // used internally,
     DataWithKcpSrcModified = 18,
@@ -578,10 +579,10 @@ pub struct ZCPacket {
 impl std::fmt::Debug for ZCPacket {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ZCPacket")
-            .field("inner", &self.inner)
+            .field("buf_len", &self.inner.len())
             .field("packet_type", &self.packet_type)
             .field("flow_key", &self.flow_key)
-            .field("batch", &self.batch)
+            .field("batch_len", &self.batch_len())
             .field("peer_session", &self.peer_session.is_some())
             .finish()
     }
@@ -681,8 +682,8 @@ impl ZCPacket {
         let payload_off = ret.packet_type.get_packet_offsets().payload_offset;
         let total_len = payload_off + payload.len();
         ret.inner.reserve(total_len);
-        unsafe { ret.inner.set_len(total_len) };
-        ret.mut_payload().copy_from_slice(payload);
+        ret.inner.resize(payload_off, 0);
+        ret.inner.extend_from_slice(payload);
         ret
     }
 
@@ -690,7 +691,7 @@ impl ZCPacket {
         let mut ret = Self::new_nic_packet();
         ret.inner.reserve(cap);
         let total_len = ret.packet_type.get_packet_offsets().payload_offset - packet_info_len;
-        unsafe { ret.inner.set_len(total_len) };
+        ret.inner.resize(total_len, 0);
         ret
     }
 
@@ -706,7 +707,7 @@ impl ZCPacket {
         let mut ret = Self::new_nic_packet();
         let payload_off = ret.packet_type.get_packet_offsets().payload_offset;
         ret.inner.reserve(payload_off + total_payload_len);
-        unsafe { ret.inner.set_len(payload_off + total_payload_len) };
+        ret.inner.resize(payload_off + total_payload_len, 0);
 
         let fixed_hdr_len = std::mem::size_of::<ForeignNetworkPacketHeader>();
         ret.mut_payload()[..fixed_hdr_len].copy_from_slice(foreign_network_hdr.as_bytes());
@@ -903,7 +904,7 @@ impl ZCPacket {
                 .get_packet_offsets()
                 .peer_manager_header_offset;
             let mut buf = BytesMut::with_capacity(new_pm_offset + tunnel_payload.len());
-            unsafe { buf.set_len(new_pm_offset) };
+            buf.resize(new_pm_offset, 0);
             buf.extend_from_slice(tunnel_payload);
             let mut packet = Self::new_from_buf(buf, target_packet_type);
             packet.flow_key = self.flow_key;
@@ -1009,6 +1010,66 @@ impl ZCPacket {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packet_constructors_initialize_reserved_header_bytes() {
+        let payload = b"payload";
+        let packet = ZCPacket::new_with_payload(payload);
+        assert_eq!(packet.payload(), payload);
+        assert!(
+            packet.inner[..packet.payload_offset()]
+                .iter()
+                .all(|byte| *byte == 0)
+        );
+
+        let packet = packet
+            .convert_type(ZCPacketType::TCP)
+            .convert_type(ZCPacketType::WG);
+        assert_eq!(packet.payload(), payload);
+        assert!(
+            packet.inner[..WG_TUNNEL_HEADER_SIZE]
+                .iter()
+                .all(|byte| *byte == 0)
+        );
+
+        for packet_info_len in [0, 4] {
+            let packet = ZCPacket::new_for_tun(2048, packet_info_len);
+            assert_eq!(
+                packet.buf_len(),
+                PAYLOAD_OFFSET_FOR_NIC_PACKET - packet_info_len
+            );
+            assert!(packet.inner.iter().all(|byte| *byte == 0));
+        }
+
+        let foreign = ZCPacket::new_for_foreign_network(&"foreign".to_owned(), 2, &packet);
+        let header_offset = foreign
+            .packet_type
+            .get_packet_offsets()
+            .peer_manager_header_offset;
+        assert!(foreign.inner[..header_offset].iter().all(|byte| *byte == 0));
+        assert_eq!(foreign.foreign_network_packet().payload(), payload);
+    }
+
+    #[test]
+    fn packet_debug_omits_contents_including_batched_packets() {
+        let packet = ZCPacket::new_with_payload(b"private-primary-payload");
+        let debug = format!("{packet:?}");
+        assert!(debug.contains("buf_len"));
+        assert!(debug.contains("packet_type"));
+        assert!(!debug.contains("private-primary-payload"));
+
+        let batch = ZCPacket::batch(vec![
+            packet,
+            ZCPacket::new_with_payload(b"private-batched-payload"),
+        ]);
+        let debug = format!("{batch:?}");
+        assert!(debug.contains("batch_len: 2"));
+        assert!(!debug.contains("private-primary-payload"));
+        assert!(!debug.contains("private-batched-payload"));
+
+        let short = ZCPacket::new_from_buf(BytesMut::from(&b"x"[..]), ZCPacketType::TCP);
+        assert!(format!("{short:?}").contains("buf_len: 1"));
+    }
 
     #[cfg(feature = "proxy-packet")]
     impl PeerManagerHeader {

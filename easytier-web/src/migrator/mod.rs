@@ -9,6 +9,8 @@ mod m20260920_000007_device_registry;
 mod m20260920_000009_central_network_intent;
 
 mod m20261001_000010_member_ip_allocation;
+mod m20261201_000011_disable_factory_passwords;
+mod m20261201_000012_captcha_challenges;
 
 pub struct Migrator;
 
@@ -24,6 +26,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20260920_000007_device_registry::Migration),
             Box::new(m20260920_000009_central_network_intent::Migration),
             Box::new(m20261001_000010_member_ip_allocation::Migration),
+            Box::new(m20261201_000011_disable_factory_passwords::Migration),
+            Box::new(m20261201_000012_captcha_challenges::Migration),
         ]
     }
 }

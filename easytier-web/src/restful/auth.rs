@@ -129,7 +129,7 @@ mod post {
         }
 
         // 调用CaptchaUtil的静态方法验证验证码是否正确
-        if !CaptchaUtil::ver(&req.captcha, &captcha_session).await {
+        if !CaptchaUtil::ver(&req.captcha, &captcha_session, auth_session.backend.db()).await {
             return Err((
                 StatusCode::BAD_REQUEST,
                 other_error(format!("captcha verify error, input: {}", req.captcha)).into(),
@@ -177,9 +177,12 @@ mod get {
         }
     }
 
-    pub async fn get_captcha(session: Session) -> Result<Response, HttpHandleError> {
+    pub async fn get_captcha(
+        auth_session: AuthSession,
+        session: Session,
+    ) -> Result<Response, HttpHandleError> {
         let mut captcha: CaptchaUtil<SpecCaptcha> = CaptchaUtil::with_size_and_len(127, 48, 4);
-        match captcha.out(&session).await {
+        match captcha.out(&session, auth_session.backend.db()).await {
             Ok(response) => Ok(response),
             Err(e) => Err((
                 StatusCode::INTERNAL_SERVER_ERROR,

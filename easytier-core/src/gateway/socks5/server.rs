@@ -310,12 +310,7 @@ impl<T: AsyncRead + AsyncWrite + Unpin, A: Authentication, C: AsyncTcpConnector>
             .read_exact(&mut header)
             .await
             .context("Can't read user len")?;
-        let [version, user_len] = header;
-        debug!(
-            "Auth: [version: {version}, user len: {len}]",
-            version = version,
-            len = user_len,
-        );
+        let [_version, user_len] = header;
 
         if user_len < 1 {
             return Err(SocksError::AuthenticationFailed(format!(
@@ -329,7 +324,6 @@ impl<T: AsyncRead + AsyncWrite + Unpin, A: Authentication, C: AsyncTcpConnector>
             .read_exact(&mut username)
             .await
             .context("Can't get username.")?;
-        debug!("username bytes: {:?}", &username);
 
         let mut pass_len = [0u8; 1];
         socket
@@ -337,7 +331,6 @@ impl<T: AsyncRead + AsyncWrite + Unpin, A: Authentication, C: AsyncTcpConnector>
             .await
             .context("Can't read pass len")?;
         let [pass_len] = pass_len;
-        debug!("Auth: [pass len: {len}]", len = pass_len,);
 
         if pass_len < 1 {
             return Err(SocksError::AuthenticationFailed(format!(
@@ -351,7 +344,6 @@ impl<T: AsyncRead + AsyncWrite + Unpin, A: Authentication, C: AsyncTcpConnector>
             .read_exact(&mut password)
             .await
             .context("Can't get password.")?;
-        debug!("password bytes: {:?}", &password);
 
         let username = String::from_utf8(username).context("Failed to convert username")?;
         let password = String::from_utf8(password).context("Failed to convert password")?;

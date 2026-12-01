@@ -68,7 +68,11 @@ impl AwgConfig {
         let responder_public = PublicKey::from(&responder);
         let initiator_public = PublicKey::from(&initiator);
         let prefixes = [20, 24, 16, 32];
+        let mut header_key = [0; 32];
+        kdf.expand_multi_info(&[b"header-protection\0", name.as_bytes()], &mut header_key)
+            .map_err(|_| anyhow!("could not derive AmneziaWG header protection key"))?;
         let profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
+            .with_header_protection(header_key)
             .with_pre_handshake_junk(2, 73, 90, 0)
             .with_random_trailers(true);
         profile.validate().map_err(anyhow::Error::msg)?;
@@ -82,7 +86,7 @@ impl AwgConfig {
             responder_keys: Some((responder, initiator_public)),
             prefixes,
             random_trailers: true,
-            header_key: None,
+            header_key: Some(header_key),
         })
     }
 

@@ -187,7 +187,10 @@ impl Client {
                 };
 
                 if packet.is_request {
-                    tracing::warn!(?packet, "Received non-response packet");
+                    tracing::warn!(
+                        transaction_id = packet.transaction_id,
+                        "Received non-response packet"
+                    );
                     continue;
                 }
 
@@ -206,14 +209,17 @@ impl Client {
                     continue;
                 };
 
-                tracing::trace!(?packet, "Received response packet");
+                tracing::trace!(
+                    ?key,
+                    body_len = packet.body.len(),
+                    "Received response packet"
+                );
 
                 let ret = inflight_request.merger.feed(packet);
                 match ret {
                     Ok(Some(rpc_packet)) => {
-                        if let Err(err) = inflight_request.sender.send(rpc_packet) {
+                        if inflight_request.sender.send(rpc_packet).is_err() {
                             tracing::warn!(
-                                ?err,
                                 ?key,
                                 "RPC response receiver is gone, removing inflight request"
                             );

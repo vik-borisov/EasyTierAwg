@@ -103,10 +103,21 @@ async fn connect_config_server(
 }
 
 /// Normalized config-server endpoint and authentication token.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ConfigServerEndpoint {
     connect_url: Url,
     token: String,
+}
+
+impl std::fmt::Debug for ConfigServerEndpoint {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ConfigServerEndpoint")
+            .field("scheme", &self.connect_url.scheme())
+            .field("host", &self.connect_url.host_str())
+            .field("port", &self.connect_url.port())
+            .finish_non_exhaustive()
+    }
 }
 
 impl ConfigServerEndpoint {
@@ -130,7 +141,16 @@ impl ConfigServerEndpoint {
         }
 
         let mut connect_url = endpoint;
-        if !matches!(connect_url.scheme(), "ws" | "wss") {
+        if matches!(connect_url.scheme(), "ws" | "wss") {
+            // The token belongs to the management heartbeat. Keep only the
+            // reverse-proxy route in the HTTP Upgrade request and access logs.
+            connect_url
+                .path_segments_mut()
+                .map_err(|_| anyhow::anyhow!("invalid WebSocket URL"))?
+                .pop()
+                .push("");
+            connect_url.set_fragment(None);
+        } else {
             connect_url.set_path("");
         }
         Ok(Self { connect_url, token })
@@ -319,15 +339,16 @@ async fn web_client_routine(
     loop {
         let connection = match connect_config_server(connector.as_ref(), CONNECT_TIMEOUT).await {
             Ok(connection) => connection,
-            Err(error) => {
-                tracing::warn!(%error, "failed to connect to config server; retrying");
+            Err(_) => {
+                // Transport errors can contain the endpoint's credential-bearing URL.
+                tracing::warn!("failed to connect to config server; retrying");
                 time::sleep(RETRY_INTERVAL).await;
                 continue;
             }
         };
 
         connected.store(true, Ordering::Release);
-        tracing::info!(?connection, "connected to config server");
+        tracing::info!("connected to config server");
         let mut session = WebClientSession::new(connection, controller.clone());
         let support_encryption = match time::timeout(FEATURE_TIMEOUT, session.get_feature()).await {
             Ok(Ok(feature)) => feature.support_encryption,
@@ -346,9 +367,9 @@ async fn web_client_routine(
             let connection = match connect_config_server(connector.as_ref(), CONNECT_TIMEOUT).await
             {
                 Ok(connection) => connection,
-                Err(error) => {
+                Err(_) => {
                     connected.store(false, Ordering::Release);
-                    tracing::warn!(%error, "failed to reconnect secure config-server tunnel");
+                    tracing::warn!("failed to reconnect secure config-server tunnel");
                     time::sleep(RETRY_INTERVAL).await;
                     continue;
                 }
@@ -697,7 +718,16 @@ mod tests {
             ConfigServerEndpoint::parse("wss://example.com/team", |url| url.scheme() == "wss")
                 .unwrap();
         assert_eq!(endpoint.token(), "team");
-        assert_eq!(endpoint.connect_url().as_str(), "wss://example.com/team");
+        assert_eq!(endpoint.connect_url().as_str(), "wss://example.com/");
+        for scheme in ["ws", "wss"] {
+            let input = format!("{scheme}://example.com/proxy/console/team%2Ftoken?route=eu#local");
+            let endpoint = ConfigServerEndpoint::parse(&input, |_| true).unwrap();
+            assert_eq!(endpoint.token(), "team/token");
+            assert_eq!(
+                endpoint.connect_url().as_str(),
+                format!("{scheme}://example.com/proxy/console/?route=eu")
+            );
+        }
 
         let error =
             ConfigServerEndpoint::parse("unknown://example.com/team", |_| false).unwrap_err();
@@ -711,6 +741,26 @@ mod tests {
     #[test]
     fn endpoint_rejects_an_empty_token() {
         assert!(ConfigServerEndpoint::parse("udp://example.com", |_| true).is_err());
+    }
+
+    #[test]
+    fn endpoint_debug_omits_credentials_and_url_components() {
+        let endpoint = ConfigServerEndpoint::parse(
+            "wss://username:password@example.com/private-token?query-secret#fragment-secret",
+            |_| true,
+        )
+        .unwrap();
+        let debug = format!("{endpoint:?}");
+        assert!(debug.contains("example.com"));
+        for secret in [
+            "username",
+            "password",
+            "private-token",
+            "query-secret",
+            "fragment-secret",
+        ] {
+            assert!(!debug.contains(secret));
+        }
     }
 
     #[test]

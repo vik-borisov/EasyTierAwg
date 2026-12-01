@@ -1,6 +1,5 @@
-//! This example demonstrates how to make a QUIC connection that ignores the server certificate.
-//!
-//! Checkout the `README.md` for guidance.
+//! Native QUIC tunnels use QUIC v1 and TLS 1.3. The separate in-overlay QUIC
+//! proxy retains its checksum-only framing inside the protected overlay link.
 
 use crate::proto::common::TunnelInfo;
 use anyhow::Context;
@@ -16,10 +15,11 @@ use easytier_core::{
         wrapper::TunnelWrapper,
     },
 };
+#[cfg(test)]
+use quinn::ConnectionError;
 use quinn::{
-    AsyncUdpSocket, ClientConfig, Connecting, Connection, ConnectionError, Endpoint,
-    EndpointConfig, Incoming, ServerConfig, TransportConfig, congestion::BbrConfig,
-    default_runtime,
+    AsyncUdpSocket, ClientConfig, Connecting, Connection, Endpoint, EndpointConfig, Incoming,
+    ServerConfig, TransportConfig, congestion::BbrConfig, default_runtime,
 };
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
@@ -132,24 +132,28 @@ mod crypto {
     }
 
     impl PacketKey for CryptoKey {
-        #[instrument(level = "trace")]
+        #[instrument(level = "trace", skip_all)]
         fn encrypt(&self, packet: u64, buf: &mut [u8], header_len: usize) {
             let (header, rest) = buf.split_at_mut(header_len);
             let (payload, tag) = rest.split_at_mut(rest.len() - self.tag_len());
             let checksum = self.checksum_for(packet, &[header, payload]);
             tag.copy_from_slice(&checksum.to_be_bytes());
-            trace!(checksum, ?header, ?payload, ?tag);
+            trace!(checksum, header_len, payload_len = payload.len());
         }
 
-        #[instrument(level = "trace")]
+        #[instrument(level = "trace", skip_all)]
         fn decrypt(
             &self,
             packet: u64,
             header: &[u8],
             payload: &mut BytesMut,
         ) -> Result<(), CryptoError> {
-            let tag = payload.split_off(payload.len() - self.tag_len()).get_u64();
-            trace!(tag, ?payload);
+            let tag_start = payload
+                .len()
+                .checked_sub(self.tag_len())
+                .ok_or(CryptoError)?;
+            let tag = payload.split_off(tag_start).get_u64();
+            trace!(tag, payload_len = payload.len());
             let checksum = self.checksum_for(packet, &[header, payload]);
             if checksum != tag {
                 error!(tag, checksum, "checksum mismatch");
@@ -225,13 +229,10 @@ mod crypto {
             self.remote.is_none() || self.state != HandshakeState::Done
         }
 
-        #[instrument(level = "trace")]
+        #[instrument(level = "trace", skip_all)]
         fn read_handshake(&mut self, mut buf: &[u8]) -> Result<bool, TransportError> {
             if self.remote.is_none() {
-                self.remote = Some(
-                    TransportParameters::read(self.side, &mut buf)
-                        .expect("failed to read transport parameters"),
-                );
+                self.remote = Some(TransportParameters::read(self.side, &mut buf)?);
             }
             Ok(true)
         }
@@ -276,7 +277,7 @@ mod crypto {
             _: &[u8],
             _: &[u8],
         ) -> Result<(), ExportKeyingMaterialError> {
-            Ok(())
+            Err(ExportKeyingMaterialError)
         }
     }
 
@@ -328,6 +329,20 @@ mod crypto {
         }
 
         #[test]
+        fn overlay_proxy_rejects_incomplete_tags_and_has_no_tls_exporter() {
+            let key = CryptoKey { pn_bound: true };
+            let mut short = BytesMut::from(&[0; 7][..]);
+            assert!(PacketKey::decrypt(&key, 0, &[], &mut short).is_err());
+            let defaults = TransportParameters::read(Side::Client, &mut &[][..]).unwrap();
+            let session = QuicSession::new(Side::Client, QUIC_VERSION_ETQ1, defaults);
+            assert!(
+                session
+                    .export_keying_material(&mut [0; 32], b"test", b"")
+                    .is_err()
+            );
+        }
+
+        #[test]
         fn legacy_checksum_ignores_packet_number() {
             // Documents the original flaw: a packet number decoded differently
             // from how it was encoded still passes authentication.
@@ -358,9 +373,10 @@ mod crypto {
 /// mirroring real QUIC where the AEAD nonce is derived from the packet
 /// number.
 ///
-/// Used by both the QUIC proxy and the quic:// tunnel. Peers that only speak
-/// version 1 reject it via version negotiation, so dialers must fall back to
-/// [`client_config`] on `VersionMismatch` (see [`connect_with_etq1`]).
+/// Used by the QUIC proxy carried inside overlay packets. External `quic://`
+/// tunnels use TLS-protected QUIC v1 and do not accept this protocol. Older
+/// overlay proxy peers reject ETQ1 via version negotiation, so proxy dialers
+/// fall back to [`client_config`] on `VersionMismatch`.
 pub const QUIC_VERSION_ETQ1: u32 = 0x45545131;
 
 pub fn transport_config() -> Arc<TransportConfig> {
@@ -391,7 +407,7 @@ pub fn client_config() -> ClientConfig {
 }
 
 /// Client config negotiating [`QUIC_VERSION_ETQ1`], the first choice of
-/// dialers that support the fallback (see [`connect_with_etq1`]).
+/// proxy dialers that support legacy version fallback.
 pub fn etq1_client_config() -> ClientConfig {
     let mut config = client_config();
     config.version(QUIC_VERSION_ETQ1);
@@ -411,8 +427,9 @@ pub fn endpoint_config() -> EndpointConfig {
     endpoint_config_with_versions(vec![QUIC_VERSION_ETQ1, 1])
 }
 
-/// Dial `endpoint` preferring [`QUIC_VERSION_ETQ1`], falling back to legacy
-/// version 1 when the remote rejects ETQ1 via version negotiation.
+/// Dial an in-overlay proxy endpoint preferring [`QUIC_VERSION_ETQ1`], falling
+/// back to legacy proxy version 1 on version negotiation.
+#[cfg(test)]
 pub(crate) async fn connect_with_etq1(
     endpoint: &Endpoint,
     addr: SocketAddr,
@@ -436,6 +453,31 @@ pub(crate) async fn connect_with_etq1(
 
 const QUIC_ACCEPT_COMPLETION_TIMEOUT: Duration = Duration::from_secs(10);
 
+fn tunnel_endpoint_config() -> EndpointConfig {
+    endpoint_config_with_versions(vec![1])
+}
+
+fn tunnel_client_config(verify_tls: bool) -> anyhow::Result<ClientConfig> {
+    let tls = if verify_tls {
+        super::tls::verified_client_config()
+    } else {
+        super::tls::peer_client_config()
+    };
+    let crypto = quinn::crypto::rustls::QuicClientConfig::try_from(tls)?;
+    let mut config = ClientConfig::new(Arc::new(crypto));
+    config.version(1);
+    config.transport_config(transport_config());
+    Ok(config)
+}
+
+fn tunnel_server_config() -> anyhow::Result<ServerConfig> {
+    let crypto =
+        quinn::crypto::rustls::QuicServerConfig::try_from(super::tls::peer_server_config()?)?;
+    let mut config = ServerConfig::with_crypto(Arc::new(crypto));
+    config.transport_config(transport_config());
+    Ok(config)
+}
+
 struct ConnWrapper {
     conn: Connection,
     _endpoint: Endpoint,
@@ -450,6 +492,7 @@ impl Drop for ConnWrapper {
 pub(crate) async fn upgrade_connected(
     connected: ConnectedUdpSession,
     remote_url: url::Url,
+    verify_tls: bool,
 ) -> Result<Box<dyn Tunnel>, TunnelError> {
     let socket = Arc::new(QuicUdpSessionSocket::new(connected)?);
     let local_addr = socket.local_addr()?;
@@ -457,10 +500,14 @@ pub(crate) async fn upgrade_connected(
     let runtime = default_runtime().ok_or(TunnelError::InternalError(
         "no async runtime found".to_owned(),
     ))?;
-    let mut endpoint =
-        Endpoint::new_with_abstract_socket(endpoint_config(), None, socket, runtime)?;
-    endpoint.set_default_client_config(client_config());
-    let connection = connect_with_etq1(&endpoint, remote_addr, "localhost").await?;
+    let endpoint =
+        Endpoint::new_with_abstract_socket(tunnel_endpoint_config(), None, socket, runtime)?;
+    let server_name = super::tls::server_name(&remote_url)?.to_str().into_owned();
+    let connection = endpoint
+        .connect_with(tunnel_client_config(verify_tls)?, remote_addr, &server_name)
+        .context("failed to start QUIC TLS connection")?
+        .await
+        .context("QUIC TLS handshake failed")?;
     let (write, read) = connection
         .open_bi()
         .await
@@ -622,8 +669,8 @@ impl QuicAcceptedSession {
             "no async runtime found".to_owned(),
         ))?;
         let endpoint = Endpoint::new_with_abstract_socket(
-            endpoint_config(),
-            Some(server_config()),
+            tunnel_endpoint_config(),
+            Some(tunnel_server_config()?),
             socket,
             runtime,
         )?;
@@ -685,6 +732,52 @@ mod tests {
 
     use super::*;
 
+    #[tokio::test]
+    async fn management_quic_rejects_untrusted_tls_certificate() {
+        let server = Endpoint::server(
+            tunnel_server_config().unwrap(),
+            "127.0.0.1:0".parse().unwrap(),
+        )
+        .unwrap();
+        let address = server.local_addr().unwrap();
+        let client = Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap();
+        let server_task = tokio::spawn(async move {
+            assert!(server.accept().await.unwrap().await.is_err());
+        });
+        let connection = client
+            .connect_with(tunnel_client_config(true).unwrap(), address, "127.0.0.1")
+            .unwrap();
+        let error = tokio::time::timeout(Duration::from_secs(5), connection)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert!(error.to_string().contains("certificate"));
+        server_task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn native_quic_rejects_legacy_checksum_transport() {
+        let server = Endpoint::server(
+            tunnel_server_config().unwrap(),
+            "127.0.0.1:0".parse().unwrap(),
+        )
+        .unwrap();
+        let address = server.local_addr().unwrap();
+        let client = Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap();
+        let legacy = client
+            .connect_with(client_config(), address, "127.0.0.1")
+            .unwrap();
+        match tokio::time::timeout(Duration::from_millis(300), legacy).await {
+            Ok(result) => assert!(result.is_err()),
+            Err(_) => {}
+        }
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), server.accept())
+                .await
+                .is_err()
+        );
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn accepted_udp_session_supports_multiple_quic_connections() {
         tokio::time::timeout(Duration::from_secs(5), async {
@@ -715,9 +808,9 @@ mod tests {
             let socket = Arc::new(QuicUdpSessionSocket::new(connected).unwrap());
             let runtime = default_runtime().unwrap();
             let mut endpoint =
-                Endpoint::new_with_abstract_socket(endpoint_config(), None, socket, runtime)
+                Endpoint::new_with_abstract_socket(tunnel_endpoint_config(), None, socket, runtime)
                     .unwrap();
-            endpoint.set_default_client_config(client_config());
+            endpoint.set_default_client_config(tunnel_client_config(false).unwrap());
             let client_addr = endpoint.local_addr().unwrap();
 
             let (first_accepted_tx, first_accepted_rx) = tokio::sync::oneshot::channel();
@@ -748,6 +841,12 @@ mod tests {
                 .unwrap()
                 .await
                 .unwrap();
+            assert!(first_connection.peer_identity().is_some());
+            let mut exported_key = [0; 32];
+            first_connection
+                .export_keying_material(&mut exported_key, b"transport-test", b"")
+                .unwrap();
+            assert_ne!(exported_key, [0; 32]);
             let (first_write, first_read) = first_connection.open_bi().await.unwrap();
             let mut first_send = FramedWriter::new(first_write);
             first_send

@@ -23,7 +23,8 @@ const password = ref('');
 const registerUsername = ref('');
 const registerPassword = ref('');
 const captcha = ref('');
-const captchaSrc = computed(() => api.value.captcha_url());
+const captchaRevision = ref(0);
+const captchaSrc = computed(() => `${api.value.captcha_url()}?revision=${captchaRevision.value}`);
 
 const onSubmit = async () => {
     // Add your login logic here
@@ -45,6 +46,8 @@ const onRegister = async () => {
         router.push({ name: 'login' });
     } else {
         toast.add({ severity: 'error', summary: 'Register Failed', detail: ret.message, life: 2000 });
+        captcha.value = '';
+        captchaRevision.value += 1;
     }
 };
 

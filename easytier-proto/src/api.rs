@@ -35,12 +35,18 @@ pub mod config {
         }
     }
 
-    impl From<UrlPatch> for Patchable<url::Url> {
-        fn from(value: UrlPatch) -> Self {
-            Patchable {
-                action: ConfigPatchAction::try_from(value.action).ok(),
-                value: value.url.map(Into::into),
-            }
+    impl TryFrom<UrlPatch> for Patchable<url::Url> {
+        type Error = url::ParseError;
+
+        fn try_from(patch: UrlPatch) -> Result<Self, Self::Error> {
+            let action = ConfigPatchAction::try_from(patch.action).ok();
+            let value = match action {
+                Some(ConfigPatchAction::Add | ConfigPatchAction::Remove) => {
+                    patch.url.as_ref().map(url::Url::try_from).transpose()?
+                }
+                _ => None,
+            };
+            Ok(Patchable { action, value })
         }
     }
 

@@ -205,6 +205,7 @@ mod tests {
             | PacketType::NoiseHandshakeMsg3
             | PacketType::RelayHandshake
             | PacketType::RelayHandshakeAck
+            | PacketType::GatewayRouting
             | PacketType::DataWithKcpSrcModified
             | PacketType::DataWithQuicSrcModified => assert!((kind as u8) < SOURCE),
         };
@@ -229,6 +230,7 @@ mod tests {
             PacketType::NoiseHandshakeMsg3,
             PacketType::RelayHandshake,
             PacketType::RelayHandshakeAck,
+            PacketType::GatewayRouting,
             PacketType::DataWithKcpSrcModified,
             PacketType::DataWithQuicSrcModified,
         ] {

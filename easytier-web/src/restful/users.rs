@@ -136,6 +136,25 @@ impl Backend {
 
         Ok(())
     }
+
+    pub async fn reset_password_for_username(
+        &self,
+        username: &str,
+        password: String,
+    ) -> anyhow::Result<()> {
+        let id = self
+            .db
+            .get_user_id(username)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("Account does not exist"))?;
+        self.change_password(
+            id,
+            &ChangePassword {
+                new_password: password,
+            },
+        )
+        .await
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -211,24 +230,26 @@ impl AuthzBackend for Backend {
 
     async fn get_group_permissions(
         &self,
-        _user: &Self::User,
+        user: &Self::User,
     ) -> Result<HashSet<Self::Permission>, Self::Error> {
         let permissions = entity::users::Entity::find()
+            .filter(entity::users::Column::Id.eq(user.id()))
+            .select_only()
             .column_as(entity::permissions::Column::Name, "name")
             .join(
-                JoinType::LeftJoin,
+                JoinType::InnerJoin,
                 entity::users::Relation::UsersGroups.def(),
             )
             .join(
-                JoinType::LeftJoin,
+                JoinType::InnerJoin,
                 entity::users_groups::Relation::Groups.def(),
             )
             .join(
-                JoinType::LeftJoin,
+                JoinType::InnerJoin,
                 entity::groups::Relation::GroupsPermissions.def(),
             )
             .join(
-                JoinType::LeftJoin,
+                JoinType::InnerJoin,
                 entity::groups_permissions::Relation::Permissions.def(),
             )
             .into_model::<Self::Permission>()
@@ -243,3 +264,40 @@ impl AuthzBackend for Backend {
 //
 // Note that we've supplied our concrete backend here.
 pub type AuthSession = axum_login::AuthSession<Backend>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn group_permissions_are_scoped_to_the_current_user() {
+        let db = db::Db::memory_db().await;
+        let backend = Backend::new(db.clone());
+        let admin_id = db.get_user_id("admin").await.unwrap().unwrap();
+        let admin = backend.get_user(&admin_id).await.unwrap().unwrap();
+        let ordinary = db.auto_create_user("ordinary").await.unwrap();
+        let user = backend.get_user(&ordinary.id).await.unwrap().unwrap();
+
+        assert_eq!(
+            backend.get_group_permissions(&admin).await.unwrap(),
+            HashSet::from([Permission::from("sessions"), Permission::from("devices")])
+        );
+        assert_eq!(
+            backend.get_group_permissions(&user).await.unwrap(),
+            HashSet::from([Permission::from("devices")])
+        );
+
+        entity::users_groups::Entity::delete_many()
+            .filter(entity::users_groups::Column::UserId.eq(user.id()))
+            .exec(db.orm_db())
+            .await
+            .unwrap();
+        assert!(
+            backend
+                .get_group_permissions(&user)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+}

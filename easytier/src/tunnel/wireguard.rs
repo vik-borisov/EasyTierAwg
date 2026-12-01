@@ -66,13 +66,24 @@ pub struct WgConfig {
     peer_secret_key: StaticSecret,
     peer_public_key: PublicKey,
     wg_type: WgType,
+    use_responder_keys_on_accept: bool,
 }
 
 impl WgConfig {
     pub fn new_from_network_identity(network_name: &str, network_secret: &str) -> Self {
-        let mut secret = [0u8; 32];
-        super::generate_digest_from_str(network_name, network_secret, &mut secret);
-        Self::new_internal(secret, secret)
+        let kdf = hkdf::Hkdf::<sha2::Sha256>::new(
+            Some(b"EasyTier WireGuard mesh v2"),
+            network_secret.as_bytes(),
+        );
+        let mut initiator = [0; 32];
+        let mut responder = [0; 32];
+        kdf.expand_multi_info(&[b"initiator\0", network_name.as_bytes()], &mut initiator)
+            .expect("32-byte WireGuard key fits HKDF output limit");
+        kdf.expand_multi_info(&[b"responder\0", network_name.as_bytes()], &mut responder)
+            .expect("32-byte WireGuard key fits HKDF output limit");
+        let mut config = Self::new_internal(initiator, responder);
+        config.use_responder_keys_on_accept = true;
+        config
     }
 
     pub fn new_for_portal(server_key_seed: &str, client_key_seed: &str) -> Self {
@@ -84,6 +95,7 @@ impl WgConfig {
             peer_secret_key: client_cfg.my_secret_key,
             peer_public_key: client_cfg.my_public_key,
             wg_type: WgType::ExternalUse,
+            use_responder_keys_on_accept: false,
         }
     }
 
@@ -98,7 +110,17 @@ impl WgConfig {
             peer_secret_key,
             peer_public_key,
             wg_type: WgType::InternalUse,
+            use_responder_keys_on_accept: false,
         }
+    }
+
+    fn for_accept(mut self) -> Self {
+        if self.use_responder_keys_on_accept {
+            std::mem::swap(&mut self.my_secret_key, &mut self.peer_secret_key);
+            std::mem::swap(&mut self.my_public_key, &mut self.peer_public_key);
+            self.use_responder_keys_on_accept = false;
+        }
+        self
     }
 
     pub fn my_secret_key(&self) -> &[u8] {
@@ -131,8 +153,11 @@ mod config_tests {
         let config = WgConfig::new_from_network_identity("network", "secret");
 
         assert!(config.is_internal());
-        assert_eq!(config.my_secret_key(), config.peer_secret_key());
-        assert_eq!(config.my_public_key(), config.peer_public_key());
+        assert_ne!(config.my_secret_key(), config.peer_secret_key());
+        assert_ne!(config.my_public_key(), config.peer_public_key());
+        let accepted = config.clone().for_accept();
+        assert_eq!(config.my_public_key(), accepted.peer_public_key());
+        assert_eq!(config.peer_public_key(), accepted.my_public_key());
         assert_eq!(
             PublicKey::from(&StaticSecret::from(
                 <[u8; 32]>::try_from(config.my_secret_key()).unwrap()
@@ -149,6 +174,24 @@ mod config_tests {
         assert!(!config.is_internal());
         assert_ne!(config.my_secret_key(), config.peer_secret_key());
         assert_ne!(config.my_public_key(), config.peer_public_key());
+        let accepted = config.clone().for_accept();
+        assert_eq!(config.my_public_key(), accepted.my_public_key());
+        assert_eq!(config.peer_public_key(), accepted.peer_public_key());
+    }
+
+    #[test]
+    fn network_key_derivation_separates_name_and_secret_boundaries() {
+        let first = WgConfig::new_from_network_identity("ab", "c");
+        let second = WgConfig::new_from_network_identity("a", "bc");
+        assert_ne!(first.my_public_key(), second.my_public_key());
+        assert_ne!(first.peer_public_key(), second.peer_public_key());
+        let repeat = WgConfig::new_from_network_identity("ab", "c");
+        assert_eq!(first.my_public_key(), repeat.my_public_key());
+        assert_eq!(first.peer_public_key(), repeat.peer_public_key());
+        let explicit = WgConfig::new_internal([1; 32], [2; 32]);
+        let accepted = explicit.clone().for_accept();
+        assert_eq!(explicit.my_public_key(), accepted.my_public_key());
+        assert_eq!(explicit.peer_public_key(), accepted.peer_public_key());
     }
 }
 
@@ -172,7 +215,7 @@ impl Debug for WgPeerData {
 }
 
 impl WgPeerData {
-    #[tracing::instrument]
+    #[tracing::instrument(skip(zc_packet))]
     async fn handle_one_packet_from_me(&self, zc_packet: ZCPacket) -> Result<(), anyhow::Error> {
         let mut send_buf = WG_BUF_POOL.acquire();
 
@@ -183,18 +226,14 @@ impl WgPeerData {
         } else {
             zc_packet.convert_type(ZCPacketType::WG).into_bytes()
         };
-        tracing::trace!(?packet, "Sending packet to peer");
+        tracing::trace!(size = packet.len(), "Sending packet to peer");
 
         let encapsulate_result = {
             let mut peer = self.tunn.lock().await;
             peer.encapsulate(&packet, &mut send_buf)
         };
 
-        tracing::trace!(
-            ?encapsulate_result,
-            "Received {} bytes from me",
-            packet.len()
-        );
+        tracing::trace!(size = packet.len(), "Received packet from me");
 
         match encapsulate_result {
             TunnResult::WriteToNetwork(packet) => {
@@ -213,11 +252,8 @@ impl WgPeerData {
             TunnResult::Done => {
                 // Ignored
             }
-            other => {
-                tracing::error!(
-                    "Unexpected WireGuard state during encapsulation: {:?}",
-                    other
-                );
+            _ => {
+                tracing::error!("Unexpected WireGuard state during encapsulation");
             }
         };
         Ok(())
@@ -225,7 +261,7 @@ impl WgPeerData {
 
     /// WireGuard consumption task. Receives encrypted packets from the WireGuard endpoint,
     /// decapsulates them, and dispatches newly received IP packets.
-    #[tracing::instrument(skip(sink))]
+    #[tracing::instrument(skip(sink, recv_buf))]
     pub async fn handle_one_packet_from_peer<S: ZCPacketSink + Unpin>(
         &self,
         mut sink: S,
@@ -238,8 +274,6 @@ impl WgPeerData {
             let mut peer = self.tunn.lock().await;
             peer.decapsulate(None, data, &mut send_buf)
         };
-
-        tracing::debug!("Decapsulation result: {:?}", decapsulate_result);
 
         match decapsulate_result {
             TunnResult::WriteToNetwork(packet) => {
@@ -276,11 +310,7 @@ impl WgPeerData {
                 }
             }
             TunnResult::WriteToTunnelV4(packet, _) | TunnResult::WriteToTunnelV6(packet, _) => {
-                tracing::debug!(
-                    ?packet,
-                    "receive IP packet from peer: {} bytes",
-                    packet.len()
-                );
+                tracing::debug!(size = packet.len(), "receive IP packet from peer");
                 let mut b = BytesMut::new();
                 if self.internal_use {
                     b.resize(WG_TUNNEL_HEADER_SIZE, 0);
@@ -289,22 +319,19 @@ impl WgPeerData {
                     b.extend_from_slice(packet);
                 };
                 let zc_packet = ZCPacket::new_from_buf(b, ZCPacketType::WG);
-                tracing::trace!(?zc_packet, "forward zc_packet to sink");
+                tracing::trace!(size = zc_packet.buf_len(), "forward zc_packet to sink");
                 let ret = sink.send(zc_packet).await;
                 if ret.is_err() {
                     tracing::error!("Failed to send packet to tunnel: {:?}", ret);
                 }
             }
             _ => {
-                tracing::debug!(
-                    "Unexpected WireGuard state during decapsulation: {:?}",
-                    decapsulate_result
-                );
+                tracing::debug!("Unexpected WireGuard state during decapsulation");
             }
         }
     }
 
-    #[tracing::instrument]
+    #[tracing::instrument(skip(result))]
     #[async_recursion]
     async fn handle_routine_tun_result<'a: 'async_recursion>(&self, result: TunnResult<'a>) -> () {
         match result {
@@ -345,8 +372,8 @@ impl WgPeerData {
                 // Sleep for a bit
                 tokio::time::sleep(Duration::from_millis(250)).await;
             }
-            other => {
-                tracing::warn!("Unexpected WireGuard routine task state: {:?}", other);
+            _ => {
+                tracing::warn!("Unexpected WireGuard routine task state");
                 tokio::time::sleep(Duration::from_millis(250)).await;
             }
         };
@@ -610,7 +637,7 @@ impl WgTunnelListener {
 
             tracing::info!("New peer: {}", addr);
             // Accepted sessions already keep their UDP layer alive until close.
-            let mut wg = WgPeer::new(Box::new(()), session, config.clone(), addr);
+            let mut wg = WgPeer::new(Box::new(()), session, config.clone().for_accept(), addr);
             let (stream, sink) = wg.start_and_get_tunnel().split();
             wg.spawn_session_recv_task(None);
             let tunnel = Box::new(TunnelWrapper::new(
@@ -749,7 +776,7 @@ pub(crate) fn upgrade_accepted(
     let session = Arc::new(session) as Arc<dyn UdpSessionSocket>;
     let remote_addr = session.peer_addr()?;
     let local_addr = session.local_addr()?;
-    let mut wg_peer = WgPeer::new(Box::new(()), session, config, remote_addr);
+    let mut wg_peer = WgPeer::new(Box::new(()), session, config.for_accept(), remote_addr);
     let tunnel = wg_peer.start_and_get_tunnel();
     wg_peer.spawn_session_recv_task(None);
 

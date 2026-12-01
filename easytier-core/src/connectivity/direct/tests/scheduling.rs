@@ -506,6 +506,18 @@ async fn existing_or_new_ordinary_connection_prevents_fallback() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn malformed_advertised_listener_does_not_hide_valid_candidates() {
+    let (data, protocol, mut attempts) = connector(DialResult::Success, DialResult::Success);
+    let mut list = ip_list();
+    list.listeners.insert(0, Default::default());
+    data.try_direct_connect_with_ip_list(protocol.remote.my_peer_id(), list)
+        .await
+        .unwrap();
+    assert!(attempts.try_recv().is_ok());
+    stop(&data, &protocol).await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn interface_priority_stays_within_the_default_protocol_group() {
     for default_protocol in ["tcp", "ws"] {
         let (mut data, protocol, mut attempts) =
