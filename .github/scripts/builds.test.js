@@ -5,7 +5,7 @@ const validate = require('./validate-release-builds.js');
 
 const context = { repo: { owner: 'EasyTier', repo: 'EasyTier' } };
 const core = { info() {} };
-const workflows = ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml', 'awg-linux.yml'];
+const workflows = ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml'];
 
 function nightly(branches, successfulRuns = {}) {
   const f = { dispatched: [], retried: [], responses: {}, inspected: [], sleeps: 0 };
@@ -139,13 +139,12 @@ process.env.CORE_RUN_ID = '1';
 process.env.GUI_RUN_ID = '2';
 process.env.MOBILE_RUN_ID = '3';
 process.env.TEST_RUN_ID = '4';
-process.env.AWG_RUN_ID = '5';
 process.env.RELEASE_VERSION = 'v2.7.1-awg.1';
 
 const versionSha = 'a'.repeat(40);
 
 function releaseRuns() {
-  return ['core.yml', 'gui.yml', 'mobile.yml', 'test.yml', 'awg-linux.yml'].map(workflow => ({
+  return workflows.map(workflow => ({
     path: `.github/workflows/${workflow}`,
     status: 'completed',
     conclusion: 'success',
@@ -160,21 +159,29 @@ function releaseRuns() {
 function versionRelease(runs = releaseRuns(), options = {}) {
   const f = { release: options.release, uploaded: [], deleted: [], created: [], updated: [] };
   const names = ['easytier-linux-x86_64', 'easytier-gui-linux-x86_64', 'easytier-mobile-android-aarch64'];
+  const jobs = options.jobs || [{ name: 'Linux tests with AWG', status: 'completed', conclusion: 'success' }];
+  const actions = {
+    listWorkflowRunArtifacts() {},
+    listJobsForWorkflowRun() {},
+    async getWorkflowRun({ run_id }) {
+      return { data: runs[run_id - 1] };
+    },
+  };
   const github = {
-    async paginate(_method, request) {
-      if (request.run_id) {
+    async paginate(method, request) {
+      if (method === actions.listJobsForWorkflowRun) {
+        assert.equal(request.run_id, 4);
+        assert.equal(request.filter, 'all');
+        return jobs;
+      }
+      if (method === actions.listWorkflowRunArtifacts) {
         return options.artifacts || [{ id: request.run_id, name: names[request.run_id - 1], expired: false }];
       }
       if (request.release_id) return options.previousAssets || [];
       return f.release ? [f.release] : [];
     },
     rest: {
-      actions: {
-        listWorkflowRunArtifacts() {},
-        async getWorkflowRun({ run_id }) {
-          return { data: runs[run_id - 1] };
-        },
-      },
+      actions,
       git: {
         async getRef() {
           if (!options.tag) throw Object.assign(new Error('No tag'), { status: 404 });
@@ -213,7 +220,7 @@ test('release accepts successful full builds from one commit', async () => {
   const build = await versionRelease().validate();
   assert.equal(build.sha, versionSha);
   assert.equal(build.version, 'v2.7.1-awg.1');
-  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4 });
   assert.deepEqual(build.artifacts.core, [{ id: 1, name: 'easytier-linux-x86_64' }]);
   assert.deepEqual(Object.keys(build.artifacts), ['core', 'gui', 'mobile']);
 });
@@ -255,14 +262,19 @@ test('release rejects builds from different commits', async () => {
   await assert.rejects(versionRelease(runs).validate(), /same commit/);
 });
 
-test('release requires successful Test and AWG Linux from the exact build commit', async () => {
-  for (const index of [3, 4]) {
-    const failed = releaseRuns();
-    failed[index].conclusion = 'failure';
-    await assert.rejects(versionRelease(failed).validate(), /successful full build/);
-    const stale = releaseRuns();
-    stale[index].head_sha = 'b'.repeat(40);
-    await assert.rejects(versionRelease(stale).validate(), /same commit/);
+test('release requires successful Test from the exact build commit', async () => {
+  const failed = releaseRuns();
+  failed[3].conclusion = 'failure';
+  await assert.rejects(versionRelease(failed).validate(), /successful full build/);
+  const stale = releaseRuns();
+  stale[3].head_sha = 'b'.repeat(40);
+  await assert.rejects(versionRelease(stale).validate(), /same commit/);
+});
+
+test('release rejects full Test runs without successful Linux AWG tests', async () => {
+  for (const [name, conclusion] of [['Linux tests', 'success'], ['Linux tests with AWG', 'skipped']]) {
+    const jobs = [{ name, status: 'completed', conclusion }];
+    await assert.rejects(versionRelease(undefined, { jobs }).validate(), /must include successful Linux tests with AWG/);
   }
 });
 
@@ -341,7 +353,8 @@ test('release draft pins the validated SHA and uploads the packaged files', asyn
   assert.deepEqual(f.uploaded, build.assets);
   assert.equal(f.updated[0].target_commitish, versionSha);
   assert.equal(f.updated[0].draft, true);
-  assert.match(f.updated[0].body, /actions\/runs\/5/);
+  const linkedRuns = [...f.updated[0].body.matchAll(/actions\/runs\/(\d+)/g)].map(match => Number(match[1]));
+  assert.deepEqual(linkedRuns, [1, 2, 3, 4]);
 });
 
 test('release draft refuses publication when a maintainer published during packaging', async t => {

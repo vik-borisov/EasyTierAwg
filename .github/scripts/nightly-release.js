@@ -11,7 +11,16 @@ const artifactPatterns = {
   gui: /^easytier-gui-[\w.-]+$/,
   mobile: /^easytier-mobile-android-[\w.-]+$/,
 };
-const workflows = [...Object.keys(artifactPatterns), 'test', 'awg-linux'];
+const workflows = [...Object.keys(artifactPatterns), 'test'];
+
+async function hasSuccessfulAwgTests({ github, repository, runId }) {
+  // A failed-job rerun can reuse a successful Linux job from an earlier attempt.
+  const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+    ...repository, run_id: runId, filter: 'all', per_page: 100,
+  });
+  return jobs.some(job => job.name === 'Linux tests with AWG' &&
+    job.status === 'completed' && job.conclusion === 'success');
+}
 
 function selectArtifacts(uploaded, workflow) {
   const byName = new Map();
@@ -108,6 +117,10 @@ async function prepare({ github, context, core, sha }) {
     if (!run || run.head_sha !== sha || run.head_branch !== 'main' ||
         run.event !== 'workflow_dispatch' || run.conclusion !== 'success') {
       core.info(`Waiting for a successful full ${workflow} build at ${sha}.`);
+      return null;
+    }
+    if (workflow === 'test' && !await hasSuccessfulAwgTests({ github, repository, runId: run.id })) {
+      core.info(`Waiting for successful Linux tests with AWG at ${sha}.`);
       return null;
     }
     runs.push(run);
@@ -247,4 +260,4 @@ async function publish({ github, context, core, build, directory }) {
   core.info(`Updated nightly at ${build.sha}: ${release.html_url}`);
 }
 
-module.exports = { prepare, packageAssets, publish, releaseNotes, selectArtifacts };
+module.exports = { prepare, packageAssets, publish, releaseNotes, selectArtifacts, hasSuccessfulAwgTests };

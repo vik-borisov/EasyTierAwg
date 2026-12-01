@@ -7,13 +7,15 @@
 | PR targeting `main`/`develop`, or push to either branch | Core/Web `cargo check`: Linux x64, Windows x64, macOS ARM64 | Linux frontend build and Rust check | Android GUI and VPN tests, ARM64 AWG preview APK |
 | Push to `releases/**`, or manual dispatch | 17 targets and Magisk artifacts | Installers for 7 targets | APKs for 4 architectures |
 
-Full Core, GUI, and Mobile builds enable `amneziawg` in this fork. The
-separate **EasyTier AWG Linux** workflow runs on release branch pushes and
-can also be dispatched manually.
+Full Core, GUI, and Mobile builds enable `amneziawg` in this fork.
 
 Test runs CI script tests, fmt, clippy, WASI, Cargo.lock validation, and
 Linux tests for `easytier`/`easytier-core`, including `three_node`. Full mode
-also checks each `easytier` feature except `macos-ne`.
+also checks each `easytier` feature except `macos-ne`. On release branch pushes
+and manual runs, Test enables AWG and checks TUN, WG/AWG parity, mixed-mesh
+failover, and interoperability with both pinned `amneziawg-go` revisions.
+Enable `awg_benchmark` when dispatching Test to also measure throughput and
+latency and compare debug binary sizes.
 
 Linux tests run on one runner with 32 concurrent nextest processes. Network
 integration tests use separate namespaces and bridges for each test. Subnet
@@ -31,8 +33,8 @@ Core checks run independently; Web embedding is compiled only in full mode.
 Test skips the frontend build in ordinary mode; its test archive builds
 only Rust packages.
 
-PR runs can upload the test archive for reuse within CI. The dashboard is
-uploaded only in full mode.
+The Linux runner builds and runs its tests locally. The dashboard is uploaded
+only in full mode.
 Core binaries, GUI installers, release APKs, and Magisk artifacts require full
 mode. Ordinary Mobile checks use a temporary key and upload the APK as
 `easytier-mobile-check-android-aarch64` for device testing.
@@ -41,13 +43,13 @@ Compilation outputs are cached. Ordinary pushes do not cancel full builds.
 ## Nightly
 
 Scheduled at 03:17 Asia/Shanghai, or started manually on `main`. Check Core,
-GUI, Mobile, Test, and AWG Linux separately. Compare main HEAD with that workflow's latest
+GUI, Mobile, and Test separately. Compare main HEAD with that workflow's latest
 successful `workflow_dispatch` run: skip matching commits; dispatch otherwise.
 Core's `sign_windows` is set to `false` for nightly builds.
 
 Nightly waits for the dispatched runs, retrying failed jobs once. A second
 failure or a cancelled run fails Nightly and prevents publication. The build
-and wait job has a three-hour timeout. Once all five workflows succeed at the
+and wait job has a three-hour timeout. Once all four workflows succeed at the
 same commit, Nightly updates the rolling `nightly` prerelease using that commit,
 even if main advances while builds are running. If main changes between the
 dispatch requests and the builds target different commits, Nightly fails and
@@ -70,8 +72,8 @@ publish before the fork has a version release.
 ## Manual builds and releases
 
 To prepare a version, push a `releases/**` branch with these workflow files,
-or dispatch Core, GUI, Mobile, Test, and AWG Linux on the same branch. Record
-the five successful run IDs and launch **EasyTier Release** from `main`
+or dispatch Core, GUI, Mobile, and Test on the same branch. Record the four
+successful run IDs and launch **EasyTier Release** from `main`
 with a version such as `v2.7.1-awg`. The workflow checks the shared source
 commit, packages the assets with `SHA256SUMS`, and prepares a draft for
 review and manual publication.

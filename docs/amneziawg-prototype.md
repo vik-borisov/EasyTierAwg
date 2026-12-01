@@ -115,7 +115,7 @@ The interoperability test compares IPv4 and IPv6 packets sent in both directions
 
 The full test suite requires `iproute2`, `bridge-utils`, `iputils-ping`, `jq`, `iperf3`, `/dev/net/tun`, kernel WireGuard support and permission to manage network namespaces.
 
-The `EasyTier AWG Linux` workflow runs on `ubuntu-24.04` on pushes to `ci/awg-linux` or `ci/awg-linux/**`. You can also run it manually in Actions when the workflow is present on the default branch. It checks the `full,amneziawg` build, the standard build without AWG, an AWG library build without WG, the standard WG mesh and VPN portal, both pinned `amneziawg-go` revisions, and Linux TUN. [GitHub Actions workflow dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+The full `EasyTier Test` workflow runs the Linux AWG suite on release branch pushes and manual dispatches. The Linux runner tests the `full,amneziawg` build, an AWG library build without WG, the standard WG mesh and VPN portal, both pinned `amneziawg-go` revisions, and Linux TUN. Ordinary PR and branch checks use the standard build without AWG.
 
 You can run the TUN check on its own on Linux. The script creates two temporary network namespaces connected by a veth pair with an MTU of 1,280. It generates keys and verifies routing and bidirectional IPv4 ICMP delivery through the system TUN interfaces used by EasyTier.
 
@@ -139,7 +139,7 @@ sudo bash .github/scripts/test-wg-awg-linux-failover.sh \
   "$PWD/target/debug/easytier-core" "$PWD/target/debug/easytier-cli"
 ```
 
-The baseline benchmark runs WG and AWG on the same two-node IPv4 setup with an MTU of 1,380. For each transport, it sends 100 ICMP requests and runs one five-second TCP stream with `iperf3`. The `BASELINE` summary reports receiver throughput, p50/p95/p99 round-trip times, startup time including TUN and route setup, combined CPU usage and RSS for the two EasyTier processes, and the size of the shared debug build. CI also compares the size of `easytier-core` built with `full,amneziawg` and with `full`.
+The baseline benchmark runs WG and AWG on the same two-node IPv4 setup with an MTU of 1,380. For each transport, it sends 100 ICMP requests and runs one five-second TCP stream with `iperf3`. The `BASELINE` summary reports receiver throughput, p50/p95/p99 round-trip times, startup time including TUN and route setup, combined CPU usage and RSS for the two EasyTier processes, and the size of the shared debug build. Enable `awg_benchmark` when dispatching `EasyTier Test` to run the benchmark in CI and compare the size of `easytier-core` built with `full,amneziawg` and with `full`.
 
 ```sh
 sudo bash .github/scripts/test-wg-awg-linux-baseline.sh \

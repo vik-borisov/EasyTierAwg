@@ -24,10 +24,11 @@ function fixture() {
       { tag_name: 'v2.7.0', published_at: '2026-10-06', prerelease: true, html_url: 'version' },
       { tag_name: 'v2.8.0', published_at: '2026-10-12', draft: true },
     ],
-    runs: Object.fromEntries(['core', 'gui', 'mobile', 'test', 'awg-linux'].map((name, index) => [name, {
+    runs: Object.fromEntries(['core', 'gui', 'mobile', 'test'].map((name, index) => [name, {
       id: index + 1, name, head_sha: 'built', head_branch: 'main',
       event: 'workflow_dispatch', conclusion: 'success', html_url: `run/${index + 1}`,
     }])),
+    testJobs: [{ name: 'Linux tests with AWG', status: 'completed', conclusion: 'success' }],
     artifacts: {
       1: [{ id: 10, name: 'easytier-linux-x86_64' }, { id: 11, name: 'Easytier-Magisk' },
         { id: 12, name: 'signpath-unsigned-windows-x86_64' }],
@@ -66,6 +67,7 @@ function fixture() {
   };
   const actions = {
     async listWorkflowRuns(request) {
+      calls.push(['run', request.workflow_id]);
       assert.equal(request.branch, 'main');
       assert.equal(request.event, 'workflow_dispatch');
       assert.equal(request.status, 'success');
@@ -73,6 +75,7 @@ function fixture() {
       return { data: { workflow_runs: run ? [run] : [] } };
     },
     listWorkflowRunArtifacts() {},
+    listJobsForWorkflowRun() {},
   };
   const github = {
     rest: {
@@ -89,6 +92,11 @@ function fixture() {
       }
       if (method === repos.listReleaseAssets) return state.assets;
       if (method === actions.listWorkflowRunArtifacts) return state.artifacts[request.run_id];
+      if (method === actions.listJobsForWorkflowRun) {
+        assert.equal(request.run_id, state.runs.test.id);
+        assert.equal(request.filter, 'all');
+        return state.testJobs;
+      }
       if (method === repos.compareCommitsWithBasehead) {
         calls.push(['changelog', request.basehead]);
         assert.equal(request.per_page, 100);
@@ -114,7 +122,7 @@ test('nightly selects one main commit and uses the last published version, inclu
   assert.equal(build.sha, 'built');
   assert.equal(build.version, 'v2.7.0-awg');
   assert.ok(f.calls.some(call => call[0] === 'version' && call[1] === 'built'));
-  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4 });
   assert.deepEqual(build.artifacts.core.map(a => a.id), [10, 11]);
   assert.ok(f.calls.some(call => call[0] === 'changelog' && call[1] === 'v2.7.0...built'));
   assert.match(build.body, /Changes since \[v2.7.0\]/);
@@ -138,12 +146,18 @@ test('the first nightly can be prepared without a published fork release', async
   assert.ok(f.calls.every(([call]) => call !== 'changelog'));
 });
 
-test('nightly waits for every component and both test runs', async () => {
-  for (const workflow of ['core', 'gui', 'mobile', 'test', 'awg-linux']) {
+test('nightly waits for all full builds and the Test run', async () => {
+  for (const workflow of ['core', 'gui', 'mobile', 'test']) {
     const f = fixture();
     delete f.state.runs[workflow];
     assert.equal(await prepare(f), null);
   }
+});
+
+test('nightly waits for successful Linux AWG tests within Test', async () => {
+  const f = fixture();
+  f.state.testJobs[0].name = 'Linux tests';
+  assert.equal(await prepare(f), null);
 });
 
 test('nightly rejects a mismatched commit, branch, event or failed result', async () => {
@@ -156,8 +170,9 @@ test('nightly rejects a mismatched commit, branch, event or failed result', asyn
 
 test('nightly accepts successful failed-job reruns without requiring a new run ID', async () => {
   const f = fixture();
-  f.state.runs.gui.run_attempt = 2;
-  assert.equal((await prepare(f)).runs.gui, 2);
+  f.state.runs.test.run_attempt = 2;
+  f.state.testJobs[0].run_attempt = 1;
+  assert.equal((await prepare(f)).runs.test, 4);
 });
 
 test('nightly refuses missing or expired artifacts before changing a release', async () => {
@@ -185,6 +200,7 @@ test('duplicate completion events skip a fully published commit', async () => {
   f.state.release = { id: 100, body: 'Commit: [built](url)' };
   f.state.publishedComparison = 'identical';
   assert.equal(await prepare(f), null);
+  assert.ok(f.calls.every(([call]) => call !== 'run'));
 });
 
 test('nightly can resume an initial draft or an interrupted release-note update', async () => {
@@ -211,7 +227,7 @@ test('scheduled publication uses the completed commit even after main advances',
   const build = await prepare({ ...f, sha: 'built' });
   assert.equal(build.sha, 'built');
   assert.ok(f.calls.some(call => call[0] === 'compare' && call[1] === 'built...main-head'));
-  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4, 'awg-linux': 5 });
+  assert.deepEqual(build.runs, { core: 1, gui: 2, mobile: 3, test: 4 });
 });
 
 test('nightly requires a mutable release', async () => {

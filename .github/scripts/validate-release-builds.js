@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { selectArtifacts } = require('./nightly-release.js');
+const { selectArtifacts, hasSuccessfulAwgTests } = require('./nightly-release.js');
 
 async function releaseTarget({ github, context, version, sha }) {
   const repository = context.repo;
@@ -44,7 +44,6 @@ async function validate({ github, context, core }) {
     ['gui', process.env.GUI_RUN_ID],
     ['mobile', process.env.MOBILE_RUN_ID],
     ['test', process.env.TEST_RUN_ID],
-    ['awg-linux', process.env.AWG_RUN_ID],
   ];
   const build = { version, runs: {}, artifacts: {} };
   const repositoryName = `${context.repo.owner}/${context.repo.repo}`;
@@ -57,7 +56,7 @@ async function validate({ github, context, core }) {
       ...context.repo, run_id: Number(runId),
     });
     const fullBuild = run.event === 'workflow_dispatch' ||
-      (run.event === 'push' && (run.head_branch?.startsWith('releases/') || workflow === 'awg-linux'));
+      (run.event === 'push' && run.head_branch?.startsWith('releases/'));
     if (run.path !== `.github/workflows/${workflow}.yml` || run.status !== 'completed' ||
         run.conclusion !== 'success' || !fullBuild ||
         run.head_repository?.full_name !== repositoryName ||
@@ -65,10 +64,13 @@ async function validate({ github, context, core }) {
       throw new Error(`${workflow}.yml: run ${runId} must be a successful full build from this repository.`);
     }
     if (build.sha && run.head_sha !== build.sha) {
-      throw new Error('Core, GUI, Mobile, Test and AWG Linux must be built from the same commit.');
+      throw new Error('Core, GUI, Mobile and Test must be built from the same commit.');
     }
     build.sha = run.head_sha;
     build.runs[workflow] = Number(runId);
+    if (workflow === 'test' && !await hasSuccessfulAwgTests({ github, repository: context.repo, runId: Number(runId) })) {
+      throw new Error(`test.yml: run ${runId} must include successful Linux tests with AWG.`);
+    }
     if (['core', 'gui', 'mobile'].includes(workflow)) {
       const uploaded = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
         ...context.repo, run_id: Number(runId), per_page: 100,
