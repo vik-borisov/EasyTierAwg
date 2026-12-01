@@ -14,6 +14,7 @@ const props = defineProps<{
     amneziawgEnabled?: boolean;
     newConfigGenerator?: () => NetworkTypes.NetworkConfig;
     pauseAutoRefresh?: boolean;
+    saveToml?: (toml: string, instanceId: string) => Promise<void>;
 }>();
 
 const instanceId = defineModel('instanceId', {
@@ -324,22 +325,27 @@ const loadCurrentNetworkInfo = async () => {
 }
 
 const exportConfig = async () => {
-    if (!instanceId.value) {
+    const selected = instanceId.value;
+    if (!selected) {
         toast.add({ severity: 'error', summary: 'Error', detail: 'No network instance selected', life: 2000 });
         return;
     }
 
     try {
-        const { instance_id, ...networkConfig } = await props.api.get_network_config(instanceId.value!);
-        let { toml_config: tomlConfig, error } = await props.api.generate_config(networkConfig as NetworkTypes.NetworkConfig);
-        if (error) {
-            throw { response: { data: error } };
+        const { instance_id, ...networkConfig } = await props.api.get_network_config(selected);
+        const toml = await generateConfig(networkConfig as NetworkTypes.NetworkConfig);
+        if (!toml) {
+            throw new Error('Generated TOML is empty');
         }
-        exportTomlFile(tomlConfig ?? '', instanceId.value + '.toml');
+        if (props.saveToml) {
+            await props.saveToml(toml, selected);
+        } else {
+            exportTomlFile(toml, selected + '.toml');
+        }
     } catch (e: any) {
-        console.error(e);
-        toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to export network config, error: ' + JSON.stringify(e.response.data), life: 2000 });
-        return;
+        const details = e?.response?.data;
+        const message = details ? JSON.stringify(details) : e?.message ?? String(e);
+        toast.add({ severity: 'error', summary: t('web.device_management.export_config'), detail: message, life: 5000 });
     }
 }
 

@@ -1,6 +1,9 @@
 //! Portable normalization from the shared TOML model into one core instance.
 
-use std::{collections::BTreeSet, net::IpAddr};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    net::IpAddr,
+};
 
 use crate::{
     config::{
@@ -8,11 +11,12 @@ use crate::{
         gateway::{GatewayRuntimeConfig, ProxyRuntimeConfig},
         peers::{AclRuleConfig, HostRoutingPolicy, PeerRuntimeSnapshot, PublicIpv6ProviderConfig},
         runtime::CoreRuntimeConfig,
-        toml::{ConfigLoader as _, Flags, TomlConfig},
+        toml::{ConfigLoader as _, Flags, PeerConfig, TomlConfig},
     },
     connectivity::{
         direct::DirectConnectorOptions,
         manual::{ManualConnectorOptions, discovery::ManualEndpointDiscoveryConfig},
+        protocol::requires_verified_tls,
         stun::StunServerConfig,
     },
     gateway::vpn_portal::{PortalClientConfig, PortalRuntimeConfig},
@@ -33,6 +37,66 @@ use super::{CoreConnectivityConfig, CoreConnectivityMode, CoreInstanceConfig};
 const OSPF_UPDATE_MY_FOREIGN_NETWORK_INTERVAL_SEC: u64 = 10;
 const MAX_DIRECT_CONNS_PER_PEER_IN_FOREIGN_NETWORK: usize = 3;
 
+/// Explicitly shared endpoint URIs and identical public keys identify a single configured peer.
+fn group_peer_seeds(peers: Vec<PeerConfig>, verified_wss: bool) -> anyhow::Result<Vec<PeerConfig>> {
+    fn root(parent: &mut [usize], mut index: usize) -> usize {
+        while parent[index] != index {
+            parent[index] = parent[parent[index]];
+            index = parent[index];
+        }
+        index
+    }
+    let mut parent: Vec<_> = (0..peers.len()).collect();
+    let mut addresses = BTreeMap::new();
+    let mut keys = BTreeMap::new();
+    for (i, peer) in peers.iter().enumerate() {
+        let previous = peer
+            .peer_public_key
+            .as_ref()
+            .and_then(|k| keys.insert(k, i));
+        for other in previous.into_iter().chain(
+            std::iter::once(&peer.uri)
+                .chain(&peer.alternatives)
+                .filter_map(|uri| addresses.insert(uri, i)),
+        ) {
+            let a = root(&mut parent, i);
+            let b = root(&mut parent, other);
+            parent[a.max(b)] = a.min(b);
+        }
+    }
+    let verifies_certificate = |url: &url::Url| {
+        requires_verified_tls(url) || verified_wss && url.scheme() == "wss"
+    };
+    let mut groups = BTreeMap::<usize, PeerConfig>::new();
+    for (i, peer) in peers.into_iter().enumerate() {
+        let group = groups
+            .entry(root(&mut parent, i))
+            .or_insert_with(|| PeerConfig {
+                uri: peer.uri.clone(),
+                alternatives: vec![],
+                peer_public_key: None,
+            });
+        if let Some(key) = peer.peer_public_key {
+            anyhow::ensure!(
+                group.peer_public_key.as_ref().is_none_or(|old| old == &key),
+                "conflicting peer public keys for overlapping endpoints"
+            );
+            group.peer_public_key = Some(key);
+        }
+        let mut primary = peer.uri;
+        if verifies_certificate(&primary) && !verifies_certificate(&group.uri) {
+            std::mem::swap(&mut primary, &mut group.uri);
+            group.alternatives.retain(|u| u != &group.uri);
+        }
+        for uri in std::iter::once(primary).chain(peer.alternatives) {
+            if uri != group.uri && !group.alternatives.contains(&uri) {
+                group.alternatives.push(uri);
+            }
+        }
+    }
+    Ok(groups.into_values().collect())
+}
+
 /// Host facts and policy that cannot be derived from the shared TOML model.
 ///
 /// This input deliberately contains no routes, ACL, peer, gateway, listener,
@@ -41,6 +105,7 @@ const MAX_DIRECT_CONNS_PER_PEER_IN_FOREIGN_NETWORK: usize = 3;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoreInstanceHostConfig {
     pub hostname_fallback: Option<String>,
+    pub transport_history_dir: Option<std::path::PathBuf>,
     pub host_routing: HostRoutingPolicy,
     pub force_exit_node: bool,
     pub allow_interface_bind: bool,
@@ -67,6 +132,7 @@ impl Default for CoreInstanceHostConfig {
     fn default() -> Self {
         Self {
             hostname_fallback: None,
+            transport_history_dir: None,
             host_routing: HostRoutingPolicy::default(),
             force_exit_node: false,
             allow_interface_bind: true,
@@ -268,11 +334,24 @@ impl CoreInstanceConfig {
             _ => host.hostname_fallback.clone().unwrap_or_default(),
         };
         let acl = config.get_acl();
-        let peers = config
-            .get_peers()
+        let peers = group_peer_seeds(config.get_peers(), config.transport_tls_configured())?
             .into_iter()
-            .filter(|peer| host.accepts_runtime_url(&peer.uri))
+            .filter(|peer| {
+                host.accepts_runtime_url(&peer.uri)
+                    || peer
+                        .alternatives
+                        .iter()
+                        .any(|uri| host.accepts_runtime_url(uri))
+            })
             .collect::<Vec<_>>();
+        let endpoint_pins: BTreeMap<_, _> = peers
+            .iter()
+            .flat_map(|peer| {
+                std::iter::once(&peer.uri)
+                    .chain(&peer.alternatives)
+                    .map(|uri| (uri.clone(), peer.peer_public_key.clone()))
+            })
+            .collect();
         let proxy_networks = if host.ignore_unsupported_config && !host.proxy_enabled {
             Vec::new()
         } else {
@@ -333,10 +412,9 @@ impl CoreInstanceConfig {
                 host_routing: host.host_routing,
                 acl: acl.clone(),
                 easytier_version: host.easytier_version.clone(),
-                pinned_peers: peers
+                pinned_peers: endpoint_pins
                     .iter()
-                    .cloned()
-                    .map(|peer| (peer.uri, peer.peer_public_key))
+                    .map(|(uri, pin)| (uri.clone(), pin.clone()))
                     .collect(),
                 ospf_update_my_foreign_network_interval_sec:
                     OSPF_UPDATE_MY_FOREIGN_NETWORK_INTERVAL_SEC,
@@ -456,7 +534,7 @@ impl CoreInstanceConfig {
                         .collect(),
                 }),
             connectivity: CoreConnectivityConfig {
-                initial_peers: peers.into_iter().map(|peer| peer.uri).collect(),
+                initial_peers: peers.iter().map(|peer| peer.uri.clone()).collect(),
                 listeners,
                 runtime,
                 startup_plan: super::CoreInstanceStartupPlan {
@@ -479,6 +557,20 @@ impl CoreInstanceConfig {
                     ..Default::default()
                 },
                 manual: ManualConnectorOptions {
+                    has_transport_tls: config.transport_tls_configured(),
+                    history_dir: host
+                        .transport_history_dir
+                        .as_ref()
+                        .map(|dir| dir.join(instance_id.to_string())),
+                    peer_pins: endpoint_pins
+                        .into_iter()
+                        .filter_map(|(uri, pin)| pin.map(|key| (uri, key)))
+                        .collect(),
+                    peer_alternatives: peers
+                        .into_iter()
+                        .filter(|peer| !peer.alternatives.is_empty())
+                        .map(|peer| (peer.uri, peer.alternatives))
+                        .collect(),
                     bind_device: flags.bind_device,
                     allow_interface_bind: host.allow_interface_bind,
                     tcp_bind: tcp_bind.clone(),
@@ -505,6 +597,53 @@ mod tests {
     use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 
     use super::*;
+
+    #[test]
+    fn existing_peer_rows_with_a_shared_key_form_one_group() {
+        let cfg = TomlConfig::new_from_str(
+            r#"
+            [[peer]]
+            uri = "awg://host.example:11011"
+            peer_public_key = "one"
+            [[peer]]
+            uri = "wss://host.example:24443/"
+            peer_public_key = "one"
+            [[peer]]
+            uri = "tcp://host.example:12000"
+            peer_public_key = "two"
+        "#,
+        )
+        .unwrap();
+        let groups = group_peer_seeds(cfg.get_peers(), false).unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(
+            groups[0].alternatives[0].as_str(),
+            "wss://host.example:24443/"
+        );
+        assert!(groups[1].alternatives.is_empty());
+    }
+
+    #[test]
+    fn alternative_endpoints_inherit_peer_pin_and_reject_conflicts() {
+        let source = r#"[[peer]]
+            uri = "udp://one.example:11010"
+            alternatives = ["wss://one.example/"]
+            peer_public_key = "first"
+        "#;
+        let cfg = TomlConfig::new_from_str(source).unwrap();
+        let normalized = CoreInstanceConfig::from_toml(&cfg).unwrap();
+        assert!(
+            normalized
+                .peer
+                .snapshot
+                .pinned_peers
+                .contains(&("wss://one.example/".parse().unwrap(), Some("first".into())))
+        );
+        let conflict =
+            format!("{source}\n[[peer]]\nuri='wss://one.example/'\npeer_public_key='second'");
+        let cfg = TomlConfig::new_from_str(&conflict).unwrap();
+        assert!(CoreInstanceConfig::from_toml(&cfg).is_err());
+    }
 
     #[test]
     fn udp_fec_rejects_mtu_overhead_underflow() {

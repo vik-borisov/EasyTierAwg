@@ -111,6 +111,8 @@ http = { version = "1", default-features = false, features = [
 ], optional = true }
 rcgen = { version = "0.14.10", optional = true }
 tokio-rustls = { workspace = true, optional = true }
+webpki-roots = { version = "1.0", optional = true }
+rustls-pemfile = { version = "2", optional = true }
 
 # for tap device
 tun = { package = "tun-easytier", git = "https://github.com/EasyTier/rust-tun", rev = "43621f70b02c47086b40d34fdde997719668a6c0", features = [
@@ -330,6 +332,7 @@ default = [
     "cli",
     "wireguard",
     "websocket",
+    "transport-tls",
     "smoltcp",
     "tun",
     "socks5",
@@ -358,6 +361,7 @@ full = [
     "socks5",
     "kcp",
     "quic",
+    "transport-tls",
     "faketcp",
     "magic-dns",
     "zstd",
@@ -372,7 +376,8 @@ full = [
 cli = ["management", "dep:tabled", "dep:humansize", "dep:terminal_size", "dep:unicode-width", "dep:sha2"]
 wireguard = ["vpn-portal", "dep:boringtun", "dep:hkdf", "dep:sha2", "ring-crypto", "easytier-proto/wireguard"]
 amneziawg = ["dep:boringtun-amneziawg", "dep:chacha20", "dep:hkdf", "dep:sha2", "rustls/std"]
-quic = ["wrapped-transport", "easytier-core/proxy-packet", "dep:quinn", "dep:quinn-proto", "dep:seahash", "dep:rustls", "easytier-proto/quic"]
+quic = ["wrapped-transport", "transport-tls", "easytier-core/proxy-packet", "dep:quinn", "dep:quinn-proto", "dep:seahash", "dep:rustls", "dep:rcgen", "dep:webpki-roots", "easytier-proto/quic"]
+transport-tls = ["dep:tokio-rustls", "dep:rustls", "dep:rcgen", "dep:webpki-roots", "dep:rustls-pemfile", "easytier-core/proxy-packet"]
 kcp = ["wrapped-transport", "easytier-core/proxy-packet", "dep:kcp-sys"]
 mimalloc = ["dep:mimalloc"]
 aes-gcm = ["easytier-core/aes-gcm"]
@@ -382,12 +387,14 @@ tun = ["dep:tun", "dep:smoltcp", "linux-netlink", "tokio/rt-multi-thread"]
 linux-netlink = ["dep:netlink-sys"]
 proxy-cidr-monitor = ["easytier-core/proxy-cidr-monitor"]
 websocket = [
+    "transport-tls",
     "dep:tokio-websockets",
     "dep:forwarded-header-value",
     "dep:http",
     "dep:rcgen",
     "dep:tokio-rustls",
     "dep:rustls",
+    "dep:webpki-roots",
     "easytier-proto/websocket",
 ]
 smoltcp = ["easytier-core/proxy-smoltcp-stack"]

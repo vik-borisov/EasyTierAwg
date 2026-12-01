@@ -449,6 +449,9 @@ where
             .map(|snapshot| PeerInfo {
                 peer_id: snapshot.peer_id,
                 default_conn_id: snapshot.default_conn_id.map(Into::into),
+                selection_reason: snapshot.selection_reason,
+                last_switch_unix_ms: snapshot.last_switch_unix_ms,
+                standby_conn_id: snapshot.standby_conn_id,
                 directly_connected_conns: snapshot
                     .directly_connected_conns
                     .into_iter()

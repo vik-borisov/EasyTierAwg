@@ -318,6 +318,8 @@ mapped_listeners_help: |
   例如：tcp://123.123.123.123:11223，可以指定多个。
 
 status:
+  standby: 备用连接
+  switch_reason: 切换原因
   version: 内核版本
   local: 本机
   server: 服务器

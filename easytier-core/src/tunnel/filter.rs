@@ -206,6 +206,10 @@ where
         self.inner.info()
     }
 
+    fn metadata(&self) -> super::TunnelMetadata {
+        self.inner.metadata()
+    }
+
     fn split(
         &self,
     ) -> (

@@ -8,6 +8,7 @@ rust-version.workspace = true
 crate-type = ["staticlib", "rlib"]
 
 [features]
+default = ["amneziawg"]
 amneziawg = ["easytier-ffi/amneziawg"]
 
 [dependencies]

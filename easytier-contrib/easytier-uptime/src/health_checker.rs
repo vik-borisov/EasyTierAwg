@@ -378,6 +378,7 @@ impl HealthChecker {
     ) -> anyhow::Result<TomlConfigLoader> {
         let cfg = TomlConfigLoader::default();
         cfg.set_peers(vec![PeerConfig {
+            alternatives: Vec::new(),
             uri: format!(
                 "{}://{}:{}",
                 node_info.protocol, node_info.host, node_info.port

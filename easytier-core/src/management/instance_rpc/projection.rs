@@ -33,7 +33,7 @@ where
     use crate::config::toml::ConfigLoader as _;
 
     instance
-        .toml_config()
+        .export_config()
         .ok_or_else(|| anyhow::anyhow!("shared TOML configuration is not available"))
         .map(|config| config.dump())
 }

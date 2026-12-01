@@ -242,6 +242,69 @@ Core owns:
   scheduling, running-listener registry, and orderly shutdown.
 
 Native protocol Adapters own WebSocket/WSS, QUIC, WireGuard, and KCP engines.
+The native config-server client verifies WSS certificates against the bundled
+Mozilla roots and checks the configured hostname or IP address before sending
+the HTTP upgrade request. The client removes the final management-token segment
+from the upgrade path and preserves the preceding reverse-proxy route. Config-server
+deployments using an automatically generated self-signed WSS certificate need TLS
+termination with a certificate trusted by these roots when upgrading clients.
+Peer WSS uses TLS 1.3 and an ephemeral certificate, with identity checked by the
+overlay handshake. Its HTTP upgrade and certificate are encrypted. The configured
+DNS hostname remains visible in SNI, and IP endpoints send no DNS SNI. IP addresses,
+ports, packet sizes, timing and TLS/QUIC negotiation metadata remain observable.
+
+External `quic://` tunnels use standard QUIC v1 with TLS 1.3 and encrypted stream
+payloads. Upgrade both endpoints together. These listeners and dialers reject
+the previous checksum-only protocol and provide no plaintext downgrade. Management
+QUIC clients additionally require a publicly trusted certificate matching the
+configured hostname or IP before sending credentials. A native peer listener's
+ephemeral certificate authenticates through the overlay and requires a compatible
+trusted QUIC ingress for management use.
+
+The QUIC proxy's separate checksum-only ETQ1/v1 framing runs through wrapped
+transport datagrams carried by the existing overlay peer link. It opens no
+physical UDP listener. Its confidentiality depends on that overlay link's
+encryption. Disabling overlay encryption removes this protection. Plain `ws://`
+exposes its HTTP upgrade and relies on overlay encryption for subsequent traffic.
+Management `ws://` is an explicitly insecure transport when management secure mode
+is disabled. Its token is carried by the subsequent management session, outside
+the HTTP upgrade path.
+
+Secure Mode uses a new peer handshake on every transport, including TCP, UDP,
+FakeTCP and WebSocket. The three Noise XX handshake messages carry empty
+application payloads. The peers then exchange network names, capabilities and
+role-specific proofs on the encrypted channel. A configured server key pin is
+checked before the initiator sends its identity. An unpinned endpoint can still
+learn the connecting network's name by participating in the handshake.
+The responder binds the session to the remote static key before issuing a root.
+Authenticated links joining the same generation share its counters. Recovery
+after a peer loses its session state establishes a new random root. Update both
+peers together. Administratively disabling Secure Mode permits the ordinary
+handshake, whose name and reusable network digest are visible on plain transports.
+The new network digest requires coordinated upgrades for those peers too.
+Plain TCP, UDP and FakeTCP expose EasyTier framing and numeric peer IDs even
+when Secure Mode encrypts the application payload.
+
+The built-in `wg://` network profile derives distinct role keys with HKDF-SHA256.
+Update both endpoints together and regenerate seed-derived portal profiles.
+The standard WireGuard packet format remains
+identifiable. AWG uses a separate network-derived key to protect packet headers,
+and its built-in profile also requires updated peers. An empty shared secret
+makes network-derived bootstrap keys reproducible from the name.
+
+The shared central Gateway requests an optional Noise NN routing exchange after
+receiving the opaque peer XX first flight. The client sends a fixed-size encrypted
+routing hint. Pinned clients send only the expected server public key, and other
+clients send a mesh name of up to 1021 UTF-8 bytes. The NN channel protects the hint
+against passive observation. The hint supplies no admission authority. The Gateway
+replays the original XX first flight into the selected instance, whose existing
+static key, pin verification, secret proof and tenant admission remain authoritative.
+The routing exchange has a three-second deadline and shares the listener's limit
+of 32 pending connections. Shared Gateways and secure clients require a coordinated
+upgrade for this private handshake format. The Go SDK embeds a prebuilt WASM guest.
+Its release must regenerate the guest and matching Go bindings from the same
+committed core revision using the procedure in `easytier-go/README.md`.
+
 Unix and FakeTCP are socket resources that feed a core protocol upgrader; they
 are not independent owners of EasyTier peer state.
 
@@ -264,6 +327,23 @@ state; it must not advertise or partially activate the unavailable transport.
 - TCP and UDP hole-punch state machines;
 - UDP port-mapping policy and lease lifecycle;
 - conversion of successful sockets into protocol-upgrade requests.
+
+Manual peers keep their original `[[peer]].uri` as a bootstrap address. An
+invitation from `easytier-cli peer invite --output invitation.toml` includes the
+node's known reachable listener addresses and its Secure Mode public key.
+The client can also use configured DNS or HTTPS discovery, previously verified
+addresses, and listener announcements from the authenticated peer, including over
+a relay. A single legacy URI remains sufficient when it is reachable. A first
+connection with only an unreachable URI requires another source of addresses.
+
+The Rust coordinator runs by default. It prefers a previously successful
+transport for the current network and starts a second attempt after one second,
+preferably over a different outer protocol family. It retains a warm standby
+on desktop and router builds and probes alternatives on mobile when the path
+changes or its quality degrades. During an orderly switch, active flows can use
+their old connection for up to 30 seconds. When that connection closes, the
+surviving connection carries those flows immediately. Each path maintains its
+own quality measurements and frame-size budget.
 
 The Host owns DNS execution, socket syscalls, interface enumeration, bind
 device/mark/namespace operations, and concrete UPnP/NAT-PMP calls. STUN-only

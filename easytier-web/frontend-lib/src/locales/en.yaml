@@ -318,6 +318,8 @@ mapped_listeners_help: |
   e.g.: tcp://123.123.123.123:11223, can specify multiple.
 
 status:
+  standby: Standby
+  switch_reason: Last switch
   version: Version
   local: Local
   server: Server

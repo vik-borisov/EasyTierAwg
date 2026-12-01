@@ -7,6 +7,7 @@ use std::{
     time::Duration,
 };
 
+use super::path_quality::{PathQuality, ProbeOutcome};
 use rand::{Rng, thread_rng};
 use tokio::{
     sync::{broadcast, mpsc::error::TrySendError},
@@ -166,6 +167,7 @@ impl PingIntervalController {
 
 pub struct PeerConnPinger {
     pub(super) fast_ping: Arc<AtomicBool>,
+    pub(super) quality: Arc<parking_lot::Mutex<PathQuality>>,
     my_peer_id: PeerId,
     peer_id: PeerId,
     sink: MpscTunnelSender,
@@ -206,6 +208,7 @@ impl PeerConnPinger {
         Self {
             my_peer_id,
             fast_ping: Arc::new(AtomicBool::new(false)),
+            quality: Default::default(),
             peer_id,
             sink,
             latency_stats,
@@ -243,7 +246,8 @@ impl PeerConnPinger {
                 match receiver.recv().await {
                     Ok(p) => {
                         let payload = p.payload();
-                        let Ok(seq_buf) = payload[0..4].try_into() else {
+                        let Some(seq_buf) = payload.get(..4).and_then(|seq| seq.try_into().ok())
+                        else {
                             tracing::debug!("pingpong recv invalid packet, continue");
                             continue;
                         };
@@ -338,6 +342,13 @@ impl PeerConnPinger {
                 .do_pingpong_once(&mut receiver, req_seq, liveness_token)
                 .await;
             req_seq = req_seq.wrapping_add(1);
+
+            let outcome = match &ret {
+                Ok(PingResponse::Pong(us)) => ProbeOutcome::Pong(*us as u64),
+                Ok(PingResponse::LivenessEcho) => ProbeOutcome::Echo,
+                Err(_) => ProbeOutcome::Failed,
+            };
+            self.quality.lock().record(Instant::now(), outcome);
 
             if let Ok(response) = &ret {
                 // A liveness echo proves reachability, not prompt delivery of a

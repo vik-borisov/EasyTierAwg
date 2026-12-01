@@ -91,6 +91,9 @@ use crate::proto::peer_rpc::{
 pub struct PeerSnapshot {
     pub peer_id: PeerId,
     pub default_conn_id: Option<PeerConnId>,
+    pub standby_conn_id: String,
+    pub selection_reason: String,
+    pub last_switch_unix_ms: Option<u64>,
     pub directly_connected_conns: Vec<PeerConnId>,
     pub conns: Vec<PeerConnInfo>,
 }
@@ -373,11 +376,21 @@ impl RouteAlgoInst {
     }
 }
 
-fn network_secret_digest_is_empty(network: &NetworkIdentity) -> bool {
-    network
-        .network_secret_digest
-        .as_ref()
-        .is_none_or(|d| d.iter().all(|b| *b == 0))
+fn same_network_identity_matches(
+    local: &NetworkIdentity,
+    remote: &NetworkIdentity,
+    secure: bool,
+) -> bool {
+    if local.network_name != remote.network_name {
+        return false;
+    }
+    let nonzero_digest =
+        |identity: &NetworkIdentity| identity.secret_digest().filter(|digest| *digest != [0; 32]);
+    match (nonzero_digest(local), nonzero_digest(remote)) {
+        (Some(local), Some(remote)) => local == remote,
+        // Only a completed secure handshake can admit credential-only peers.
+        _ => secure,
+    }
 }
 
 pub(crate) async fn add_new_peer_conn(
@@ -396,20 +409,7 @@ pub(crate) async fn add_new_peer_conn(
         ));
     }
 
-    // For credential nodes, network_secret_digest is either None or all-zeros
-    // (all-zeros when received over the wire via handshake).
-    // In this case, only compare network_name.
-    let my_digest_empty = network_secret_digest_is_empty(local_identity);
-    let peer_digest_empty = network_secret_digest_is_empty(&peer_identity);
-
-    let identity_ok = if my_digest_empty || peer_digest_empty {
-        // Credential node: only check network_name
-        local_identity.network_name == peer_identity.network_name
-    } else {
-        local_identity == &peer_identity
-    };
-
-    if !identity_ok {
+    if !same_network_identity_matches(local_identity, &peer_identity, local_secure_mode) {
         return Err(Error::SecretKeyError(
             "network identity not match".to_string(),
         ));
@@ -841,19 +841,7 @@ impl PeerManagerCore {
         }
         validate_portable_routes(&runtime.core.routes)?;
 
-        if let (Some(_), Some(expected_digest)) = (
-            runtime.network_identity.network_secret.as_ref(),
-            runtime.network_identity.network_secret_digest.as_ref(),
-        ) {
-            let mut identity = runtime.network_identity.clone();
-            identity.network_secret_digest = None;
-            let derived_digest = identity
-                .secret_digest()
-                .expect("identity with a secret should derive a digest");
-            if &derived_digest != expected_digest {
-                anyhow::bail!("network secret does not match the configured digest");
-            }
-        }
+        runtime.network_identity.validate_local_secret_digest()?;
         if runtime.network_identity.network_secret.is_none()
             && runtime
                 .network_identity
@@ -1239,17 +1227,21 @@ impl PeerManagerCore {
 
         let mut snapshots = Vec::with_capacity(peers.len());
         for peer_id in peers {
-            let conns = if let Some(conns) = self.peers.list_peer_conns(peer_id).await {
-                conns
-            } else {
-                foreign_peer_map
-                    .list_peer_conns(peer_id)
-                    .await
-                    .unwrap_or_default()
+            let Some(peer) = self
+                .peers
+                .get_peer_by_id(peer_id)
+                .or_else(|| foreign_peer_map.get_peer_by_id(peer_id))
+            else {
+                continue;
             };
+            let conns = peer.list_peer_conns().await;
+            let path = peer.path_status();
             snapshots.push(PeerSnapshot {
                 peer_id,
-                default_conn_id: self.peers.get_peer_default_conn_id(peer_id).await,
+                default_conn_id: path.active,
+                standby_conn_id: path.standby.map(|id| id.to_string()).unwrap_or_default(),
+                selection_reason: path.reason.to_owned(),
+                last_switch_unix_ms: path.last_switch_unix_ms,
                 directly_connected_conns: self
                     .peers
                     .get_directly_connections_by_peer_id(peer_id)
@@ -1636,6 +1628,10 @@ impl PeerManagerCore {
         self.peer_connection_admission
             .add_client_tunnel_with_peer_id_hint(tunnel, origin, peer_id_hint)
             .await
+    }
+
+    pub(crate) fn client_admission(&self) -> &PeerConnectionAdmission {
+        &self.peer_connection_admission
     }
 
     pub(crate) async fn add_attached_ring_client_tunnel(
@@ -2082,6 +2078,19 @@ impl PeerConnectionAdmission {
         origin: PeerConnectionOrigin,
         peer_id_hint: Option<PeerId>,
     ) -> Result<(PeerId, PeerConnId), Error> {
+        let peer = self
+            .authenticate_client(tunnel, origin, peer_id_hint, None)
+            .await?;
+        self.admit_client(peer).await
+    }
+
+    pub(crate) async fn authenticate_client(
+        &self,
+        tunnel: Box<dyn Tunnel>,
+        origin: PeerConnectionOrigin,
+        peer_id_hint: Option<PeerId>,
+        expected_key: Option<[u8; 32]>,
+    ) -> Result<PeerConn, Error> {
         let mut peer = PeerConn::new_with_peer_id_hint_and_origin(
             self.my_peer_id,
             self.context.clone(),
@@ -2090,13 +2099,23 @@ impl PeerConnectionAdmission {
             self.peer_session_store.clone(),
             origin,
         );
+        peer.set_expected_remote_key(expected_key);
         peer.do_handshake_as_client().await?;
+        if peer_id_hint.is_some_and(|expected| expected != peer.get_peer_id()) {
+            return Err(Error::SecretKeyError(
+                "unexpected remote peer ID".to_owned(),
+            ));
+        }
+        Ok(peer)
+    }
+
+    pub(crate) async fn admit_client(&self, peer: PeerConn) -> Result<(PeerId, PeerConnId), Error> {
         let conn_id = peer.get_conn_id();
         let peer_id = peer.get_peer_id();
         let local_identity = self.context.network_identity();
         let is_local_network =
             peer.get_network_identity().network_name == local_identity.network_name;
-        if origin == PeerConnectionOrigin::Attached && !is_local_network {
+        if peer.is_attached() && !is_local_network {
             return Err(Error::SecretKeyError(
                 "attached ring peer must belong to the local network".to_string(),
             ));
@@ -4201,6 +4220,24 @@ mod tests {
             assert_eq!(received.payload(), bytes);
         }
         core.clear_resources().await;
+    }
+
+    #[test]
+    fn ordinary_handshake_requires_a_nonzero_matching_network_digest() {
+        let local = NetworkIdentity::new("mesh".into(), "network-secret".into());
+        let mut remote = NetworkIdentity::new_credential("mesh".into());
+        assert!(!super::same_network_identity_matches(
+            &local, &remote, false
+        ));
+        remote.network_secret_digest = Some([0; 32]);
+        assert!(!super::same_network_identity_matches(
+            &local, &remote, false
+        ));
+        assert!(super::same_network_identity_matches(&local, &remote, true));
+        remote.network_secret_digest = local.secret_digest();
+        assert!(super::same_network_identity_matches(&local, &remote, false));
+        remote.network_name = "other".into();
+        assert!(!super::same_network_identity_matches(&local, &remote, true));
     }
 
     fn set_packet_destination(packet: &mut [u8], destination: IpAddr) {

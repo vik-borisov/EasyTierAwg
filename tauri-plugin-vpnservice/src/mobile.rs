@@ -29,6 +29,33 @@ pub struct Vpnservice<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> Vpnservice<R> {
     #[cfg(target_os = "android")]
+    pub async fn on_network_path_changed(
+        &self,
+        notify: impl Fn() + Send + Sync + 'static,
+    ) -> crate::Result<()> {
+        #[derive(serde::Serialize)]
+        struct Listener {
+            event: &'static str,
+            handler: tauri::ipc::Channel<()>,
+        }
+
+        let handler = tauri::ipc::Channel::new(move |_| {
+            notify();
+            Ok(())
+        });
+        self.0
+            .run_mobile_plugin_async(
+                "registerListener",
+                Listener {
+                    event: "network_path_changed",
+                    handler,
+                },
+            )
+            .await
+            .map_err(Into::into)
+    }
+
+    #[cfg(target_os = "android")]
     pub fn read_management_snapshot(&self) -> crate::Result<Option<String>> {
         #[derive(serde::Deserialize)]
         struct Response {

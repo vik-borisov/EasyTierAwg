@@ -46,6 +46,12 @@ message PeerConnInfo {
   peer_rpc.SecureAuthLevel secure_auth_level = 13;
   peer_rpc.PeerIdentityType peer_identity_type = 14;
   PeerConnFecStats fec = 15;
+  uint32 quality_samples = 16;
+  optional uint64 quality_rtt_us = 17;
+  optional float quality_loss_rate = 18;
+  string transport_profile = 19;
+  // Maximum EasyTier frame bytes, including the peer header, sent without transport fragmentation.
+  optional uint32 unfragmented_frame_bytes = 20;
 }
 
 
@@ -54,6 +60,9 @@ message PeerInfo {
   repeated PeerConnInfo conns = 2;
   common.UUID default_conn_id = 3;
   repeated common.UUID directly_connected_conns = 4;
+  string selection_reason = 5;
+  optional uint64 last_switch_unix_ms = 6;
+  string standby_conn_id = 7;
 }
 
 message ListPeerRequest { InstanceIdentifier instance = 1; }

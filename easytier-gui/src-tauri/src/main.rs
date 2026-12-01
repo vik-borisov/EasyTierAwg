@@ -1,6 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() -> std::process::ExitCode {
+    #[cfg(target_os = "macos")]
+    if let Some(status) = app_lib::macos_export::run_export_writer() {
+        return status;
+    }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if std::env::args_os()
         .nth(1)

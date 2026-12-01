@@ -28,7 +28,7 @@ export function peerConns(info: PeerRoutePair) {
   return info.peer?.conns || []
 }
 
-function defaultConnId(info: PeerRoutePair) {
+export function defaultConnId(info: PeerRoutePair) {
   const defaultConn = info.peer?.default_conn_id
   if (!defaultConn)
     return undefined
@@ -66,7 +66,7 @@ export function latencyMs(info: PeerRoutePair) {
     if (!conn.stats)
       continue
 
-    const latencyUs = numericValue(conn.stats.latency_us)
+    const latencyUs = numericValue(conn.quality_rtt_us ?? conn.stats.latency_us)
     if (latencyUs === undefined)
       continue
 
@@ -84,7 +84,7 @@ export function latencyMs(info: PeerRoutePair) {
 
 export function lossRate(info: PeerRoutePair) {
   for (const conn of defaultConnFirst(info)) {
-    const loss = numericValue(conn.loss_rate ?? 0)
+    const loss = numericValue(conn.quality_loss_rate ?? conn.loss_rate ?? 0)
     if (loss === undefined)
       continue
 

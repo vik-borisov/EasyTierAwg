@@ -9,7 +9,9 @@ use std::{
     sync::OnceLock,
 };
 
-const IP_SCHEMES: &[&str] = &["tcp", "udp", "wg", "awg", "quic", "ws", "wss", "faketcp"];
+const IP_SCHEMES: &[&str] = &[
+    "tcp", "tcp+tls", "udp", "udp+quic", "wg", "awg", "quic", "ws", "wss", "faketcp",
+];
 
 include!(concat!(env!("OUT_DIR"), "/common.rs"));
 include!(concat!(env!("OUT_DIR"), "/common.serde.rs"));
@@ -516,6 +518,15 @@ impl Display for SocketAddr {
 }
 
 impl TunnelInfo {
+    /// The established transport, independent of discovery prefixes and IP version.
+    pub fn transport_scheme(&self) -> &str {
+        let raw = self
+            .tunnel_type
+            .split_once("://")
+            .map_or(self.tunnel_type.as_str(), |(scheme, _)| scheme);
+        split_tunnel_scheme(raw).map_or(raw, |(_, scheme, _)| scheme)
+    }
+
     pub fn effective_remote_addr(&self) -> Option<&Url> {
         self.resolved_remote_addr
             .as_ref()
@@ -629,7 +640,9 @@ mod tests {
     #[test]
     fn normalize_all_ipv6_tunnel_urls() {
         assert_ipv6_tunnel_normalization("tcp", 11010);
+        assert_ipv6_tunnel_normalization("tcp+tls", 443);
         assert_ipv6_tunnel_normalization("udp", 11010);
+        assert_ipv6_tunnel_normalization("udp+quic", 443);
         assert_ipv6_tunnel_normalization("wg", 11011);
         assert_ipv6_tunnel_normalization("quic", 11012);
         assert_ipv6_tunnel_normalization("ws", 80);
@@ -688,6 +701,7 @@ mod tests {
             resolved_remote_addr: None,
         };
 
+        assert_eq!(tunnel.transport_scheme(), "tcp");
         assert_eq!(
             tunnel.display_tunnel_type(),
             "txt-tcp6://[2001:db8::2]:11010"

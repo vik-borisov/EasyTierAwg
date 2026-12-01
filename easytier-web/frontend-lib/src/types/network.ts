@@ -46,6 +46,8 @@ export const PEER_PROTOCOLS: { [proto: string]: number } = {
   tcp: 11010,
   udp: 11010,
   wg: 11011,
+  'tcp+tls': 443,
+  'udp+quic': 443,
   ws: 11011,
   wss: 11012,
   quic: 11012,
@@ -250,7 +252,7 @@ function peersFromUrls(urls: string[], existingPeers: NetworkPeerConfig[]): Netw
   }
 
   return urls.map((uri) => ({
-    ...(peersByUri.get(uri) ?? {}),
+    ...(peersByUri.get(uri) ?? { alternatives: [] }),
     uri,
   }))
 }
@@ -537,6 +539,9 @@ export interface PeerInfo {
   peer_id: number
   conns: PeerConnInfo[]
   default_conn_id?: CommonUuid
+  standby_conn_id?: string
+  selection_reason?: string
+  last_switch_unix_ms?: number | string
 }
 
 export interface PeerConnInfo {
@@ -548,6 +553,10 @@ export interface PeerConnInfo {
   tunnel?: TunnelInfo
   stats?: PeerConnStats
   loss_rate?: number | string
+  transport_profile?: string
+  quality_samples?: number
+  quality_rtt_us?: number | string
+  quality_loss_rate?: number | string
 }
 
 export interface PeerRoutePair {
@@ -563,6 +572,7 @@ export interface TunnelInfo {
   tunnel_type: string
   local_addr: UrlPb
   remote_addr: UrlPb
+  resolved_remote_addr?: UrlPb
 }
 
 export interface PeerConnStats {

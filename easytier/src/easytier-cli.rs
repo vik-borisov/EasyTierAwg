@@ -205,6 +205,12 @@ struct PeerArgs {
 
 #[derive(Subcommand, Debug)]
 enum PeerSubCommand {
+    /// Write a new client profile with this node's listeners and shared network secret.
+    Invite {
+        /// Create a new file. Treat it as a network credential.
+        #[arg(long)]
+        output: PathBuf,
+    },
     /// List connected peers
     List,
     /// Show public IPv6 address information
@@ -2046,6 +2052,9 @@ impl<'a> CommandHandler<'a> {
             tx_bytes: String,
             #[tabled(rename = "tunnel")]
             tunnel_proto: String,
+            profile: String,
+            standby: String,
+            switch_reason: String,
             #[tabled(rename = "NAT")]
             nat_type: String,
             #[tabled(skip)]
@@ -2074,7 +2083,47 @@ impl<'a> CommandHandler<'a> {
                     loss_rate: format!("{:.1}%", p.get_loss_rate().unwrap_or(0.0) * 100.0),
                     rx_bytes: format_size(p.get_rx_bytes().unwrap_or(0), humansize::DECIMAL),
                     tx_bytes: format_size(p.get_tx_bytes().unwrap_or(0), humansize::DECIMAL),
-                    tunnel_proto: p.get_conn_protos().unwrap_or_default().join(","),
+                    tunnel_proto: p
+                        .peer
+                        .as_ref()
+                        .and_then(|peer| {
+                            let id = peer.default_conn_id?.to_string();
+                            peer.conns
+                                .iter()
+                                .find(|conn| conn.conn_id == id)?
+                                .tunnel
+                                .as_ref()
+                        })
+                        .map(|t| t.display_tunnel_type())
+                        .unwrap_or_else(|| p.get_conn_protos().unwrap_or_default().join(",")),
+                    profile: p
+                        .peer
+                        .as_ref()
+                        .and_then(|peer| {
+                            let id = peer.default_conn_id?.to_string();
+                            peer.conns
+                                .iter()
+                                .find(|conn| conn.conn_id == id)
+                                .map(|conn| conn.transport_profile.clone())
+                        })
+                        .unwrap_or_default(),
+                    standby: p
+                        .peer
+                        .as_ref()
+                        .and_then(|peer| {
+                            peer.conns
+                                .iter()
+                                .find(|conn| conn.conn_id == peer.standby_conn_id)?
+                                .tunnel
+                                .as_ref()
+                        })
+                        .map(|t| t.display_tunnel_type())
+                        .unwrap_or_default(),
+                    switch_reason: p
+                        .peer
+                        .as_ref()
+                        .map(|peer| peer.selection_reason.clone())
+                        .unwrap_or_default(),
                     nat_type: p.get_udp_nat_type(),
                     id: route.peer_id.to_string(),
                     version: if route.version.is_empty() {
@@ -2100,6 +2149,9 @@ impl<'a> CommandHandler<'a> {
                     rx_bytes: "-".to_string(),
                     tx_bytes: "-".to_string(),
                     tunnel_proto: "-".to_string(),
+                    profile: String::new(),
+                    standby: String::new(),
+                    switch_reason: String::new(),
                     nat_type: if let Some(info) = p.stun_info {
                         info.udp_nat_type().as_str_name().to_string()
                     } else {
@@ -3454,6 +3506,167 @@ impl<'a> CommandHandler<'a> {
         })
     }
 
+    async fn write_invitation(&self, output: &std::path::Path) -> Result<(), Error> {
+        use easytier::common::config::{ConfigLoader as _, NetworkConfigExt, NetworkingMethod};
+        use std::io::Write as _;
+
+        let response = self
+            .get_config_client()
+            .await?
+            .get_config(
+                BaseController::default(),
+                GetConfigRequest {
+                    instance: Some(self.instance_selector.clone()),
+                },
+            )
+            .await?;
+        let config = response
+            .config
+            .context("instance configuration unavailable")?;
+        let secret = config
+            .network_secret
+            .context("a credential-only node cannot issue a shared-secret invitation")?;
+        let mut endpoints = Vec::new();
+        let running = self.fetch_node_info().await?.listeners;
+        for raw in config
+            .mapped_listeners
+            .iter()
+            .chain(&config.listener_urls)
+            .chain(&running)
+        {
+            let Ok(url) = raw.parse::<url::Url>() else {
+                continue;
+            };
+            let usable = match url.host() {
+                Some(url::Host::Ipv4(ip)) => {
+                    !ip.is_unspecified()
+                        && !ip.is_loopback()
+                        && !ip.is_multicast()
+                        && !ip.is_link_local()
+                }
+                Some(url::Host::Ipv6(ip)) => {
+                    !ip.is_unspecified()
+                        && !ip.is_loopback()
+                        && !ip.is_multicast()
+                        && !ip.is_unicast_link_local()
+                }
+                Some(url::Host::Domain(name)) => {
+                    !name.eq_ignore_ascii_case("localhost") && !name.ends_with(".localhost")
+                }
+                None => false,
+            };
+            if usable
+                && url.port() != Some(0)
+                && url.username().is_empty()
+                && url.password().is_none()
+                && (url.fragment().is_none()
+                    || easytier_core::connectivity::protocol::is_verified_wss_url(&url))
+                && matches!(
+                    url.scheme(),
+                    "tcp"
+                        | "udp"
+                        | "wg"
+                        | "awg"
+                        | "ws"
+                        | "wss"
+                        | "quic"
+                        | "faketcp"
+                        | "tcp+tls"
+                        | "udp+quic"
+                )
+                && !endpoints.contains(&url.to_string())
+            {
+                endpoints.push(url.to_string());
+            }
+        }
+        anyhow::ensure!(
+            !endpoints.is_empty(),
+            "no dialable listener address; configure mapped_listeners on this node"
+        );
+        let has_strict_tls_transport = endpoints.iter().any(|endpoint| {
+            endpoint
+                .split_once(':')
+                .is_some_and(|(scheme, _)| matches!(scheme, "tcp+tls" | "udp+quic"))
+        });
+        let verify_transport_tls = if has_strict_tls_transport {
+            Some(true)
+        } else {
+            config.verify_transport_tls
+        };
+        let strict_tls_policy = verify_transport_tls == Some(true);
+        let endpoint_verified_wss = endpoints.iter().any(|endpoint| {
+            endpoint
+                .parse::<url::Url>()
+                .is_ok_and(|url| easytier_core::connectivity::protocol::is_verified_wss_url(&url))
+        });
+        let default_protocol = config.default_protocol.clone().or_else(|| {
+            if !strict_tls_policy && !endpoint_verified_wss {
+                return None;
+            }
+            ["tcp+tls", "udp+quic", "wss"]
+                .into_iter()
+                .find(|scheme| {
+                    endpoints.iter().any(|endpoint| {
+                        endpoint.parse::<url::Url>().is_ok_and(|url| {
+                            url.scheme() == *scheme
+                                && (*scheme != "wss"
+                                    || strict_tls_policy
+                                    || easytier_core::connectivity::protocol::is_verified_wss_url(
+                                        &url,
+                                    ))
+                        })
+                    })
+                })
+                .map(str::to_owned)
+        });
+        let strict_tls_candidate = has_strict_tls_transport
+            || endpoint_verified_wss
+            || (strict_tls_policy
+                && endpoints.iter().any(|endpoint| endpoint.starts_with("wss:")));
+        let secure = config.secure_mode.filter(|s| s.enabled);
+        let peer_public_key = secure
+            .as_ref()
+            .map(|s| {
+                s.local_public_key
+                    .clone()
+                    .context("missing local public key")
+            })
+            .transpose()?;
+        let profile = easytier::common::config::NetworkConfig {
+            networking_method: Some(NetworkingMethod::Manual as i32),
+            network_name: config.network_name,
+            network_secret: Some(secret),
+            dhcp: Some(true),
+            peers: vec![easytier::proto::api::manage::NetworkPeerConfig {
+                uri: endpoints.remove(0),
+                alternatives: endpoints,
+                peer_public_key,
+            }],
+            secure_mode: secure.map(|_| easytier::proto::common::SecureModeConfig {
+                enabled: true,
+                ..Default::default()
+            }),
+            default_protocol,
+            verify_transport_tls,
+            amneziawg_protocol_imitation: config.amneziawg_protocol_imitation,
+            encryption_algorithm: config.encryption_algorithm,
+            disable_encryption: config.disable_encryption,
+            ..Default::default()
+        };
+        let mut content = profile.gen_config()?.dump();
+        if strict_tls_candidate {
+            content = format!(
+                "# Certificate/key paths are local-only. If a strict TLS peer uses a private CA, add its CA certificate locally with [transport_tls].ca_certificate.\n{content}"
+            );
+        }
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        options.open(output)?.write_all(content.as_bytes())?;
+        Ok(())
+    }
+
     async fn fetch_dns_config(&self) -> Result<serde_json::Value, Error> {
         let response = self
             .get_config_client()
@@ -3965,6 +4178,9 @@ async fn main() -> Result<(), Error> {
         SubCommand::Peer(peer_args) => match &peer_args.sub_command {
             Some(PeerSubCommand::List) => {
                 handler.handle_peer_list().await?;
+            }
+            Some(PeerSubCommand::Invite { output }) => {
+                handler.write_invitation(output).await?;
             }
             Some(PeerSubCommand::Ipv6) => {
                 handler.handle_peer_ipv6().await?;

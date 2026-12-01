@@ -144,14 +144,17 @@ where
     for (scheme, kind) in [
         ("ws", ListenerKind::TcpStream),
         ("wss", ListenerKind::TcpStream),
+        ("tcp+tls", ListenerKind::TcpStream),
         ("wg", ListenerKind::UdpSession),
         ("quic", ListenerKind::UdpSession),
+        ("udp+quic", ListenerKind::UdpSession),
     ] {
         if server_protocol.is_some_and(|protocol| protocol.supports_scheme(scheme)) {
             schemes = schemes.support(scheme, kind);
         }
     }
     schemes = schemes.disable_ipv6_shadow("quic");
+    schemes = schemes.disable_ipv6_shadow("udp+quic");
     if server_protocol.is_some_and(|protocol| protocol.supports_scheme("faketcp"))
         && external_factory.is_some_and(|factory| factory.supports_scheme("faketcp"))
     {

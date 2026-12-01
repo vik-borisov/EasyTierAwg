@@ -827,6 +827,7 @@ impl NetworkOptions {
             peers.reserve(peers.len() + self.peers.len());
             for p in &self.peers {
                 peers.push(PeerConfig {
+                    alternatives: Vec::new(),
                     uri: parse_cli_peer(p)?,
                     peer_public_key: None,
                 });
@@ -876,6 +877,7 @@ impl NetworkOptions {
         if let Some(external_nodes) = self.external_node.as_ref() {
             let mut old_peers = cfg.get_peers();
             old_peers.push(PeerConfig {
+                alternatives: Vec::new(),
                 uri: parse_cli_peer(external_nodes)?,
                 peer_public_key: None,
             });
@@ -1286,6 +1288,9 @@ fn win_service_main(arg: Vec<std::ffi::OsString>) {
     _ = win_service_set_work_dir(&arg[0]);
 
     let cli = parse_cli();
+    if let Some(dir) = cli.state_dir.clone() {
+        crate::common::machine_id::set_application_state_dir(dir);
+    }
 
     let stop_notify_send = Arc::new(Notify::new());
     let stop_notify_recv = Arc::clone(&stop_notify_send);
@@ -1385,10 +1390,7 @@ async fn run_with_manager(
         )
         .await
         .inspect(|_| {
-            log::info!(
-                server = config_server_url_s,
-                "Web client started successfully...",
-            );
+            log::info!("Web client started successfully...");
 
             log::info!("Official config website: https://easytier.cn/web");
         })?;
@@ -1627,6 +1629,9 @@ pub async fn main() -> ExitCode {
     let _monitor = std::thread::spawn(move || memory_monitor(force_dump));
 
     let cli = parse_cli();
+    if let Some(dir) = cli.state_dir.clone() {
+        crate::common::machine_id::set_application_state_dir(dir);
+    }
 
     if let Some(shell) = cli.gen_autocomplete {
         let mut cmd = cli_command();

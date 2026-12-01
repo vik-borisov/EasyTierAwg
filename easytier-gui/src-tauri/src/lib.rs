@@ -7,6 +7,8 @@ mod elevate;
 
 #[cfg(target_os = "linux")]
 mod linux_tray;
+#[cfg(target_os = "macos")]
+pub mod macos_export;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod mcp;
 
@@ -243,6 +245,15 @@ async fn set_logging_level(level: String) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(target_os = "android")]
+async fn network_path_changed() {
+    if let Some(manager) = INSTANCE_MANAGER.read().await.as_ref() {
+        for instance in manager.instances() {
+            instance.network_path_changed();
+        }
+    }
 }
 
 #[tauri::command]
@@ -1114,6 +1125,25 @@ pub fn run_gui() -> std::process::ExitCode {
 
     let app = builder
         .setup(move |app| {
+            #[cfg(target_os = "android")]
+            {
+                use tauri_plugin_vpnservice::VpnserviceExt;
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = handle
+                        .vpnservice()
+                        .on_network_path_changed(|| {
+                            tauri::async_runtime::spawn(network_path_changed());
+                        })
+                        .await
+                    {
+                        eprintln!("Cannot observe Android network changes: {error}");
+                    }
+                });
+            }
+            if let Ok(dir) = app.path().app_cache_dir() {
+                easytier::common::machine_id::set_application_state_dir(dir);
+            }
             #[cfg(target_os = "linux")]
             if linux_tray::is_controlled() {
                 linux_tray::listen(app.handle().clone())?;
@@ -1175,6 +1205,8 @@ pub fn run_gui() -> std::process::ExitCode {
             mcp::get_mcp_server_status,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             mcp::set_mcp_server,
+            #[cfg(target_os = "macos")]
+            macos_export::save_exported_config,
             parse_network_config,
             generate_network_config,
             run_network_instance,

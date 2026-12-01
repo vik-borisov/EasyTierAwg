@@ -533,6 +533,19 @@ pub fn drain_config_server_events() -> String {
 }
 
 #[cfg_attr(not(test), napi)]
+pub fn network_path_changed() {
+    socket_protector::refresh_physical_network();
+    for instance in INSTANCE_MANAGER.instances() {
+        instance.network_path_changed();
+    }
+}
+
+#[cfg_attr(not(test), napi)]
+pub fn set_application_state_dir(dir: String) {
+    easytier::common::machine_id::set_application_state_dir(dir.into());
+}
+
+#[cfg_attr(not(test), napi)]
 pub fn collect_runtime_state_json() -> String {
     serde_json::to_string(&collect_runtime_state_inner()).unwrap_or_else(|_| "{}".to_string())
 }

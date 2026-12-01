@@ -10,6 +10,43 @@ use tokio::net::UdpSocket;
 use super::framing::FrameCodec;
 use super::*;
 
+#[tokio::test]
+async fn advertised_awg_profile_is_selected_on_both_endpoints() {
+    let default = Arc::new(AwgConfig::for_network("test-peer-mode", Some("shared")).unwrap());
+    for mode in ["plain", "quic"] {
+        let url = Url::parse(&format!("awg://127.0.0.1:0?profile={mode}")).unwrap();
+        let mut listener = AwgListener::new(url, SocketContext::new(), default.clone());
+        listener.listen().await.unwrap();
+        let endpoint = listener.local_url();
+        assert_eq!(endpoint.query(), Some(format!("profile={mode}").as_str()));
+        let tunnel = connect(&endpoint, SocketContext::new(), default.clone())
+            .await
+            .unwrap();
+        let (mut client_rx, mut client_tx) = tunnel.split();
+        time::timeout(Duration::from_secs(5), async {
+            client_tx
+                .send(ZCPacket::new_with_payload(b"selected"))
+                .await
+                .unwrap();
+            let AcceptedTransport::Tunnel { tunnel, .. } = listener.accept().await.unwrap() else {
+                panic!("expected AWG");
+            };
+            let (mut server_rx, mut server_tx) = tunnel.split();
+            assert_eq!(
+                server_rx.next().await.unwrap().unwrap().payload(),
+                b"selected"
+            );
+            server_tx
+                .send(ZCPacket::new_with_payload(b"reply"))
+                .await
+                .unwrap();
+            assert_eq!(client_rx.next().await.unwrap().unwrap().payload(), b"reply");
+        })
+        .await
+        .expect("profile must carry bidirectional traffic");
+    }
+}
+
 fn load_wire_profile(
     local: [u8; 32],
     peer: [u8; 32],
@@ -393,6 +430,11 @@ fn awg_network_keys_match_across_roles_and_separate_networks() {
         let a = AwgConfig::for_network("network-one", secret).unwrap();
         let b = AwgConfig::for_network("network-one", secret).unwrap();
         let other = AwgConfig::for_network("network-two", secret).unwrap();
+        let rotated = AwgConfig::for_network("network-one", Some("rotated-test-secret")).unwrap();
+        assert!(a.ingress_profile().2.is_some());
+        assert_eq!(a.ingress_profile().2, b.ingress_profile().2);
+        assert_ne!(a.ingress_profile().2, other.ingress_profile().2);
+        assert_ne!(a.ingress_profile().2, rotated.ingress_profile().2);
         let (initiator, expected_responder) = a.keys(false);
         let (responder, expected_initiator) = b.keys(true);
         assert_eq!(PublicKey::from(initiator), expected_initiator);
@@ -522,7 +564,7 @@ network_secret = 'mesh-test-secret'"
         .encapsulate(&path, ZCPacket::new_with_payload(&queued))
         .await
         .unwrap();
-    session.udp_budget = 720;
+    session.udp_budget.store(720, Ordering::Relaxed);
     time::timeout(Duration::from_secs(2), session.dial(&path))
         .await
         .unwrap()
@@ -534,6 +576,16 @@ network_secret = 'mesh-test-secret'"
     let AcceptedTransport::Tunnel { tunnel, .. } = accepted else {
         panic!("expected AWG tunnel")
     };
+    let expected_profile = if selection.is_empty() {
+        "plain"
+    } else {
+        "quic"
+    };
+    assert_eq!(tunnel.metadata().profile, Some(expected_profile));
+    let client_metadata = session.metadata();
+    assert_eq!(client_metadata.profile, Some(expected_profile));
+    let client_frame_limit = client_metadata.unfragmented_frame_bytes.unwrap();
+    let server_frame_limit = tunnel.metadata().unfragmented_frame_bytes.unwrap();
     let (mut receiver, _sender) = tunnel.split();
     let received = time::timeout(Duration::from_secs(1), receiver.next())
         .await
@@ -543,6 +595,8 @@ network_secret = 'mesh-test-secret'"
     assert_eq!(received.payload(), queued);
 
     session.reset_path_budget();
+    let initial_limit = client_frame_limit().unwrap();
+    assert_eq!(server_frame_limit(), Some(initial_limit));
     socket.limit.store(720, Ordering::Relaxed);
     let payload = [0x5F; 1380];
     session
@@ -555,5 +609,12 @@ network_secret = 'mesh-test-secret'"
         .unwrap()
         .unwrap();
     assert_eq!(received.payload(), payload);
-    assert!(session.udp_budget < MAX_UDP_PAYLOAD);
+    let reduced = session.udp_budget.load(Ordering::Relaxed);
+    assert!(reduced < MAX_UDP_PAYLOAD);
+    assert_eq!(
+        client_frame_limit(),
+        Some((Session::max_inner(reduced) - WG_TUNNEL_HEADER_SIZE) as u32)
+    );
+    assert!(client_frame_limit().unwrap() < initial_limit);
+    assert_eq!(server_frame_limit(), Some(initial_limit));
 }

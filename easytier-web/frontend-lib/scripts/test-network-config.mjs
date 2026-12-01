@@ -59,6 +59,7 @@ const BOOLEAN_CONFIG_FIELDS = [
   'disable_relay_data',
   'enable_udp_broadcast_relay',
   'disable_tcp_hole_punching',
+  'verify_transport_tls',
 ]
 
 const LEGACY_NETWORK_CONFIG_FIELDS = [
@@ -121,6 +122,11 @@ function allFieldFixture() {
     virtual_ipv4: '10.9.8.7',
     network_length: 25,
     hostname: 'frontend-e2e',
+    amneziawg_protocol_imitation: 'quic',
+    default_protocol: 'awg',
+    verify_transport_tls: true,
+    auto_exit_node_group: 'group-a',
+    exit_node_probe_url: 'https://probe.example/check',
     network_name: 'full-field-network',
     network_secret: 'full-field-secret',
     networking_method: NetworkingMethod.Manual,
@@ -130,6 +136,7 @@ function allFieldFixture() {
       {
         uri: 'tcp://peer-a:11010',
         peer_public_key: 'peer-a-public-key',
+        alternatives: ['wss://peer-a:24443/'],
       },
     ],
     proxy_cidrs: ['10.10.0.0/16', '192.168.2.0/24->10.99.0.0/24'],
@@ -305,6 +312,7 @@ function assertFullFieldRoundTrip() {
   assert.equal(backend.public_server_url, '')
   assert.deepEqual(backend.peer_urls, ['tcp://peer-a:11010', 'udp://peer-b:11010'])
   assert.equal(backend.peers[0].peer_public_key, 'peer-a-public-key')
+  assert.deepEqual(backend.peers[0].alternatives, ['wss://peer-a:24443/'])
   assert.deepEqual(backend.peers[1], { uri: 'udp://peer-b:11010' })
   assert.equal(backend.data_compress_algo, 'Zstd')
   assert.equal(backend.instance_recv_bps_limit, '9007199254740993')
@@ -370,6 +378,19 @@ function assertBooleanFieldValuesPreserved() {
       `backend JSON should preserve boolean field ${field}`,
     )
   }
+}
+
+function assertTlsVerificationLegacyAndStrictModes() {
+  const legacy = normalizeNetworkConfig({
+    ...DEFAULT_NETWORK_CONFIG(),
+    peers: [{ uri: 'tcp://peer.example:11010', alternatives: ['wss://peer.example:443/ws'] }],
+  })
+  assert.equal(legacy.verify_transport_tls, undefined)
+  assert.equal(toBackendNetworkConfig(legacy).verify_transport_tls, undefined)
+
+  const strict = normalizeNetworkConfig({ ...legacy, verify_transport_tls: true })
+  assert.equal(strict.verify_transport_tls, true)
+  assert.equal(toBackendNetworkConfig(strict).verify_transport_tls, true)
 }
 
 function assertEnumCompatibility() {
@@ -524,6 +545,7 @@ function assertPeerPublicKeysPreserved() {
   assert.deepEqual(normalized.peers, [
     {
       uri: 'tcp://peer-a:11010',
+      alternatives: [],
       peer_public_key: 'peer-a-public-key',
     },
   ])
@@ -603,6 +625,7 @@ const tests = [
   assertLegacyVpnPortalFieldsReachBackendValidation,
   assertVpnPortalRpcJsonNormalization,
   assertBooleanFieldValuesPreserved,
+  assertTlsVerificationLegacyAndStrictModes,
   assertEnumCompatibility,
   assertAclDefaultsAndExplicitZero,
   assertNetworkingMethodNormalization,

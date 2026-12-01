@@ -207,7 +207,7 @@ async fn peer_conn_pingpong_continues_while_a_secure_relay_batch_drains() {
 
 #[tokio::test]
 async fn peer_conn_handshake_anonymizes_foreign_network_names() {
-    for (client_secure, server_secure) in [(false, false), (false, true), (true, true)] {
+    for (client_secure, server_secure) in [(false, false), (true, true)] {
         for (client_name, expected_reply) in
             [("", "fg-"), ("foreign", "fg-foreign"), ("net", "net")]
         {
@@ -264,6 +264,43 @@ async fn peer_conn_handshake_anonymizes_foreign_network_names() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn secure_listener_rejects_plaintext_handshake_without_a_reply() {
+    use futures::{SinkExt, StreamExt};
+
+    let server_ctx = NoopPeerContext::new(NetworkIdentity::new(
+        "private-network".to_owned(),
+        "private-secret".to_owned(),
+    ))
+    .with_secure_mode(secure_mode_config(2));
+    let (client_tunnel, server_tunnel) = create_ring_tunnel_pair();
+    let (mut client_rx, mut client_tx) = client_tunnel.split();
+    let mut server = PeerConn::new(
+        2,
+        Arc::new(server_ctx),
+        server_tunnel,
+        Arc::new(PeerSessionStore::new()),
+    );
+    // Reject based on the packet type before parsing an untrusted legacy body.
+    let mut packet = ZCPacket::new_with_payload(b"invalid-legacy-body");
+    packet.fill_peer_manager_hdr(1, 2, PacketType::HandShake as u8);
+    client_tx.send(packet).await.unwrap();
+    let error = server
+        .do_handshake_as_server_ext(|_, _| panic!("legacy peer must not reach admission"))
+        .await
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("secure mode requires a Noise handshake")
+    );
+    assert!(
+        timeout(Duration::from_millis(50), client_rx.next())
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]

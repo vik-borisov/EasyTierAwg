@@ -44,6 +44,9 @@ pub struct PeerConnInfo {
     pub peer_id: i64,
     pub features: Vec<String>,
     pub tunnel_type: Option<String>,
+    pub transport_profile: Option<String>,
+    pub quality_rtt_us: Option<u64>,
+    pub quality_loss_rate: Option<f32>,
     pub local_addr: Option<String>,
     pub remote_addr: Option<String>,
     pub resolved_remote_addr: Option<String>,
@@ -61,6 +64,9 @@ pub struct PeerConnInfo {
 pub struct PeerInfo {
     pub peer_id: i64,
     pub default_conn_id: Option<String>,
+    pub standby_conn_id: Option<String>,
+    pub selection_reason: Option<String>,
+    pub last_switch_unix_ms: Option<u64>,
     pub directly_connected_conns: Vec<String>,
     pub conns: Vec<PeerConnInfo>,
 }
@@ -258,7 +264,10 @@ fn configured_peer_views(endpoints: &[String]) -> Vec<PeerInfo> {
             let conn_id = format!("configured-peer-{}", index);
             PeerInfo {
                 peer_id: configured_peer_id(index),
-                default_conn_id: Some(conn_id.clone()),
+                default_conn_id: None,
+                standby_conn_id: None,
+                selection_reason: None,
+                last_switch_unix_ms: None,
                 directly_connected_conns: vec![conn_id.clone()],
                 conns: vec![PeerConnInfo {
                     conn_id,
@@ -266,6 +275,9 @@ fn configured_peer_views(endpoints: &[String]) -> Vec<PeerInfo> {
                     peer_id: configured_peer_id(index),
                     features: Vec::new(),
                     tunnel_type: endpoint_scheme(endpoint),
+                    transport_profile: None,
+                    quality_rtt_us: None,
+                    quality_loss_rate: None,
                     local_addr: None,
                     remote_addr: Some(endpoint.clone()),
                     resolved_remote_addr: Some(endpoint_remote_display(endpoint)),
@@ -332,6 +344,9 @@ pub fn peer_conn_to_view(conn: api::instance::PeerConnInfo) -> PeerConnInfo {
         peer_id: conn.peer_id as i64,
         features: conn.features,
         tunnel_type: conn.tunnel.as_ref().map(|t| t.tunnel_type.clone()),
+        transport_profile: (!conn.transport_profile.is_empty()).then_some(conn.transport_profile),
+        quality_rtt_us: conn.quality_rtt_us,
+        quality_loss_rate: conn.quality_loss_rate,
         local_addr: conn
             .tunnel
             .as_ref()
@@ -358,6 +373,9 @@ fn peer_to_view(peer: api::instance::PeerInfo) -> PeerInfo {
     PeerInfo {
         peer_id: peer.peer_id as i64,
         default_conn_id: stringify_uuid(peer.default_conn_id),
+        standby_conn_id: (!peer.standby_conn_id.is_empty()).then_some(peer.standby_conn_id),
+        selection_reason: (!peer.selection_reason.is_empty()).then_some(peer.selection_reason),
+        last_switch_unix_ms: peer.last_switch_unix_ms,
         directly_connected_conns: peer
             .directly_connected_conns
             .into_iter()

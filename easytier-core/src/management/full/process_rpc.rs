@@ -720,7 +720,9 @@ where
             config: self
                 .management
                 .instances
-                .config(instance_id)
+                .instance(instance_id)
+                .and_then(|instance| instance.export_config())
+                .or_else(|| self.management.instances.config(instance_id))
                 .map(|config| network_config_from_toml(&config)),
             source: config_source_to_rpc(
                 self.management

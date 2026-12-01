@@ -1,4 +1,5 @@
 // sea-orm-cli generate entity -u sqlite:./et.db -o easytier-web/src/db/entity/ --with-serde both --with-copy-enums
+mod captcha;
 mod central_intent;
 mod devices;
 #[allow(unused_imports)]

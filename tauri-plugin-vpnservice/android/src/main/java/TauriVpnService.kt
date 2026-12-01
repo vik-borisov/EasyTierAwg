@@ -4,6 +4,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -36,6 +40,11 @@ class TauriVpnService : VpnService() {
         private const val NOTIFICATION_ID = 1356
     }
 
+    private val connectivity by lazy { getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager }
+    private val underlayChanges = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = triggerCallback("network_path_changed", JSObject())
+        override fun onLost(network: Network) = triggerCallback("network_path_changed", JSObject())
+    }
     private lateinit var vpnInterface: ParcelFileDescriptor
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -67,10 +76,16 @@ class TauriVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         self = this
+        val underlays = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        connectivity.registerNetworkCallback(underlays, underlayChanges)
         println("vpn on create")
     }
 
     override fun onDestroy() {
+        connectivity.unregisterNetworkCallback(underlayChanges)
         println("vpn on destroy")
         disconnect()
         setMainForegroundServiceEnabled(true)

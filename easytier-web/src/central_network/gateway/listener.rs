@@ -6,7 +6,11 @@ use async_trait::async_trait;
 use easytier_core::{
     packet::{PacketType, ZCPacket},
     socket::{ListenerConnectionCounter, SocketListener},
-    tunnel::{Tunnel, TunnelError, wrapper::TunnelWrapper},
+    tunnel::{
+        Tunnel, TunnelError,
+        gateway_routing::{GatewayRouteHint, request_gateway_route},
+        wrapper::TunnelWrapper,
+    },
 };
 
 use futures::{FutureExt as _, StreamExt, future::BoxFuture};
@@ -93,11 +97,15 @@ impl<L: SocketListener<Accepted = Box<dyn Tunnel>> + 'static> SocketListener
                     self.pending.spawn(async move {
                         match accept_demux_server_tunnel(tunnel).await {
                             Ok(AcceptedTunnelRoute::Web(tunnel)) => return Some(tunnel),
-                            Ok(AcceptedTunnelRoute::Peer(tunnel, mesh_name)) => {
+                            Ok(AcceptedTunnelRoute::Peer(tunnel, hint)) => {
+                                let Some(mesh_name) = instances.mesh_for_route_hint(&hint).await else {
+                                    tracing::warn!("Gateway route unavailable, dropping connection");
+                                    return None;
+                                };
                                 match instances.accept_peer_tunnel(&mesh_name, tunnel).await {
                                     Some(Ok(())) => {}
-                                    Some(Err(error)) => tracing::warn!(%error, %mesh_name, "failed to accept Gateway peer tunnel"),
-                                    None => tracing::warn!(%mesh_name, "Gateway network unavailable, dropping connection"),
+                                    Some(Err(error)) => tracing::warn!(%error, "failed to accept Gateway peer tunnel"),
+                                    None => tracing::warn!("Gateway network unavailable, dropping connection"),
                                 }
                             }
                             Err(error) => tracing::warn!(%error, "failed to demultiplex tunnel, dropping connection"),
@@ -126,7 +134,7 @@ impl<L: SocketListener<Accepted = Box<dyn Tunnel>> + 'static> SocketListener
 
 /// Routing decision for a connection accepted on the shared Web listener.
 enum AcceptedTunnelRoute {
-    Peer(Box<dyn Tunnel>, String),
+    Peer(Box<dyn Tunnel>, GatewayRouteHint),
     Web(Box<dyn Tunnel>),
 }
 
@@ -136,22 +144,7 @@ fn peer_first_packet_network_name(packet: &ZCPacket) -> Result<String, TunnelErr
     let header = packet
         .peer_manager_header()
         .ok_or_else(|| TunnelError::InvalidPacket("peer handshake packet too short".to_string()))?;
-    let network_name = if header.packet_type == PacketType::NoiseHandshakeMsg1 as u8 {
-        const NOISE_XX_MSG1_EPHEMERAL_LEN: usize = 32;
-        let payload = packet.payload();
-        if payload.len() <= NOISE_XX_MSG1_EPHEMERAL_LEN {
-            return Err(TunnelError::InvalidPacket(
-                "noise msg1 has no handshake payload".to_string(),
-            ));
-        }
-        easytier_proto::peer_rpc::PeerConnNoiseMsg1Pb::decode(
-            &payload[NOISE_XX_MSG1_EPHEMERAL_LEN..],
-        )
-        .map_err(|error| {
-            TunnelError::InvalidPacket(format!("invalid noise msg1 handshake payload: {error}"))
-        })?
-        .a_network_name
-    } else if header.packet_type == PacketType::HandShake as u8 {
+    let network_name = if header.packet_type == PacketType::HandShake as u8 {
         easytier_proto::peer_rpc::HandshakeRequest::decode(packet.payload())
             .map_err(|error| {
                 TunnelError::InvalidPacket(format!("invalid peer handshake payload: {error}"))
@@ -186,7 +179,7 @@ async fn accept_demux_server_tunnel(
     tunnel: Box<dyn Tunnel>,
 ) -> Result<AcceptedTunnelRoute, TunnelError> {
     let info = tunnel.info();
-    let (mut stream, sink) = tunnel.split();
+    let (mut stream, mut sink) = tunnel.split();
     let first_packet = match timeout(GATEWAY_ACCEPT_TIMEOUT, stream.next()).await {
         Ok(Some(Ok(packet))) => packet,
         Ok(Some(Err(error))) => return Err(error),
@@ -194,11 +187,22 @@ async fn accept_demux_server_tunnel(
         Err(_) => return Err(TunnelError::Shutdown),
     };
     if is_peer_handshake_first_packet(&first_packet) {
-        let network_name = peer_first_packet_network_name(&first_packet)?;
+        let hint = if first_packet.peer_manager_header().unwrap().packet_type
+            == PacketType::NoiseHandshakeMsg1 as u8
+        {
+            if first_packet.payload().len() != 32 {
+                return Err(TunnelError::InvalidPacket(
+                    "invalid private peer handshake".into(),
+                ));
+            }
+            request_gateway_route(&mut stream, &mut sink).await?
+        } else {
+            GatewayRouteHint::NetworkName(peer_first_packet_network_name(&first_packet)?)
+        };
         let stream = Box::pin(futures::stream::once(async move { Ok(first_packet) }).chain(stream));
         return Ok(AcceptedTunnelRoute::Peer(
             Box::new(TunnelWrapper::new(stream, sink, info)),
-            network_name,
+            hint,
         ));
     }
     let stream = Box::pin(futures::stream::once(async move { Ok(first_packet) }).chain(stream));
@@ -233,16 +237,7 @@ mod tests {
                 ..Default::default()
             }
             .encode_to_vec(),
-            PacketType::NoiseHandshakeMsg1 => {
-                let mut payload = vec![0; 32];
-                easytier_proto::peer_rpc::PeerConnNoiseMsg1Pb {
-                    a_network_name: network_name.to_string(),
-                    ..Default::default()
-                }
-                .encode(&mut payload)
-                .unwrap();
-                payload
-            }
+            PacketType::NoiseHandshakeMsg1 => vec![7; 32],
             _ => panic!("not a peer handshake packet type"),
         };
         let mut packet = ZCPacket::new_with_payload(&payload);
@@ -251,14 +246,12 @@ mod tests {
     }
 
     #[test]
-    fn extracts_network_name_from_plain_and_noise_peer_handshakes() {
-        for packet_type in [PacketType::HandShake, PacketType::NoiseHandshakeMsg1] {
-            assert_eq!(
-                peer_first_packet_network_name(&peer_handshake_packet(packet_type, "mesh-a"))
-                    .unwrap(),
-                "mesh-a"
-            );
-        }
+    fn extracts_network_name_only_from_legacy_peer_handshake() {
+        assert_eq!(
+            peer_first_packet_network_name(&peer_handshake_packet(PacketType::HandShake, "mesh-a"))
+                .unwrap(),
+            "mesh-a"
+        );
     }
 
     #[tokio::test]
@@ -267,17 +260,29 @@ mod tests {
             let (server_tunnel, client_tunnel) = create_ring_tunnel_pair();
             let server_task =
                 tokio::spawn(async move { accept_demux_server_tunnel(server_tunnel).await });
-            let (_stream, mut sink) = client_tunnel.split();
+            let (mut client_stream, mut sink) = client_tunnel.split();
             sink.send(peer_handshake_packet(packet_type, "mesh-a"))
                 .await
                 .unwrap();
+            if matches!(packet_type, PacketType::NoiseHandshakeMsg1) {
+                let challenge = client_stream.next().await.unwrap().unwrap();
+                for response in easytier_core::tunnel::gateway_routing::respond_to_gateway_request(
+                    &challenge, "mesh-a", None,
+                )
+                .unwrap()
+                {
+                    sink.send(response).await.unwrap();
+                }
+            }
 
             let AcceptedTunnelRoute::Peer(peer_tunnel, network_name) =
                 server_task.await.unwrap().unwrap()
             else {
                 panic!("peer handshake must not be routed as Web traffic");
             };
-            assert_eq!(network_name, "mesh-a");
+            assert!(
+                matches!(network_name, GatewayRouteHint::NetworkName(name) if name == "mesh-a")
+            );
             let (mut stream, _sink) = peer_tunnel.split();
             let replayed = stream.next().await.unwrap().unwrap();
             assert_eq!(
@@ -292,11 +297,7 @@ mod tests {
         let mut packet = ZCPacket::new_with_payload(&[0; 32]);
         packet.fill_peer_manager_hdr(0, 0, PacketType::NoiseHandshakeMsg1 as u8);
 
-        assert!(matches!(
-            peer_first_packet_network_name(&packet),
-            Err(TunnelError::InvalidPacket(message))
-                if message == "noise msg1 has no handshake payload"
-        ));
+        assert!(peer_first_packet_network_name(&packet).is_err());
     }
 
     #[tokio::test]

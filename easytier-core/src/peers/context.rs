@@ -671,6 +671,7 @@ pub(crate) trait PeerContext: Send + Sync {
         None
     }
 
+    #[cfg(test)]
     fn secret_digest(&self, network_identity: &NetworkIdentity) -> Vec<u8> {
         network_identity
             .secret_digest()
@@ -921,6 +922,7 @@ impl PeerContext for CorePeerContext {
         secret_proof_from_secret(secret, challenge)
     }
 
+    #[cfg(test)]
     fn secret_digest(&self, network_identity: &NetworkIdentity) -> Vec<u8> {
         let snapshot = self.snapshot();
         if snapshot.hmac_secret_digest {

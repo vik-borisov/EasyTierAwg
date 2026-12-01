@@ -8,7 +8,7 @@ use crate::{
     packet::{PacketType, ZCPacket, ZCPacketType},
     proto::common::TunnelInfo,
     tunnel::{
-        SplitTunnel, StreamItem, Tunnel, TunnelError, ZCPacketSink, ZCPacketStream,
+        SplitTunnel, StreamItem, Tunnel, TunnelError, TunnelMetadata, ZCPacketSink, ZCPacketStream,
         filter::{TunnelFilter, TunnelWithFilter},
         secure_datagram::{SecureDatagramDirection, SecureDatagramSession},
     },
@@ -25,17 +25,20 @@ const WEB_SECURE_ACCEPT_TIMEOUT: Duration = WEB_SECURE_HANDSHAKE_TIMEOUT;
 
 struct RawSplitTunnel {
     info: Option<TunnelInfo>,
+    metadata: TunnelMetadata,
     split: Mutex<Option<SplitTunnel>>,
 }
 
 impl RawSplitTunnel {
     fn new(
         info: Option<TunnelInfo>,
+        metadata: TunnelMetadata,
         stream: std::pin::Pin<Box<dyn ZCPacketStream>>,
         sink: std::pin::Pin<Box<dyn ZCPacketSink>>,
     ) -> Self {
         Self {
             info,
+            metadata,
             split: Mutex::new(Some((stream, sink))),
         }
     }
@@ -52,6 +55,10 @@ impl Tunnel for RawSplitTunnel {
 
     fn info(&self) -> Option<TunnelInfo> {
         self.info.clone()
+    }
+
+    fn metadata(&self) -> TunnelMetadata {
+        self.metadata.clone()
     }
 }
 
@@ -183,12 +190,13 @@ fn new_web_secure_session(root_key: [u8; 32], algorithm: &str) -> Arc<SecureData
 
 fn wrap_secure_tunnel(
     info: Option<TunnelInfo>,
+    metadata: TunnelMetadata,
     stream: std::pin::Pin<Box<dyn ZCPacketStream>>,
     sink: std::pin::Pin<Box<dyn ZCPacketSink>>,
     session: Arc<SecureDatagramSession>,
     role: SecureTunnelRole,
 ) -> Box<dyn Tunnel> {
-    let raw = RawSplitTunnel::new(info, stream, sink);
+    let raw = RawSplitTunnel::new(info, metadata, stream, sink);
     Box::new(TunnelWithFilter::new(
         raw,
         SecureDatagramTunnelFilter { session, role },
@@ -200,6 +208,7 @@ pub async fn upgrade_client_tunnel(
 ) -> Result<Box<dyn Tunnel>, TunnelError> {
     let web_cipher_algorithm = web_secure_cipher_algorithm()?;
     let info = tunnel.info();
+    let metadata = tunnel.metadata();
     let (mut stream, mut sink) = tunnel.split();
 
     let params: NoiseParams = NOISE_PATTERN
@@ -241,6 +250,7 @@ pub async fn upgrade_client_tunnel(
 
     Ok(wrap_secure_tunnel(
         info,
+        metadata,
         stream,
         sink,
         new_web_secure_session(root_key_buf, web_cipher_algorithm),
@@ -252,6 +262,7 @@ pub async fn accept_or_upgrade_server_tunnel(
     tunnel: Box<dyn Tunnel>,
 ) -> Result<(Box<dyn Tunnel>, bool), TunnelError> {
     let info = tunnel.info();
+    let metadata = tunnel.metadata();
     let (stream, sink) = tunnel.split();
     let mut stream = stream;
     let mut sink = sink;
@@ -262,7 +273,7 @@ pub async fn accept_or_upgrade_server_tunnel(
         Ok(None) => return Err(TunnelError::Shutdown),
         Err(_) => {
             return Ok((
-                Box::new(RawSplitTunnel::new(info, stream, sink)) as Box<dyn Tunnel>,
+                Box::new(RawSplitTunnel::new(info, metadata, stream, sink)) as Box<dyn Tunnel>,
                 false,
             ));
         }
@@ -271,7 +282,7 @@ pub async fn accept_or_upgrade_server_tunnel(
     let Some(msg1_cipher) = decode_noise_payload(first_payload) else {
         let stream = Box::pin(futures::stream::once(async move { Ok(first_packet) }).chain(stream));
         return Ok((
-            Box::new(RawSplitTunnel::new(info, stream, sink)) as Box<dyn Tunnel>,
+            Box::new(RawSplitTunnel::new(info, metadata, stream, sink)) as Box<dyn Tunnel>,
             false,
         ));
     };
@@ -304,6 +315,7 @@ pub async fn accept_or_upgrade_server_tunnel(
     Ok((
         wrap_secure_tunnel(
             info,
+            metadata,
             stream,
             sink,
             new_web_secure_session(root_key, web_cipher_algorithm),

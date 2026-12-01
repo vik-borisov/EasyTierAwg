@@ -54,6 +54,7 @@ use std::{
 use anyhow::Context as _;
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use easytier_proto::{CollectionExt, common as common_pb, core_config as pb};
+use hmac::{Hmac, Mac};
 use optionize::Optionizable;
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -140,11 +141,19 @@ pub fn normalize_secure_mode_config(
     Ok(config)
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct NetworkIdentity {
     pub network_name: String,
     pub network_secret: Option<String>,
     pub network_secret_digest: Option<NetworkSecretDigest>,
+}
+
+impl std::fmt::Debug for NetworkIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NetworkIdentity")
+            .field("network_name", &self.network_name)
+            .finish_non_exhaustive()
+    }
 }
 
 impl NetworkIdentity {
@@ -165,19 +174,27 @@ impl NetworkIdentity {
     }
 
     pub fn secret_digest(&self) -> Option<NetworkSecretDigest> {
-        if self.network_secret_digest.is_some() {
-            self.network_secret_digest
-        } else if let Some(network_secret) = &self.network_secret {
-            let mut network_secret_digest = [0u8; 32];
-            generate_digest_from_str(
-                &self.network_name,
-                network_secret,
-                &mut network_secret_digest,
-            );
-            Some(network_secret_digest)
-        } else {
-            None
+        self.network_secret_digest.or_else(|| {
+            self.network_secret
+                .as_ref()
+                .map(|secret| network_secret_digest(&self.network_name, secret))
+        })
+    }
+
+    pub(crate) fn validate_local_secret_digest(&mut self) -> anyhow::Result<()> {
+        let (Some(secret), Some(stored)) = (&self.network_secret, self.network_secret_digest)
+        else {
+            return Ok(());
+        };
+        let current = network_secret_digest(&self.network_name, secret);
+        if stored != current {
+            // Locally stored configs may cache the old digest alongside the plaintext secret.
+            if stored != previous_local_digest(&self.network_name, secret) {
+                anyhow::bail!("network secret does not match the configured digest");
+            }
+            self.network_secret_digest = Some(current);
         }
+        Ok(())
     }
 
     pub fn with_secret_digest(mut self) -> Self {
@@ -192,24 +209,27 @@ struct NetworkIdentityWithOnlyDigest {
     network_secret_digest: Option<NetworkSecretDigest>,
 }
 
-fn generate_digest_from_str(str1: &str, str2: &str, digest: &mut [u8]) {
+fn previous_local_digest(name: &str, secret: &str) -> NetworkSecretDigest {
+    let mut digest = [0; 32];
     let mut hasher = DefaultHasher::new();
-    hasher.write(str1.as_bytes());
-    hasher.write(str2.as_bytes());
-
-    assert_eq!(digest.len() % 8, 0, "digest length must be multiple of 8");
+    hasher.write(name.as_bytes());
+    hasher.write(secret.as_bytes());
 
     let shard_count = digest.len() / 8;
     for i in 0..shard_count {
         digest[i * 8..(i + 1) * 8].copy_from_slice(&hasher.finish().to_be_bytes());
         hasher.write(&digest[..(i + 1) * 8]);
     }
+    digest
 }
 
 fn network_secret_digest(network_name: &str, network_secret: &str) -> NetworkSecretDigest {
-    let mut digest = [0u8; 32];
-    generate_digest_from_str(network_name, network_secret, &mut digest);
-    digest
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(network_secret.as_bytes())
+        .expect("HMAC accepts keys of any length");
+    mac.update(b"easytier/network-identity/v2\0");
+    mac.update(&(network_secret.len() as u64).to_be_bytes());
+    mac.update(network_name.as_bytes());
+    mac.finalize().into_bytes().into()
 }
 
 impl From<NetworkIdentity> for NetworkIdentityWithOnlyDigest {
@@ -612,9 +632,23 @@ mod tests {
     use x25519_dalek::{PublicKey, StaticSecret};
 
     fn digest(network_name: &str, network_secret: &str) -> NetworkSecretDigest {
-        let mut digest = [0u8; 32];
-        generate_digest_from_str(network_name, network_secret, &mut digest);
-        digest
+        network_secret_digest(network_name, network_secret)
+    }
+
+    #[test]
+    fn local_digest_migration_verifies_secret_and_separates_name_from_secret() {
+        let mut id = NetworkIdentity::new("ab".into(), "c".into());
+        let current = id.network_secret_digest;
+        id.network_secret_digest = Some(previous_local_digest("ab", "c"));
+        assert_ne!(id.network_secret_digest, current);
+        id.validate_local_secret_digest().unwrap();
+        assert_eq!(id.network_secret_digest, current);
+        assert_ne!(
+            id.secret_digest(),
+            NetworkIdentity::new("a".into(), "bc".into()).secret_digest()
+        );
+        id.network_secret_digest = Some([1; 32]);
+        assert!(id.validate_local_secret_digest().is_err());
     }
 
     #[test]

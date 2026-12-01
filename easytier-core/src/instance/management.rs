@@ -55,6 +55,20 @@ where
             .unwrap_or_default()
     }
 
+    /// Endpoints that completed the configured peer's handshake, plus its advertised listeners.
+    pub fn confirmed_peer_endpoints(&self, primary: &Url) -> Vec<Url> {
+        self.manual
+            .as_ref()
+            .map(|manual| manual.confirmed_peer_endpoints(primary))
+            .unwrap_or_default()
+    }
+
+    pub fn network_path_changed(&self) {
+        if let Some(manual) = &self.manual {
+            manual.network_path_changed();
+        }
+    }
+
     pub fn running_listeners(&self) -> Vec<Url> {
         self.running_listeners.running_listeners()
     }

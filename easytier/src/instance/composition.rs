@@ -57,7 +57,7 @@ pub(super) fn compose_native_core_instance(
 ) -> anyhow::Result<Arc<NativeCoreInstance>> {
     let awg = if compact_runtime {
         anyhow::ensure!(
-            !RuntimeAwgConfig::is_configured(&toml_config),
+            !RuntimeAwgConfig::requires_awg(&toml_config),
             "AmneziaWG requires the full native instance runtime"
         );
         RuntimeAwgConfig::default()
@@ -318,7 +318,7 @@ pub(crate) fn runtime_one_shot_manual_connector(
         host,
         dns,
         dns_records,
-        runtime_client_protocol_upgrader(global_ctx.clone()),
+        crate::tunnel::protocol::runtime_management_protocol_upgrader(global_ctx.clone()),
         normalized.connectivity.endpoint_discovery,
         normalized.connectivity.manual,
     ))

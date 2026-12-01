@@ -6,6 +6,10 @@ use crate::{common::global_ctx::ArcGlobalCtx, socket::tcp::RuntimeTcpSocket};
 
 #[cfg(feature = "quic")]
 mod quic;
+#[cfg(all(feature = "quic", feature = "transport-tls"))]
+mod quic_datagram;
+#[cfg(feature = "transport-tls")]
+mod tls;
 #[cfg(feature = "websocket")]
 mod websocket;
 #[cfg(feature = "wireguard")]
@@ -14,15 +18,19 @@ mod wireguard;
 pub(super) type ClientAdapter = Arc<dyn ClientProtocolUpgrader<RuntimeTcpSocket>>;
 pub(super) type ServerAdapter = Arc<dyn ServerProtocolUpgrader<RuntimeTcpSocket>>;
 
-pub(super) fn client_adapters(global_ctx: &ArcGlobalCtx) -> Vec<ClientAdapter> {
-    let _ = global_ctx;
+pub(super) fn client_adapters(global_ctx: &ArcGlobalCtx, verify_tls: bool) -> Vec<ClientAdapter> {
+    let _ = (global_ctx, verify_tls);
     [
         #[cfg(feature = "websocket")]
-        websocket::client_adapter(global_ctx),
+        websocket::client_adapter(global_ctx, verify_tls),
         #[cfg(feature = "wireguard")]
         wireguard::client_adapter(global_ctx),
         #[cfg(feature = "quic")]
-        quic::client_adapter(global_ctx),
+        quic::client_adapter(global_ctx, verify_tls),
+        #[cfg(all(feature = "quic", feature = "transport-tls"))]
+        quic_datagram::client_adapter(global_ctx),
+        #[cfg(feature = "transport-tls")]
+        tls::client_adapter(global_ctx),
     ]
     .into_iter()
     .collect()
@@ -37,6 +45,10 @@ pub(super) fn server_adapters(global_ctx: &ArcGlobalCtx) -> Vec<ServerAdapter> {
         wireguard::server_adapter(global_ctx),
         #[cfg(feature = "quic")]
         quic::server_adapter(global_ctx),
+        #[cfg(all(feature = "quic", feature = "transport-tls"))]
+        quic_datagram::server_adapter(global_ctx),
+        #[cfg(feature = "transport-tls")]
+        tls::server_adapter(global_ctx),
     ]
     .into_iter()
     .collect()

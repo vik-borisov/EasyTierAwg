@@ -269,11 +269,14 @@ impl Listener<'_> {
             self.local.port(),
         );
         let remote = peer.path.remote;
-        let tunnel = Box::new(TunnelWrapper::new(
-            reader,
-            writer,
-            Some(tunnel_info(local, remote, awg_url(remote))),
-        ));
+        let tunnel = Box::new(
+            TunnelWrapper::new(
+                reader,
+                writer,
+                Some(tunnel_info(local, remote, awg_url(remote))),
+            )
+            .with_metadata(peer.session.metadata()),
+        );
         let accepted = AcceptedTransport::Tunnel {
             tunnel,
             local_url: self.bound_url.clone(),

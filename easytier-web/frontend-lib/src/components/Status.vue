@@ -5,7 +5,7 @@ import type { RemoteClient } from '../modules/api'
 import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { ipv4InetToString, ipv4ToString, ipv6ToString } from '../modules/utils';
-import { latencyMs, lossRate, numericValue, peerConns, udpNatTypeName } from '../modules/statusDisplay';
+import { defaultConnId, latencyMs, lossRate, numericValue, peerConns, udpNatTypeName } from '../modules/statusDisplay';
 import { Badge, DataTable, Column, Tag, Chip, Button, Dialog, Timeline, Divider, Card, } from 'primevue';
 import NetworkChart from './NetworkChart.vue';
 import VpnPortalDialog from './VpnPortalDialog.vue';
@@ -129,7 +129,16 @@ function oneTunnelProto(tunnel?: TunnelInfo): string {
 }
 
 function tunnelProto(info: PeerRoutePair) {
-  return [...new Set(peerConns(info).map(c => oneTunnelProto(c.tunnel)))].join(',')
+  const connections = peerConns(info)
+  const active = connections.find(c => c.conn_id === defaultConnId(info))
+  if (!active) return [...new Set(connections.map(c => oneTunnelProto(c.tunnel)))].join(',')
+  const profile = active.transport_profile === active.tunnel?.tunnel_type ? undefined : active.transport_profile
+  return [oneTunnelProto(active.tunnel), profile].filter(Boolean).join(' ')
+}
+
+function standbyProto(info: PeerRoutePair) {
+  const conn = peerConns(info).find(c => c.conn_id === info.peer?.standby_conn_id)
+  return conn ? oneTunnelProto(conn.tunnel) : ''
 }
 
 const myNodeInfo = computed(() => {
@@ -442,6 +451,8 @@ function showEventLogs() {
             </Column>
             <Column :field="routeCost" :header="t('route_cost')" />
             <Column :field="tunnelProto" :header="t('tunnel_proto')" />
+            <Column :field="standbyProto" :header="t('status.standby')" />
+            <Column field="peer.selection_reason" :header="t('status.switch_reason')" />
             <Column :field="latencyMs" :header="t('latency')" />
             <Column :field="txBytes" :header="t('upload_bytes')" />
             <Column :field="rxBytes" :header="t('download_bytes')" />

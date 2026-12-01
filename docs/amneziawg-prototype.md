@@ -32,6 +32,8 @@ uri = "awg://10.0.0.2:11011"
 
 By default, EasyTier derives separate AWG initiator and listener keys from the network identity. On a network without a shared secret, anyone can derive the transport bootstrap keys from the public network identity. The standard EasyTier overlay handshake authenticates the peer and checks whether it can join the network. Each listener socket supports up to 4,096 concurrent sessions, including up to 128 pending handshakes.
 
+The built-in profile also derives a separate header protection key from the network name and secret. This hides packet type markers shared across installations from observers who lack the key. On a network without a shared secret, anyone can derive the header protection key from the network name. Packet sizes and timing remain visible. When migrating from an older built-in profile, update both ends of the AWG connection.
+
 ## Optional local profile
 
 To use a custom profile, set `amneziawg_profile` in the main TOML file. Coordinate the settings with the peer, then put this node's private key and the expected peer's public key in the profile as Base64 strings. Restrict access to the file with `chmod 600`. Keep it outside the directory passed to `--config-dir`, where each TOML file starts its own EasyTier instance.

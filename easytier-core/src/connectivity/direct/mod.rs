@@ -166,6 +166,7 @@ where
     H: DirectConnectorHost,
 {
     peer_manager: Arc<PeerManagerCore>,
+    manual: Option<Arc<super::manual::ManualConnectorState>>,
     host: Arc<H>,
     protected_tcp_ports: Arc<ProtectedTcpPortRegistry>,
     stun: Arc<dyn StunSocketMapper<<H as VirtualUdpSocketFactory>::Socket>>,
@@ -205,6 +206,7 @@ where
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new_with_running_listeners(
         peer_manager: Arc<PeerManagerCore>,
+        manual: Option<Arc<super::manual::ManualConnectorState>>,
         host: Arc<H>,
         protected_tcp_ports: Arc<ProtectedTcpPortRegistry>,
         stun: Arc<dyn StunSocketMapper<<H as VirtualUdpSocketFactory>::Socket>>,
@@ -217,6 +219,7 @@ where
     ) -> Self {
         let data = Arc::new(DirectConnectorData {
             peer_manager: peer_manager.clone(),
+            manual,
             host,
             protected_tcp_ports,
             stun,
@@ -346,6 +349,10 @@ where
                     policy.need_p2p,
                 ) && data.peer_manager.has_recent_traffic(route.peer_id, now);
                 route.peer_id != my_peer_id
+                    && !data
+                        .manual
+                        .as_ref()
+                        .is_some_and(|manual| manual.manages_peer(route.peer_id))
                     && (static_allowed || dynamic_allowed)
                     && !data.peer_manager.has_directly_connected_conn(route.peer_id)
                     && !data.peer_blacklist.contains(&route.peer_id)
@@ -424,9 +431,8 @@ where
     ) -> anyhow::Result<()> {
         let mut available_listeners = ip_list
             .listeners
-            .clone()
-            .into_iter()
-            .map(Into::<Url>::into)
+            .iter()
+            .filter_map(|listener| Url::try_from(listener).ok())
             .filter(|listener| match listener.scheme() {
                 "ring" => false,
                 "awg" => {
@@ -659,7 +665,12 @@ where
 
         let backoffs_ms = [1000i64, 2000, 4000];
         for attempt in 0..=backoffs_ms.len() {
-            if self.peer_manager.has_directly_connected_conn(dst_peer_id) {
+            if self.peer_manager.has_directly_connected_conn(dst_peer_id)
+                || self
+                    .manual
+                    .as_ref()
+                    .is_some_and(|manual| manual.manages_peer(dst_peer_id))
+            {
                 return Ok(());
             }
             let result = self.connect_to_url_once(dst_peer_id, &url).await;
@@ -979,14 +990,23 @@ where
         tunnel: Box<dyn Tunnel>,
         dst_peer_id: PeerId,
     ) -> anyhow::Result<(PeerId, PeerConnId)> {
-        self.peer_manager
-            .add_client_tunnel_with_peer_id_hint(
+        let admission = self.peer_manager.client_admission();
+        let peer = admission
+            .authenticate_client(
                 tunnel,
                 PeerConnectionOrigin::Direct,
                 Some(dst_peer_id),
+                None,
             )
-            .await
-            .map_err(Into::into)
+            .await?;
+        anyhow::ensure!(
+            !self
+                .manual
+                .as_ref()
+                .is_some_and(|manual| manual.manages_peer(dst_peer_id)),
+            "configured endpoint group owns this peer"
+        );
+        Ok(admission.admit_client(peer).await?)
     }
 }
 
@@ -1454,6 +1474,7 @@ mod tests {
         let unused = Arc::new(UnusedStunAndProtocol);
         let data = DirectConnectorData {
             peer_manager,
+            manual: None,
             host: host.clone(),
             protected_tcp_ports: Arc::default(),
             stun: unused.clone(),

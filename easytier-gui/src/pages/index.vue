@@ -46,6 +46,9 @@ const managementReady = ref(type() !== 'android')
 const supportsAmneziawg = ref(false)
 const mcpDialogVisible = ref(false)
 const supportsMcp = ['linux', 'macos', 'windows'].includes(type())
+const saveToml = type() === 'macos'
+  ? (toml: string, instanceId: string) => invoke<void>('save_exported_config', { toml, instanceId })
+  : undefined
 
 const configServerDialogVisible = ref(false)
 const configServerConnected = ref(false)
@@ -543,7 +546,6 @@ async function onConfigServerSave() {
       });
     })
   }
-  console.log("Saving config server url", (editingMode.value as WebClientConfig).config_server_url)
   await onModeSave();
   configServerDialogVisible.value = false
 }
@@ -608,6 +610,7 @@ const configServerConnectionStatus = computed(() => {
 
     <RemoteManagement v-if="clientRunning" class="flex-1 overflow-y-auto" :api="remoteClient"
       :amneziawg-enabled="supportsAmneziawg && currentMode.mode !== 'remote'"
+      :save-toml="saveToml"
       :pause-auto-refresh="isModeSaving" v-model:instance-id="instanceId" />
     <div v-else class="empty-state flex-1 flex flex-col items-center py-12">
       <i class="pi pi-server text-5xl text-secondary mb-4 opacity-50"></i>

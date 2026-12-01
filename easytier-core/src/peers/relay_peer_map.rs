@@ -402,10 +402,10 @@ impl RelayPeerMap {
             .build_initiator()
             .map_err(|e| Error::RouteError(Some(format!("build initiator failed: {e:?}"))))?;
 
-        let a_session_generation = self
-            .peer_session_store
-            .get(&session_key)
-            .map(|s| s.session_generation());
+        let baseline_session = self.peer_session_store.get(&session_key);
+        let a_session_generation = baseline_session
+            .as_ref()
+            .map(|session| session.session_generation());
         let a_conn_id = uuid::Uuid::new_v4();
         let msg1_pb = RelayNoiseMsg1Pb {
             version: RELAY_NOISE_VERSION,
@@ -496,6 +496,7 @@ impl RelayPeerMap {
                 algo,
                 msg2_pb.server_encryption_algorithm.clone(),
                 remote_static_key,
+                baseline_session.as_ref(),
             )
             .map_err(|e| Error::RouteError(Some(format!("{e:?}"))))?;
 

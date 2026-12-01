@@ -89,6 +89,27 @@ fn default_linux_machine_id_state_dir(
     PathBuf::from("/var/lib/easytier")
 }
 
+static APPLICATION_STATE_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Supply the platform's private application directory before starting instances.
+pub fn set_application_state_dir(dir: PathBuf) {
+    let _ = APPLICATION_STATE_DIR.set(dir);
+}
+
+pub(crate) fn transport_history_dir() -> Option<PathBuf> {
+    let dir = APPLICATION_STATE_DIR.get().cloned().or_else(|| {
+        if cfg!(any(
+            target_os = "ios",
+            all(target_os = "macos", feature = "macos-ne")
+        )) {
+            env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Caches/EasyTier"))
+        } else {
+            default_machine_id_state_dir().ok()
+        }
+    })?;
+    Some(dir.join("transport-history"))
+}
+
 fn default_machine_id_state_dir() -> anyhow::Result<PathBuf> {
     cfg_select! {
         target_os = "linux" => Ok(default_linux_machine_id_state_dir(

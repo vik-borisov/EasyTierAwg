@@ -10,6 +10,11 @@ use strum::{Display, EnumString, IntoStaticStr, VariantArray};
 
 pub mod common;
 pub(crate) mod protocol;
+#[cfg(any(feature = "quic", feature = "websocket", feature = "transport-tls"))]
+mod tls;
+
+#[cfg(feature = "transport-tls")]
+mod tls_transport;
 
 #[cfg(feature = "amneziawg")]
 pub(crate) mod amneziawg;
@@ -19,6 +24,9 @@ pub mod wireguard;
 
 #[cfg(feature = "quic")]
 pub mod quic;
+
+#[cfg(all(feature = "quic", feature = "transport-tls"))]
+mod quic_datagram;
 
 #[cfg(feature = "websocket")]
 pub mod websocket;

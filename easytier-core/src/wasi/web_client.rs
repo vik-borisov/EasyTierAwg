@@ -428,10 +428,12 @@ mod tests {
             ],
             peers: vec![
                 NetworkPeerConfig {
+                    alternatives: Vec::new(),
                     uri: "tcp://peer.example:11010".to_owned(),
                     peer_public_key: Some("key".to_owned()),
                 },
                 NetworkPeerConfig {
+                    alternatives: Vec::new(),
                     uri: "quic://peer.example:11010".to_owned(),
                     peer_public_key: None,
                 },

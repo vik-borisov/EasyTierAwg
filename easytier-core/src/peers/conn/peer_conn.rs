@@ -30,6 +30,7 @@ use crate::foundation::time::{Duration, timeout};
 
 use super::{
     fec::{PeerConnFec, PeerConnFecIo},
+    path_quality::PathQuality,
     peer_conn_liveness::{FEATURE as LIVENESS_ECHO_FEATURE, PeerConnLiveness},
     peer_conn_ping::PeerConnPinger,
     peer_session::{PeerSession, PeerSessionAction},
@@ -127,6 +128,7 @@ impl PeerSessionTunnelFilter {
         hdr.packet_type == PacketType::NoiseHandshakeMsg1 as u8
             || hdr.packet_type == PacketType::NoiseHandshakeMsg2 as u8
             || hdr.packet_type == PacketType::NoiseHandshakeMsg3 as u8
+            || hdr.packet_type == PacketType::GatewayRouting as u8
             || hdr.packet_type == PacketType::RelayHandshake as u8
             || hdr.packet_type == PacketType::RelayHandshakeAck as u8
             || hdr.packet_type == PacketType::Ping as u8
@@ -224,11 +226,11 @@ impl TunnelFilter for PeerSessionTunnelFilter {
 
         if let Err(e) = session.decrypt_payload(from_peer_id, my_peer_id, &mut data) {
             if !session.is_valid() {
-                // Session auto-invalidated after too many consecutive failures.
-                // Close the connection to trigger reconnection with a fresh handshake.
+                // Authenticated rotation retires the old shared session.
+                // Close this connection so it rejoins the current session.
                 tracing::error!(?e, "session invalidated, closing connection");
                 return Some(Err(TunnelError::InternalError(
-                    "session invalidated due to consecutive decrypt failures".to_string(),
+                    "session invalidated".to_string(),
                 )));
             }
             // Transient failure, drop this packet but keep the connection alive.
@@ -282,6 +284,7 @@ pub struct PeerConn {
 
     my_peer_id: PeerId,
     peer_id_hint: Option<PeerId>,
+    expected_remote_key: Option<[u8; 32]>,
     context: ArcPeerContext,
 
     secure_mode_cfg: Option<SecureModeConfig>,
@@ -293,6 +296,7 @@ pub struct PeerConn {
     sink: MpscTunnelSender,
     recv: Mutex<Option<Pin<Box<dyn ZCPacketStream>>>>,
     tunnel_info: Option<TunnelInfo>,
+    tunnel_metadata: crate::tunnel::TunnelMetadata,
 
     tasks: JoinSet<Result<(), TunnelError>>,
 
@@ -304,6 +308,9 @@ pub struct PeerConn {
     ctrl_resp_sender: broadcast::Sender<ZCPacket>,
 
     latency_stats: Arc<WindowLatency>,
+    pub(super) quality: Arc<parking_lot::Mutex<PathQuality>>,
+    pub(super) drain_until: AtomicCell<Option<crate::foundation::time::Instant>>,
+    pub(super) quality_watch_until: AtomicCell<Option<crate::foundation::time::Instant>>,
     pub(super) fast_ping: Arc<AtomicBool>,
     throughput: Arc<Throughput>,
     loss_rate_stats: Arc<AtomicU32>,
@@ -319,7 +326,10 @@ impl Debug for PeerConn {
         f.debug_struct("PeerConn")
             .field("conn_id", &self.conn_id)
             .field("my_peer_id", &self.my_peer_id)
-            .field("info", &self.info)
+            .field(
+                "remote_peer_id",
+                &self.info.as_ref().map(|info| info.my_peer_id),
+            )
             .finish()
     }
 }
@@ -352,6 +362,7 @@ impl PeerConn {
     ) -> Self {
         let flags = context.flags();
         let tunnel_info = tunnel.info();
+        let tunnel_metadata = tunnel.metadata();
         let (ctrl_sender, _ctrl_receiver) = broadcast::channel(8);
 
         let secure_mode_cfg = context.secure_mode();
@@ -395,6 +406,7 @@ impl PeerConn {
 
             my_peer_id,
             peer_id_hint,
+            expected_remote_key: None,
             context,
 
             secure_mode_cfg,
@@ -405,6 +417,7 @@ impl PeerConn {
             sink,
             recv: Mutex::new(Some(recv)),
             tunnel_info,
+            tunnel_metadata,
 
             tasks: JoinSet::new(),
 
@@ -416,6 +429,9 @@ impl PeerConn {
             ctrl_resp_sender: ctrl_sender,
 
             latency_stats: Arc::new(WindowLatency::new(15)),
+            quality: Default::default(),
+            drain_until: AtomicCell::new(None),
+            quality_watch_until: AtomicCell::new(None),
             fast_ping: Arc::new(AtomicBool::new(false)),
             throughput,
             loss_rate_stats: Arc::new(AtomicU32::new(0)),
@@ -460,6 +476,12 @@ impl PeerConn {
 
     pub fn get_conn_id(&self) -> PeerConnId {
         self.conn_id
+    }
+
+    pub(super) fn scheme(&self) -> &str {
+        self.tunnel_info
+            .as_ref()
+            .map_or("", TunnelInfo::transport_scheme)
     }
 
     pub(crate) fn is_attached(&self) -> bool {
@@ -682,37 +704,143 @@ impl PeerConn {
         Ok(decoded)
     }
 
+    pub(crate) fn set_expected_remote_key(&mut self, key: Option<[u8; 32]>) {
+        self.expected_remote_key = key;
+    }
+
     fn get_pinned_remote_static_pubkey_b64(&self) -> Option<String> {
         self.context
             .pinned_remote_static_pubkey(self.tunnel_info.as_ref())
     }
 
-    async fn send_noise_msg<Msg: prost::Message + Debug>(
+    async fn send_noise_payload(
         &self,
-        pb: Msg,
+        payload: &[u8],
         packet_type: PacketType,
         remote_peer_id: PeerId,
         metric_network_name: &str,
-        hs: &mut snow::HandshakeState,
     ) -> Result<(), Error> {
-        tracing::info!(
-            "send noise msg: {:?}, packet_type: {:?}, from: {:?}, to: {:?}",
-            pb,
-            packet_type,
-            self.my_peer_id,
-            remote_peer_id
-        );
-        let payload = pb.encode_to_vec();
-        let mut msg = vec![0u8; 4096];
-        let msg_len = hs
-            .write_message(&payload, &mut msg)
-            .map_err(|e| Error::WaitRespError(format!("noise write msg1 failed: {e:?}")))?;
-        let mut pkt = ZCPacket::new_with_payload(&msg[..msg_len]);
-        pkt.fill_peer_manager_hdr(self.my_peer_id, remote_peer_id, packet_type as u8);
-        let pkt_len = pkt.buf_len() as u64;
-        self.sink.send(pkt).await?;
-        self.record_control_tx(metric_network_name, pkt_len);
+        let mut packet = ZCPacket::new_with_payload(payload);
+        packet.fill_peer_manager_hdr(self.my_peer_id, remote_peer_id, packet_type as u8);
+        let packet_len = packet.buf_len() as u64;
+        self.sink.send(packet).await?;
+        self.record_control_tx(metric_network_name, packet_len);
         Ok(())
+    }
+
+    async fn send_empty_noise_handshake(
+        &self,
+        state: &mut HandshakeState,
+        packet_type: PacketType,
+        remote_peer_id: PeerId,
+        metric_network_name: &str,
+    ) -> Result<(), Error> {
+        let mut output = [0; 4096];
+        let len = state.write_message(&[], &mut output).map_err(|error| {
+            Error::WaitRespError(format!("Noise handshake write failed: {error}"))
+        })?;
+        self.send_noise_payload(
+            &output[..len],
+            packet_type,
+            remote_peer_id,
+            metric_network_name,
+        )
+        .await
+    }
+
+    fn read_empty_noise_handshake(
+        state: &mut HandshakeState,
+        packet: &ZCPacket,
+    ) -> Result<(), Error> {
+        let mut output = [0; 4096];
+        let len = state
+            .read_message(packet.payload(), &mut output)
+            .map_err(|error| {
+                Error::WaitRespError(format!("Noise handshake read failed: {error}"))
+            })?;
+        if len != 0 {
+            return Err(Error::WaitRespError(
+                "Noise XX handshake payload must be empty".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn send_noise_transport_message<M: prost::Message>(
+        &self,
+        state: &mut snow::TransportState,
+        message: M,
+        packet_type: PacketType,
+        remote_peer_id: PeerId,
+        metric_network_name: &str,
+    ) -> Result<(), Error> {
+        let mut output = [0; 4096];
+        let len = state
+            .write_message(&message.encode_to_vec(), &mut output)
+            .map_err(|error| {
+                Error::WaitRespError(format!("Noise transport write failed: {error}"))
+            })?;
+        self.send_noise_payload(
+            &output[..len],
+            packet_type,
+            remote_peer_id,
+            metric_network_name,
+        )
+        .await
+    }
+
+    async fn receive_noise_packet(
+        &self,
+        packet_type: PacketType,
+        metric_network_name: &str,
+    ) -> Result<ZCPacket, Error> {
+        let packet = timeout(
+            Duration::from_secs(5),
+            self.recv_next_peer_manager_packet(Some(packet_type)),
+        )
+        .await??;
+        self.record_control_rx(metric_network_name, packet.buf_len() as u64);
+        Ok(packet)
+    }
+
+    fn read_noise_transport_message<M: prost::Message + Default>(
+        state: &mut snow::TransportState,
+        packet: &ZCPacket,
+    ) -> Result<M, Error> {
+        let mut output = [0; 4096];
+        let len = state
+            .read_message(packet.payload(), &mut output)
+            .map_err(|error| {
+                Error::WaitRespError(format!("Noise transport read failed: {error}"))
+            })?;
+        M::decode(&output[..len]).map_err(|error| {
+            Error::WaitRespError(format!("Noise transport message invalid: {error}"))
+        })
+    }
+
+    fn noise_proof_challenge(handshake_hash: &[u8], initiator: bool) -> Vec<u8> {
+        let domain: &[u8] = if initiator {
+            b"easytier-peerconn-noise-v2-initiator\0"
+        } else {
+            b"easytier-peerconn-noise-v2-responder\0"
+        };
+        [domain, handshake_hash].concat()
+    }
+
+    fn secure_network_identifier(network: &NetworkIdentity) -> Vec<u8> {
+        let Some(secret) = network.network_secret.as_deref() else {
+            return vec![0; std::mem::size_of::<NetworkSecretDigest>()];
+        };
+        let challenge = [
+            b"easytier-peerconn-secure-relay-group-v1\0".as_slice(),
+            network.network_name.as_bytes(),
+        ]
+        .concat();
+        crate::peers::context::secret_proof_from_secret(secret, &challenge)
+            .expect("HMAC-SHA256 accepts every network secret length")
+            .finalize()
+            .into_bytes()
+            .to_vec()
     }
 
     /// Unified remote peer authentication verification.
@@ -747,21 +875,30 @@ impl PeerConn {
         is_initiator: bool,
         remote_network_name: &str,
     ) -> Result<SecureAuthLevel, Error> {
-        // 1. Verify proof
-        if let Some(proof) = proof
-            && let Some(mac) = self.context.secret_proof(handshake_hash)
-            && mac.verify_slice(proof).is_ok()
-        {
-            return Ok(SecureAuthLevel::NetworkSecretConfirmed);
+        if pinned_pubkey.is_some_and(|pinned| pinned != remote_pubkey) {
+            return Err(Error::WaitRespError(
+                "pinned remote static pubkey mismatch".to_owned(),
+            ));
+        }
+        // A claimed administrator proof must succeed independently of static
+        // credential trust. A missing proof follows the credential path below.
+        if let Some(proof) = proof {
+            if self
+                .context
+                .secret_proof(handshake_hash)
+                .is_some_and(|mac| mac.verify_slice(proof).is_ok())
+            {
+                return Ok(SecureAuthLevel::NetworkSecretConfirmed);
+            }
+            if has_network_secret && remote_network_name == self.context.network_name() {
+                return Err(Error::WaitRespError(
+                    "authentication failed: invalid network secret proof".to_owned(),
+                ));
+            }
         }
 
         // 2. Check pinned pubkey
-        if let Some(pinned) = pinned_pubkey {
-            if pinned != remote_pubkey {
-                return Err(Error::WaitRespError(
-                    "pinned remote static pubkey mismatch".to_owned(),
-                ));
-            }
+        if pinned_pubkey.is_some() {
             return Ok(SecureAuthLevel::PeerVerified);
         }
 
@@ -812,413 +949,428 @@ impl PeerConn {
     }
 
     async fn do_noise_handshake_as_client(&self) -> Result<NoiseHandshakeResult, Error> {
-        let prologue = b"easytier-peerconn-noise".to_vec();
-
         let params: NoiseParams = "Noise_XX_25519_ChaChaPoly_SHA256"
             .parse()
-            .map_err(|e| Error::WaitRespError(format!("parse noise params failed: {e:?}")))?;
-
-        let pinned_remote_pubkey = self
+            .map_err(|error| {
+                Error::WaitRespError(format!("parse Noise parameters failed: {error}"))
+            })?;
+        let mut pinned = self
             .get_pinned_remote_static_pubkey_b64()
-            .map(|v| Self::decode_b64_32(&v))
+            .map(|value| Self::decode_b64_32(&value))
             .transpose()?;
-
-        let builder = snow::Builder::new(params);
+        if let Some(expected) = self.expected_remote_key {
+            if pinned
+                .as_deref()
+                .is_some_and(|configured| configured != expected.as_slice())
+            {
+                return Err(Error::WaitRespError(
+                    "remembered peer key conflicts with the configured pin".into(),
+                ));
+            }
+            pinned = Some(expected.to_vec());
+        }
         let (local_private_key, local_static_pubkey) = self.get_keypair()?;
-
         let network = self.context.network_identity();
-        let a_session_generation = self
-            .peer_id_hint
-            .and_then(|peer_id| {
-                self.get_peer_session_store()
-                    .get(&SessionKey::new(network.network_name.clone(), peer_id))
-            })
-            .map(|s| s.session_generation());
-
-        let a_conn_id = uuid::Uuid::new_v4();
-        let msg1_pb = PeerConnNoiseMsg1Pb {
-            version: VERSION,
-            a_network_name: network.network_name.clone(),
-            a_session_generation,
-            a_conn_id: Some(a_conn_id.into()),
-            client_encryption_algorithm: self.my_encrypt_algo.clone(),
-            features: self.local_features(),
-        };
-
-        let mut hs = builder
-            .prologue(&prologue)?
+        let baseline_sessions = self
+            .get_peer_session_store()
+            .snapshot_network(&network.network_name);
+        let mut handshake = snow::Builder::new(params)
+            .prologue(b"easytier-peerconn-noise-v2")?
             .local_private_key(&local_private_key)?
             .build_initiator()?;
 
-        self.send_noise_msg(
-            msg1_pb,
+        // The first XX message has no encryption key. All three messages carry
+        // empty payloads so network identity and credentials stay out of it.
+        self.send_empty_noise_handshake(
+            &mut handshake,
             PacketType::NoiseHandshakeMsg1,
             PeerId::default(),
             &network.network_name,
-            &mut hs,
         )
         .await?;
-
-        let server_handshake_hash = hs.get_handshake_hash().to_vec();
-
-        let msg2 = timeout(
+        let mut packet = timeout(
             Duration::from_secs(5),
-            self.recv_next_peer_manager_packet(Some(PacketType::NoiseHandshakeMsg2)),
+            self.recv_next_peer_manager_packet(None),
         )
         .await??;
-        self.record_control_rx(&network.network_name, msg2.buf_len() as u64);
-        let remote_peer_id = msg2.get_src_peer_id().expect("missing src peer id");
-        if let Some(hint) = self.peer_id_hint
-            && hint != remote_peer_id
+        self.record_control_rx(&network.network_name, packet.buf_len() as u64);
+        if packet
+            .peer_manager_header()
+            .is_some_and(|header| header.packet_type == PacketType::GatewayRouting as u8)
+        {
+            let responses = crate::tunnel::gateway_routing::respond_to_gateway_request(
+                &packet,
+                &network.network_name,
+                pinned.as_deref(),
+            )?;
+            for response in responses {
+                let len = response.buf_len() as u64;
+                self.sink.send(response).await?;
+                self.record_control_tx(&network.network_name, len);
+            }
+            packet = timeout(
+                Duration::from_secs(5),
+                self.recv_next_peer_manager_packet(None),
+            )
+            .await??;
+            self.record_control_rx(&network.network_name, packet.buf_len() as u64);
+        }
+        if !packet
+            .peer_manager_header()
+            .is_some_and(|header| header.packet_type == PacketType::NoiseHandshakeMsg2 as u8)
+        {
+            return Err(Error::WaitRespError(
+                "expected Noise responder handshake".to_owned(),
+            ));
+        }
+        Self::read_empty_noise_handshake(&mut handshake, &packet)?;
+        let responder_id = packet
+            .get_src_peer_id()
+            .ok_or_else(|| Error::WaitRespError("missing responder ID".to_owned()))?;
+        let remote_static = handshake
+            .get_remote_static()
+            .ok_or_else(|| Error::WaitRespError("missing responder static key".to_owned()))?
+            .to_vec();
+        // A pin is an independent requirement, including when a secret proof
+        // could otherwise succeed. Check it before releasing any identity.
+        if pinned
+            .as_deref()
+            .is_some_and(|expected| expected != remote_static.as_slice())
+        {
+            return Err(Error::WaitRespError(
+                "pinned remote static pubkey mismatch".to_owned(),
+            ));
+        }
+        self.send_empty_noise_handshake(
+            &mut handshake,
+            PacketType::NoiseHandshakeMsg3,
+            responder_id,
+            &network.network_name,
+        )
+        .await?;
+        let transcript = handshake.get_handshake_hash().to_vec();
+        let mut transport = handshake.into_transport_mode()?;
+        let client_challenge = Self::noise_proof_challenge(&transcript, true);
+        let server_challenge = Self::noise_proof_challenge(&transcript, false);
+        let wire_identifier = Self::secure_network_identifier(&network);
+        let a_conn_id = uuid::Uuid::new_v4();
+        let identity = PeerConnNoiseMsg1Pb {
+            version: VERSION,
+            a_network_name: network.network_name.clone(),
+            a_session_generation: baseline_sessions
+                .get(&self.peer_id_hint.unwrap_or(responder_id))
+                .map(|session| session.session_generation()),
+            a_conn_id: Some(a_conn_id.into()),
+            client_encryption_algorithm: self.my_encrypt_algo.clone(),
+            features: self.local_features(),
+            secret_proof_32: self
+                .context
+                .secret_proof(&client_challenge)
+                .map(|mac| mac.finalize().into_bytes().to_vec()),
+            secret_digest: wire_identifier,
+            a_peer_id: self.my_peer_id,
+        };
+        self.send_noise_transport_message(
+            &mut transport,
+            identity,
+            PacketType::NoiseHandshakeMsg1,
+            responder_id,
+            &network.network_name,
+        )
+        .await?;
+        let packet = self
+            .receive_noise_packet(PacketType::NoiseHandshakeMsg2, &network.network_name)
+            .await?;
+        let reply: PeerConnNoiseMsg2Pb =
+            Self::read_noise_transport_message(&mut transport, &packet)?;
+        let remote_peer_id = packet
+            .get_src_peer_id()
+            .ok_or_else(|| Error::WaitRespError("missing responder ID".to_owned()))?;
+        if reply.b_peer_id != remote_peer_id
+            || self.peer_id_hint.is_some_and(|hint| hint != remote_peer_id)
         {
             return Err(Error::WaitRespError("peer_id mismatch".to_owned()));
         }
-        let msg2_pb = Self::decode_handshake_message::<PeerConnNoiseMsg2Pb>(
-            PacketType::NoiseHandshakeMsg2,
-            Some(&mut hs),
-            msg2,
-        )?;
-        if msg2_pb.a_conn_id_echo != Some(a_conn_id.into()) {
+        if reply.a_conn_id_echo != Some(a_conn_id.into()) || reply.b_conn_id.is_none() {
             return Err(Error::WaitRespError(
-                "noise msg2 conn_id_echo mismatch".to_owned(),
+                "Noise session connection ID mismatch".to_owned(),
             ));
         }
-        let action = PeerConnSessionActionPb::try_from(msg2_pb.action)
+        let action = PeerConnSessionActionPb::try_from(reply.action)
             .map_err(|_| Error::WaitRespError("invalid session action".to_owned()))?;
-        let remote_network_name = msg2_pb.b_network_name.clone();
-        let remote_sent_secret_proof = msg2_pb.secret_proof_32.is_some();
-
-        if remote_network_name == network.network_name && msg2_pb.role_hint != 1 {
+        let remote_network_name = reply.b_network_name.clone();
+        if !matches!(reply.role_hint, 1 | 2)
+            || (remote_network_name == network.network_name) != (reply.role_hint == 1)
+        {
             return Err(Error::WaitRespError(
-                "role_hint must be 1 when network_name is same".to_owned(),
+                "responder network role does not match its identity".to_owned(),
             ));
         }
-
-        let handshake_hash_for_proof = hs.get_handshake_hash().to_vec();
-        let secret_proof_32 = self
-            .context
-            .secret_proof(&handshake_hash_for_proof)
-            .map(|mac| mac.finalize().into_bytes().to_vec());
-
-        let secret_digest = self.context.secret_digest(&network);
-
-        let msg3_pb = PeerConnNoiseMsg3Pb {
-            a_conn_id_echo: Some(a_conn_id.into()),
-            b_conn_id_echo: msg2_pb.b_conn_id,
-            secret_proof_32,
-            secret_digest: secret_digest.clone(),
-        };
-        self.send_noise_msg(
-            msg3_pb,
-            PacketType::NoiseHandshakeMsg3,
-            remote_peer_id,
-            &network.network_name,
-            &mut hs,
-        )
-        .await?;
-
-        let remote_static = hs
-            .get_remote_static()
-            .map(|x: &[u8]| x.to_vec())
-            .unwrap_or_default();
-        let remote_static_key = if remote_static.len() == 32 {
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&remote_static);
-            Some(key)
-        } else {
-            None
-        };
-
-        // Verify server authentication using unified logic
-        let secure_auth_level = if msg2_pb.role_hint != 1 && pinned_remote_pubkey.is_none() {
+        let auth = if reply.role_hint != 1 && pinned.is_none() {
             SecureAuthLevel::EncryptedUnauthenticated
         } else {
             self.verify_remote_auth(
-                msg2_pb.secret_proof_32.as_deref(),
-                &server_handshake_hash,
+                reply.secret_proof_32.as_deref(),
+                &server_challenge,
                 &remote_static,
-                pinned_remote_pubkey.as_deref(),
+                pinned.as_deref(),
                 network.network_secret.is_some(),
-                true, // is_initiator
+                true,
                 &remote_network_name,
             )?
         };
-        let peer_identity_type = self.classify_remote_identity(
+        let identity_type = self.classify_remote_identity(
             &remote_network_name,
-            secure_auth_level,
-            msg2_pb.role_hint == 1,
-            remote_sent_secret_proof,
+            auth,
+            reply.role_hint == 1,
+            reply.secret_proof_32.is_some(),
             true,
         );
-
-        let algo = self.context.flags().encryption_algorithm.clone();
-        let root_key = msg2_pb
+        let root_key = reply
             .root_key_32
             .as_deref()
-            .filter(|v| v.len() == 32)
-            .map(|v| {
-                let mut key = [0u8; 32];
-                key.copy_from_slice(v);
-                key
-            });
+            .map(|value| {
+                <[u8; 32]>::try_from(value)
+                    .map_err(|_| Error::WaitRespError("invalid session root key length".to_owned()))
+            })
+            .transpose()?;
         let session_action = match action {
             PeerConnSessionActionPb::Join => PeerSessionAction::Join,
             PeerConnSessionActionPb::Sync => PeerSessionAction::Sync,
             PeerConnSessionActionPb::Create => PeerSessionAction::Create,
         };
+        let remote_static_key = Some(
+            <[u8; 32]>::try_from(remote_static.as_slice())
+                .map_err(|_| Error::WaitRespError("invalid responder static key".to_owned()))?,
+        );
         let session = self.get_peer_session_store().apply_initiator_action(
             &SessionKey::new(network.network_name.clone(), remote_peer_id),
             session_action,
-            msg2_pb.b_session_generation,
+            reply.b_session_generation,
             root_key,
-            msg2_pb.initial_epoch,
-            algo,
-            msg2_pb.server_encryption_algorithm.clone(),
+            reply.initial_epoch,
+            self.context.flags().encryption_algorithm.clone(),
+            reply.server_encryption_algorithm.clone(),
             remote_static_key,
+            baseline_sessions.get(&remote_peer_id),
         )?;
-
+        // Acknowledge the authenticated identity exchange over the same Noise
+        // transport before either side starts using the mesh session.
+        self.send_noise_transport_message(
+            &mut transport,
+            PeerConnNoiseMsg3Pb {
+                a_conn_id_echo: Some(a_conn_id.into()),
+                b_conn_id_echo: reply.b_conn_id,
+                ..Default::default()
+            },
+            PacketType::NoiseHandshakeMsg3,
+            remote_peer_id,
+            &network.network_name,
+        )
+        .await?;
         Ok(NoiseHandshakeResult {
             peer_id: remote_peer_id,
             session,
             local_static_pubkey: local_static_pubkey.to_vec(),
             remote_static_pubkey: remote_static,
-            secure_auth_level,
-            peer_identity_type,
+            secure_auth_level: auth,
+            peer_identity_type: identity_type,
             remote_network_name,
-            // we have authorized the peer with noise handshake, so just set secret digest same as us even remote is a shared node.
-            secret_digest,
+            secret_digest: network.secret_digest().unwrap_or_default().to_vec(),
             client_secret_proof: None,
-            remote_features: msg2_pb.features,
+            remote_features: reply.features,
         })
-    }
-
-    fn decode_handshake_message<MsgT>(
-        expected_pkt_type: PacketType,
-        hs: Option<&mut HandshakeState>,
-        pkt: ZCPacket,
-    ) -> Result<MsgT, Error>
-    where
-        MsgT: prost::Message + Default,
-    {
-        tracing::info!(
-            "decode_handshake_message: {:?}, expected_pkt_type: {:?}",
-            pkt,
-            expected_pkt_type
-        );
-        let Some(hdr) = pkt.peer_manager_header() else {
-            return Err(Error::WaitRespError(
-                "packet without peer manager header".to_owned(),
-            ));
-        };
-
-        if hdr.packet_type != expected_pkt_type as u8 {
-            return Err(Error::WaitRespError(format!(
-                "packet type not {:?}",
-                expected_pkt_type
-            )));
-        }
-
-        let msg = match hs {
-            Some(hs) => {
-                let mut out = vec![0u8; 4096];
-                let out_len = hs
-                    .read_message(pkt.payload(), &mut out)
-                    .map_err(|e| Error::WaitRespError(format!("noise read msg failed: {e:?}")))?;
-                MsgT::decode(&out[..out_len])
-                    .map_err(|e| Error::WaitRespError(format!("decode message failed: {e:?}")))?
-            }
-            None => MsgT::decode(pkt.payload())
-                .map_err(|e| Error::WaitRespError(format!("decode message failed: {e:?}")))?,
-        };
-
-        Ok(msg)
     }
 
     async fn do_noise_handshake_as_server<Fn>(
         &mut self,
-        first_msg1: ZCPacket,
+        first_packet: ZCPacket,
         mut handshake_recved: Fn,
     ) -> Result<NoiseHandshakeResult, Error>
     where
         Fn: FnMut(&mut PeerConn, &str) -> Result<(), Error> + Send,
     {
-        let prologue = b"easytier-peerconn-noise".to_vec();
-
         let params: NoiseParams = "Noise_XX_25519_ChaChaPoly_SHA256"
             .parse()
-            .map_err(|e| Error::WaitRespError(format!("parse noise params failed: {e:?}")))?;
-        let builder = snow::Builder::new(params);
-
-        let (local_static_private_key, local_static_pubkey) = self.get_keypair()?;
-
-        let mut hs = builder
-            .prologue(&prologue)?
-            .local_private_key(&local_static_private_key)?
+            .map_err(|error| {
+                Error::WaitRespError(format!("parse Noise parameters failed: {error}"))
+            })?;
+        let (local_private_key, local_static_pubkey) = self.get_keypair()?;
+        let mut handshake = snow::Builder::new(params)
+            .prologue(b"easytier-peerconn-noise-v2")?
+            .local_private_key(&local_private_key)?
             .build_responder()?;
-
-        let remote_peer_id = first_msg1
+        let remote_peer_id = first_packet
             .get_src_peer_id()
-            .expect("msg1 must have src peer id");
-        let first_msg1_len = first_msg1.buf_len() as u64;
-
-        let msg1_pb = Self::decode_handshake_message::<PeerConnNoiseMsg1Pb>(
-            PacketType::NoiseHandshakeMsg1,
-            Some(&mut hs),
-            first_msg1,
-        )?;
-        let remote_network_name = msg1_pb.a_network_name.clone();
-        self.record_control_rx(&remote_network_name, first_msg1_len);
-
-        // this may update my peer id
+            .ok_or_else(|| Error::WaitRespError("missing initiator ID".to_owned()))?;
+        let metric_network = self.context.network_name();
+        self.record_control_rx(&metric_network, first_packet.buf_len() as u64);
+        Self::read_empty_noise_handshake(&mut handshake, &first_packet)?;
+        self.send_empty_noise_handshake(
+            &mut handshake,
+            PacketType::NoiseHandshakeMsg2,
+            remote_peer_id,
+            &metric_network,
+        )
+        .await?;
+        let packet = self
+            .receive_noise_packet(PacketType::NoiseHandshakeMsg3, &metric_network)
+            .await?;
+        Self::read_empty_noise_handshake(&mut handshake, &packet)?;
+        let transcript = handshake.get_handshake_hash().to_vec();
+        let remote_static = handshake
+            .get_remote_static()
+            .ok_or_else(|| Error::WaitRespError("missing initiator static key".to_owned()))?
+            .to_vec();
+        let remote_static_key = Some(
+            <[u8; 32]>::try_from(remote_static.as_slice())
+                .map_err(|_| Error::WaitRespError("invalid initiator static key".to_owned()))?,
+        );
+        let mut transport = handshake.into_transport_mode()?;
+        let packet = self
+            .receive_noise_packet(PacketType::NoiseHandshakeMsg1, &metric_network)
+            .await?;
+        let identity: PeerConnNoiseMsg1Pb =
+            Self::read_noise_transport_message(&mut transport, &packet)?;
+        if identity.a_peer_id != remote_peer_id || packet.get_src_peer_id() != Some(remote_peer_id)
+        {
+            return Err(Error::WaitRespError(
+                "initiator peer_id mismatch".to_owned(),
+            ));
+        }
+        if identity.a_conn_id.is_none()
+            || identity.secret_digest.len() != std::mem::size_of::<NetworkSecretDigest>()
+            || identity
+                .secret_proof_32
+                .as_ref()
+                .is_some_and(|proof| proof.len() != 32)
+        {
+            return Err(Error::WaitRespError(
+                "invalid encrypted initiator identity".to_owned(),
+            ));
+        }
+        let remote_network_name = identity.a_network_name.clone();
+        let same_network = remote_network_name == self.context.network_name();
+        let client_challenge = Self::noise_proof_challenge(&transcript, true);
+        let server_challenge = Self::noise_proof_challenge(&transcript, false);
+        let auth = if same_network {
+            self.verify_remote_auth(
+                identity.secret_proof_32.as_deref(),
+                &client_challenge,
+                &remote_static,
+                None,
+                self.context.network_identity().network_secret.is_some(),
+                false,
+                &remote_network_name,
+            )?
+        } else {
+            // Public relay policy accepts foreign identities without knowing
+            // their network secret. Their existing admission check runs below.
+            SecureAuthLevel::EncryptedUnauthenticated
+        };
+        // Authentication precedes admission callbacks and every session store
+        // mutation, including root creation, resynchronization and key binding.
         handshake_recved(self, &remote_network_name)?;
-
-        let server_network_name = self.context.network_name();
-        let name_matches = msg1_pb.a_network_name == server_network_name;
-        // Reply with our real name only to a peer that already declared it (the
-        // normal same-network join). Any other peer gets an echo of its own declared
-        // name instead: msg2 is sent before the secret proof in msg3 is verified, so
-        // it must not disclose ours.
-        // The "fg-" prefix keeps the echo from ever matching the peer's own name,
-        // which would trip the peer-side check that a matching name requires
-        // role_hint == 1.
-        let b_network_name_for_reply = if name_matches {
-            server_network_name.clone()
-        } else {
-            format!("fg-{}", msg1_pb.a_network_name)
-        };
-        let (role_hint, secret_proof_32) = if name_matches {
-            (
-                1,
-                self.context
-                    .secret_proof(hs.get_handshake_hash())
-                    .map(|m| m.finalize().into_bytes().to_vec()),
-            )
-        } else {
-            (2, None)
-        };
-
+        let peer_identity_type = self.classify_remote_identity(
+            &remote_network_name,
+            auth,
+            same_network,
+            identity.secret_proof_32.is_some(),
+            false,
+        );
         let algo = self.context.flags().encryption_algorithm.clone();
         let UpsertResponderSessionReturn {
             session,
             action,
-            session_generation: b_session_generation,
-            root_key: root_key_32,
+            session_generation,
+            root_key,
             initial_epoch,
         } = self.get_peer_session_store().upsert_responder_session(
             &SessionKey::new(remote_network_name.clone(), remote_peer_id),
-            msg1_pb.a_session_generation,
+            identity.a_session_generation,
             algo.clone(),
-            msg1_pb.client_encryption_algorithm.clone(),
-            None,
+            identity.client_encryption_algorithm,
+            remote_static_key,
         )?;
-
         let b_conn_id = uuid::Uuid::new_v4();
-        let msg2_pb = PeerConnNoiseMsg2Pb {
-            b_network_name: b_network_name_for_reply,
-            role_hint,
+        let reply = PeerConnNoiseMsg2Pb {
+            b_network_name: if same_network {
+                self.context.network_name()
+            } else {
+                format!("fg-{}", remote_network_name)
+            },
+            role_hint: if same_network { 1 } else { 2 },
             action: match action {
                 PeerSessionAction::Join => PeerConnSessionActionPb::Join as i32,
                 PeerSessionAction::Sync => PeerConnSessionActionPb::Sync as i32,
                 PeerSessionAction::Create => PeerConnSessionActionPb::Create as i32,
             },
-            b_session_generation,
-            root_key_32: root_key_32.map(|k| k.to_vec()),
+            b_session_generation: session_generation,
+            root_key_32: root_key.map(|key| key.to_vec()),
             initial_epoch,
             b_conn_id: Some(b_conn_id.into()),
-            a_conn_id_echo: msg1_pb.a_conn_id,
-            secret_proof_32,
+            a_conn_id_echo: identity.a_conn_id,
+            secret_proof_32: same_network
+                .then(|| self.context.secret_proof(&server_challenge))
+                .flatten()
+                .map(|mac| mac.finalize().into_bytes().to_vec()),
             server_encryption_algorithm: algo,
             features: self.local_features(),
+            b_peer_id: self.my_peer_id,
         };
-        self.send_noise_msg(
-            msg2_pb,
+        self.send_noise_transport_message(
+            &mut transport,
+            reply,
             PacketType::NoiseHandshakeMsg2,
             remote_peer_id,
             &remote_network_name,
-            &mut hs,
         )
         .await?;
-
-        let handshake_hash_for_proof = hs.get_handshake_hash().to_vec();
-
-        let msg3_pkt = timeout(
-            Duration::from_secs(5),
-            self.recv_next_peer_manager_packet(Some(PacketType::NoiseHandshakeMsg3)),
-        )
-        .await??;
-        self.record_control_rx(&remote_network_name, msg3_pkt.buf_len() as u64);
-        let msg3_pb = Self::decode_handshake_message::<PeerConnNoiseMsg3Pb>(
-            PacketType::NoiseHandshakeMsg3,
-            Some(&mut hs),
-            msg3_pkt,
-        )?;
-
-        if msg3_pb.a_conn_id_echo != msg1_pb.a_conn_id {
+        let packet = self
+            .receive_noise_packet(PacketType::NoiseHandshakeMsg3, &remote_network_name)
+            .await?;
+        let ack: PeerConnNoiseMsg3Pb = Self::read_noise_transport_message(&mut transport, &packet)?;
+        if ack.a_conn_id_echo != identity.a_conn_id
+            || ack.b_conn_id_echo != Some(b_conn_id.into())
+            || packet.get_src_peer_id() != Some(remote_peer_id)
+        {
             return Err(Error::WaitRespError(
-                "noise msg3 a_conn_id mismatch".to_owned(),
+                "Noise session acknowledgement mismatch".to_owned(),
             ));
         }
-        if msg3_pb.b_conn_id_echo != Some(b_conn_id.into()) {
-            return Err(Error::WaitRespError(
-                "noise msg3 b_conn_id mismatch".to_owned(),
-            ));
-        }
-
-        let remote_static = hs
-            .get_remote_static()
-            .map(|x: &[u8]| x.to_vec())
-            .unwrap_or_default();
-        let remote_static_key = if remote_static.len() == 32 {
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&remote_static);
-            Some(key)
+        let secret_digest = if same_network && auth == SecureAuthLevel::NetworkSecretConfirmed {
+            self.context
+                .network_identity()
+                .secret_digest()
+                .unwrap_or_default()
+                .to_vec()
+        } else if !same_network && identity.secret_proof_32.is_some() {
+            // A foreign relay cannot check another network's secret. This tag
+            // groups its first publisher's peers without exporting a legacy
+            // login digest. Credential peers always remain unclaimed.
+            identity.secret_digest
         } else {
-            None
+            vec![0; std::mem::size_of::<NetworkSecretDigest>()]
         };
-        session.check_or_set_peer_static_pubkey(remote_static_key)?;
-
-        // Verify client authentication using unified logic
-        // Note: Server doesn't use pinned_pubkey since it's the responder
-        let secure_auth_level = if role_hint == 1 {
-            self.verify_remote_auth(
-                msg3_pb.secret_proof_32.as_deref(),
-                &handshake_hash_for_proof,
-                &remote_static,
-                None, // Server doesn't have pinned_remote_pubkey
-                self.context.network_identity().network_secret.is_some(),
-                false, // is_initiator
-                &remote_network_name,
-            )?
-        } else {
-            SecureAuthLevel::EncryptedUnauthenticated
-        };
-        let peer_identity_type = self.classify_remote_identity(
-            &remote_network_name,
-            secure_auth_level,
-            role_hint == 1,
-            msg3_pb.secret_proof_32.is_some(),
-            false,
-        );
-
         Ok(NoiseHandshakeResult {
             peer_id: remote_peer_id,
             session,
             local_static_pubkey: local_static_pubkey.to_vec(),
             remote_static_pubkey: remote_static,
-            secure_auth_level,
+            secure_auth_level: auth,
             peer_identity_type,
             remote_network_name,
-            secret_digest: msg3_pb.secret_digest,
-            client_secret_proof: msg3_pb.secret_proof_32.as_ref().map(|p| SecretProof {
-                challenge: handshake_hash_for_proof,
-                proof: p.clone(),
+            secret_digest,
+            client_secret_proof: identity.secret_proof_32.map(|proof| SecretProof {
+                challenge: client_challenge,
+                proof,
             }),
-            remote_features: msg1_pb.features,
+            remote_features: identity.features,
         })
     }
 
     fn build_handshake_rsp(&self, noise: &NoiseHandshakeResult) -> HandshakeRequest {
-        tracing::info!("build_handshake_rsp: {:?}", noise);
+        tracing::info!(peer_id = noise.peer_id, "build handshake response");
         HandshakeRequest {
             magic: MAGIC,
             my_peer_id: noise.peer_id,
@@ -1249,6 +1401,13 @@ impl PeerConn {
             ));
         };
 
+        if self.is_secure_mode_enabled() && hdr.packet_type != PacketType::NoiseHandshakeMsg1 as u8
+        {
+            return Err(Error::WaitRespError(
+                "secure mode requires a Noise handshake".to_owned(),
+            ));
+        }
+
         if self.is_secure_mode_enabled() && hdr.packet_type == PacketType::NoiseHandshakeMsg1 as u8
         {
             let noise = self
@@ -1265,7 +1424,7 @@ impl PeerConn {
         } else if hdr.packet_type == PacketType::HandShake as u8 {
             let rsp = Self::decode_handshake_packet(&first_pkt)?;
             handshake_recved(self, &rsp.network_name)?;
-            tracing::info!("handshake request: {:?}", rsp);
+            tracing::info!(peer_id = rsp.my_peer_id, "received handshake request");
             self.record_control_rx(&rsp.network_name, first_pkt.buf_len() as u64);
             self.info = Some(rsp);
             self.is_client = Some(false);
@@ -1312,6 +1471,14 @@ impl PeerConn {
 
     #[tracing::instrument]
     pub async fn do_handshake_as_client(&mut self) -> Result<(), Error> {
+        if (self.expected_remote_key.is_some()
+            || self.get_pinned_remote_static_pubkey_b64().is_some())
+            && !self.is_secure_mode_enabled()
+        {
+            return Err(Error::WaitRespError(
+                "pinned peer requires secure mode".into(),
+            ));
+        }
         if self.is_secure_mode_enabled() {
             let noise = self.do_noise_handshake_as_client().await?;
             self.session_filter.set_session(noise.session.clone());
@@ -1327,7 +1494,7 @@ impl PeerConn {
                 .await?;
             tracing::info!("waiting for handshake request from server");
             let rsp = self.wait_handshake_loop().await?;
-            tracing::info!("handshake response: {:?}", rsp);
+            tracing::info!(peer_id = rsp.my_peer_id, "received handshake response");
             self.info = Some(rsp);
             self.is_client = Some(true);
         }
@@ -1452,6 +1619,8 @@ impl PeerConn {
             self.max_ping_interval(),
         );
         pingpong.fast_ping = self.fast_ping.clone();
+        // The window history starts when the authenticated connection is usable.
+        self.quality = pingpong.quality.clone();
 
         let close_event_notifier = self.close_event_notifier.clone();
         let conn_id = self.conn_id;
@@ -1537,8 +1706,9 @@ impl PeerConn {
     }
 
     pub fn matches_local_network_secret(&self) -> bool {
-        if self.matches_local_secret_proof() {
-            return true;
+        if let Some(noise) = &self.noise_handshake_result {
+            return noise.secure_auth_level == SecureAuthLevel::NetworkSecretConfirmed
+                || self.matches_local_secret_proof();
         }
 
         let my_identity = self.context.network_identity();
@@ -1558,6 +1728,13 @@ impl PeerConn {
         self.latency_stats.record_latency(latency_us);
     }
 
+    #[cfg(test)]
+    pub(super) fn set_tunnel_type_for_test(&mut self, scheme: &str) {
+        self.tunnel_info
+            .get_or_insert_with(Default::default)
+            .tunnel_type = scheme.to_owned();
+    }
+
     pub fn get_stats(&self) -> PeerConnStats {
         PeerConnStats {
             latency_us: self.latency_stats.get_latency_us(),
@@ -1572,7 +1749,21 @@ impl PeerConn {
 
     pub fn get_conn_info(&self) -> PeerConnInfo {
         let info = self.info.as_ref().unwrap();
+        let quality = self.quality.lock().latest();
         PeerConnInfo {
+            quality_samples: quality.samples,
+            quality_rtt_us: quality.rtt_us,
+            quality_loss_rate: quality.loss_rate(),
+            transport_profile: self
+                .tunnel_metadata
+                .profile
+                .unwrap_or(self.scheme())
+                .to_owned(),
+            unfragmented_frame_bytes: self
+                .tunnel_metadata
+                .unfragmented_frame_bytes
+                .as_ref()
+                .and_then(|limit| limit()),
             conn_id: self.conn_id.to_string(),
             my_peer_id: self.my_peer_id,
             peer_id: self.get_peer_id(),
@@ -1903,3 +2094,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "peer_conn_security_tests.rs"]
+mod security_tests;

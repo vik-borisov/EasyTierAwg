@@ -35,12 +35,18 @@ pub mod config {
         }
     }
 
-    impl From<UrlPatch> for Patchable<url::Url> {
-        fn from(value: UrlPatch) -> Self {
-            Patchable {
-                action: ConfigPatchAction::try_from(value.action).ok(),
-                value: value.url.map(Into::into),
-            }
+    impl TryFrom<UrlPatch> for Patchable<url::Url> {
+        type Error = url::ParseError;
+
+        fn try_from(patch: UrlPatch) -> Result<Self, Self::Error> {
+            let action = ConfigPatchAction::try_from(patch.action).ok();
+            let value = match action {
+                Some(ConfigPatchAction::Add | ConfigPatchAction::Remove) => {
+                    patch.url.as_ref().map(url::Url::try_from).transpose()?
+                }
+                _ => None,
+            };
+            Ok(Patchable { action, value })
         }
     }
 
@@ -115,6 +121,11 @@ pub mod instance {
                 tunnel: value.tunnel,
                 stats: value.stats.map(Into::into),
                 fec: value.fec.map(Into::into),
+                quality_samples: value.quality_samples,
+                quality_rtt_us: value.quality_rtt_us,
+                quality_loss_rate: value.quality_loss_rate,
+                transport_profile: value.transport_profile,
+                unfragmented_frame_bytes: value.unfragmented_frame_bytes,
                 loss_rate: value.loss_rate,
                 is_client: value.is_client,
                 network_name: value.network_name,
@@ -133,6 +144,9 @@ pub mod instance {
                 peer_id: value.peer_id,
                 conns: value.conns.into_iter().map(Into::into).collect(),
                 default_conn_id: value.default_conn_id,
+                selection_reason: value.selection_reason,
+                last_switch_unix_ms: value.last_switch_unix_ms,
+                standby_conn_id: value.standby_conn_id,
                 directly_connected_conns: value.directly_connected_conns,
             }
         }
@@ -205,7 +219,7 @@ pub mod instance {
                     continue;
                 };
                 if default_conn_id == Some(conn.conn_id.to_string()) {
-                    return Some(f64::from(stats.latency_us as u32) / 1000.0);
+                    return Some(conn.quality_rtt_us.unwrap_or(stats.latency_us) as f64 / 1000.0);
                 }
                 ret = ret.min(stats.latency_us);
             }
@@ -249,7 +263,7 @@ pub mod instance {
             let mut ret = None;
             for conn in p.conns.iter() {
                 if default_conn_id == Some(conn.conn_id.to_string()) {
-                    return Some(conn.loss_rate as f64);
+                    return Some(conn.quality_loss_rate.unwrap_or(conn.loss_rate) as f64);
                 }
 
                 ret.get_or_insert(conn.loss_rate as f64);

@@ -116,8 +116,11 @@ message NetworkConfig {
   optional bool enable_udp_fec = 78;
   optional bool enable_udp_fec_kcp = 79;
   optional bool enable_udp_fec_quic = 80;
+  optional string amneziawg_protocol_imitation = 81;
+  optional string default_protocol = 82;
   optional string auto_exit_node_group = 83;
   optional string exit_node_probe_url = 84;
+  optional bool verify_transport_tls = 85;
 }
 
 message ManagedCredentialConfig {
@@ -151,6 +154,7 @@ message VpnPortalConfig {
 message NetworkPeerConfig {
   string uri = 1;
   optional string peer_public_key = 2;
+  repeated string alternatives = 3;
 }
 
 message PortForwardConfig {

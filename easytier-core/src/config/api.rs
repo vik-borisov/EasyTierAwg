@@ -26,6 +26,23 @@ pub fn network_config_from_toml(config: &TomlConfig) -> NetworkConfig {
         ..Default::default()
     };
 
+    let peers = config.get_peers();
+    let has_strict_tls_transport = peers.iter().any(|peer| {
+        is_strict_tls_transport(&peer.uri)
+            || peer.alternatives.iter().any(is_strict_tls_transport)
+    }) || config
+        .get_listeners()
+        .unwrap_or_default()
+        .iter()
+        .any(is_strict_tls_transport)
+        || config
+            .get_mapped_listeners()
+            .iter()
+            .any(is_strict_tls_transport);
+    if config.transport_tls_configured() || has_strict_tls_transport {
+        result.verify_transport_tls = Some(true);
+    }
+
     if config.get_hostname() != default_config.get_hostname() {
         result.hostname = Some(config.get_hostname());
     }
@@ -49,7 +66,10 @@ pub fn network_config_from_toml(config: &TomlConfig) -> NetworkConfig {
         .get_ipv6_public_addr_prefix()
         .map(|prefix| prefix.to_string());
 
-    let peers = config.get_peers();
+    result.amneziawg_protocol_imitation = config.amneziawg_protocol_imitation().map(|profile| match profile {
+            super::toml::AwgProtocolImitation::None => "none".to_owned(),
+            super::toml::AwgProtocolImitation::Quic => "quic".to_owned(),
+        });
     result.networking_method = Some(NetworkingMethod::Manual as i32);
     if !peers.is_empty() {
         result.peer_urls = peers.iter().map(|peer| peer.uri.to_string()).collect();
@@ -58,6 +78,7 @@ pub fn network_config_from_toml(config: &TomlConfig) -> NetworkConfig {
             .map(|peer| manage::NetworkPeerConfig {
                 uri: peer.uri.to_string(),
                 peer_public_key: peer.peer_public_key.clone(),
+                    alternatives: peer.alternatives.iter().map(ToString::to_string).collect(),
             })
             .collect();
     }
@@ -139,6 +160,10 @@ pub fn network_config_from_toml(config: &TomlConfig) -> NetworkConfig {
     result.acl = config.get_acl();
 
     result
+}
+
+fn is_strict_tls_transport(uri: &url::Url) -> bool {
+    matches!(uri.scheme(), "tcp+tls" | "udp+quic")
 }
 
 #[cfg(test)]

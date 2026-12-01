@@ -3,7 +3,7 @@ use std::{
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::{
         Arc,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicU32, AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -17,12 +17,12 @@ use boringtun_amneziawg::noise::{
 use easytier_core::{
     connectivity::protocol::{protocol_default_port, validate_awg_url},
     listener::transport::AcceptedTransport,
-    packet::ZCPacket,
+    packet::{WG_TUNNEL_HEADER_SIZE, ZCPacket},
     socket::{
         IpVersion, ListenerConnectionCounter, SocketContext, SocketListener,
         udp::{UdpBindOptions, UdpSocketSendMeta, VirtualUdpSocket, VirtualUdpSocketFactory},
     },
-    tunnel::{StreamItem, Tunnel, TunnelError, wrapper::TunnelWrapper},
+    tunnel::{StreamItem, Tunnel, TunnelError, TunnelMetadata, wrapper::TunnelWrapper},
 };
 use easytier_proto::common::TunnelInfo;
 use futures::{SinkExt, stream};
@@ -121,10 +121,12 @@ impl SocketListener for AwgListener {
             .await
             .context("bind dedicated AmneziaWG UDP listener")?;
         let local = socket.local_addr()?;
-        self.url = awg_url(local);
+        let config = self.config.for_endpoint(&self.url)?;
+        let mut bound_url = awg_url(local);
+        bound_url.set_query(self.url.query());
+        self.url = bound_url;
         let (incoming, receiver) = mpsc::channel(QUEUE_CAPACITY);
         self.incoming = Some(receiver);
-        let config = self.config.clone();
         let counter = self.counter.clone();
         let bound_url = self.url.clone();
         self.task = Some(AbortOnDropHandle::new(tokio::spawn(async move {
@@ -161,6 +163,7 @@ pub(crate) async fn connect(
     config: Arc<AwgConfig>,
 ) -> Result<Box<dyn Tunnel>> {
     validate_awg_url(url, false)?;
+    let config = config.for_endpoint(url)?;
     let remote = resolve(url, context.ip_version).await?;
     anyhow::ensure!(
         !remote.ip().is_unspecified() && !remote.ip().is_multicast(),
@@ -188,7 +191,7 @@ pub(crate) async fn connect(
     let local = time::timeout(HANDSHAKE_TIMEOUT, session.dial(&path))
         .await
         .context("AmneziaWG handshake timed out (check endpoint, peer keys and wire profile)")??;
-    let (tunnel, io) = tunnel_channels(local, path.remote, url.clone());
+    let (tunnel, io) = tunnel_channels(local, path.remote, url.clone(), session.metadata());
     tokio::spawn(async move {
         if let Err(error) = session.run(path, io).await {
             tracing::debug!(%error, "AmneziaWG client session closed");
@@ -222,6 +225,7 @@ fn tunnel_channels(
     local: SocketAddr,
     remote: SocketAddr,
     remote_url: Url,
+    metadata: TunnelMetadata,
 ) -> (Box<dyn Tunnel>, TunnelIo) {
     let (incoming, mut receiver) = mpsc::channel(QUEUE_CAPACITY);
     let (sender, outgoing) = mpsc::channel(QUEUE_CAPACITY);
@@ -229,7 +233,7 @@ fn tunnel_channels(
     let writer = PollSender::new(sender).sink_map_err(|_| TunnelError::Shutdown);
     let info = tunnel_info(local, remote, remote_url);
     (
-        Box::new(TunnelWrapper::new(reader, writer, Some(info))),
+        Box::new(TunnelWrapper::new(reader, writer, Some(info)).with_metadata(metadata)),
         TunnelIo { incoming, outgoing },
     )
 }
@@ -318,7 +322,7 @@ struct Session {
     engine: Tunn,
     output: [u8; MAX_UDP_PAYLOAD],
     frames: FrameCodec,
-    udp_budget: usize,
+    udp_budget: Arc<AtomicUsize>,
 }
 
 #[derive(Default)]
@@ -370,8 +374,28 @@ impl Session {
             engine,
             output: [0; MAX_UDP_PAYLOAD],
             frames: FrameCodec::default(),
-            udp_budget: MAX_UDP_PAYLOAD,
+            udp_budget: Arc::new(AtomicUsize::new(MAX_UDP_PAYLOAD)),
         })
+    }
+
+    fn max_inner(udp_budget: usize) -> usize {
+        (udp_budget - MAX_DATA_OVERHEAD) & !15
+    }
+
+    fn metadata(&self) -> TunnelMetadata {
+        let budget = self.udp_budget.clone();
+        let profile = if self.engine.imitation_protocol() == AmneziaImitationProtocol::Quic {
+            "quic"
+        } else {
+            "plain"
+        };
+        TunnelMetadata {
+            profile: Some(profile),
+            unfragmented_frame_bytes: Some(Arc::new(move || {
+                let inner = Self::max_inner(budget.load(Ordering::Relaxed));
+                u32::try_from(inner - WG_TUNNEL_HEADER_SIZE).ok()
+            })),
+        }
     }
 
     async fn dial(&mut self, path: &UdpPath) -> Result<SocketAddr> {
@@ -478,7 +502,7 @@ impl Session {
             return Ok(());
         };
         loop {
-            let max_inner = (self.udp_budget - MAX_DATA_OVERHEAD) & !15;
+            let max_inner = Self::max_inner(self.udp_budget.load(Ordering::Relaxed));
             let Some(records) = self.frames.encode(&frame, max_inner) else {
                 tracing::debug!(
                     max_inner,
@@ -517,7 +541,8 @@ impl Session {
         path: &UdpPath,
         mut operation: impl for<'a> FnMut(&mut Tunn, &'a mut [u8]) -> TunnResult<'a>,
     ) -> Result<bool> {
-        let action = operation(&mut self.engine, &mut self.output[..self.udp_budget]);
+        let budget = self.udp_budget.load(Ordering::Relaxed);
+        let action = operation(&mut self.engine, &mut self.output[..budget]);
         if matches!(
             action,
             TunnResult::Err(WireGuardError::DestinationBufferTooSmall)
@@ -544,14 +569,18 @@ impl Session {
     }
 
     fn reset_path_budget(&mut self) {
-        self.udp_budget = MAX_UDP_PAYLOAD;
+        self.udp_budget.store(MAX_UDP_PAYLOAD, Ordering::Relaxed);
     }
 
     fn reduce_path_budget(&mut self) -> bool {
-        if self.udp_budget == MIN_UDP_BUDGET {
+        let budget = self.udp_budget.load(Ordering::Relaxed);
+        if budget == MIN_UDP_BUDGET {
             return false;
         }
-        self.udp_budget = (self.udp_budget - UDP_BUDGET_STEP).max(MIN_UDP_BUDGET);
+        self.udp_budget.store(
+            (budget - UDP_BUDGET_STEP).max(MIN_UDP_BUDGET),
+            Ordering::Relaxed,
+        );
         true
     }
 }

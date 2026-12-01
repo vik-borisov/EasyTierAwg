@@ -1,4 +1,6 @@
 pub mod discovery;
+mod group;
+mod history;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -53,6 +55,10 @@ fn is_manual_endpoint_scheme(scheme: &str) -> bool {
 
 /// Checks supported connector and discovery schemes without resolving the URL.
 pub fn validate_manual_url(url: &Url) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        url.fragment().is_none() || crate::connectivity::protocol::is_verified_wss_url(url),
+        "unsupported URL fragment for manual connector: {url}"
+    );
     if url.scheme() == "awg" {
         validate_awg_url(url, false)
     } else if ManualTransport::from_url(url).is_ok() || is_manual_endpoint_scheme(url.scheme()) {
@@ -108,6 +114,28 @@ pub struct ManualInterfaceAddrs {
     pub public_ipv6: Option<Ipv6Addr>,
 }
 
+fn network_signature(addrs: ManualInterfaceAddrs) -> Option<String> {
+    let mut ips: BTreeSet<IpAddr> = addrs
+        .interface_ipv4s
+        .into_iter()
+        .map(IpAddr::V4)
+        .chain(
+            addrs
+                .interface_ipv6s
+                .into_iter()
+                .chain(addrs.public_ipv6)
+                .map(IpAddr::V6),
+        )
+        .collect();
+    ips.retain(|ip| !ip.is_loopback() && !ip.is_unspecified() && !ip.is_multicast());
+    (!ips.is_empty()).then(|| {
+        ips.into_iter()
+            .map(|ip| ip.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    })
+}
+
 #[async_trait]
 pub trait ManualConnectorHost: VirtualTcpSocketFactory + VirtualUdpSocketFactory {
     fn supports_external_tunnel(&self, _scheme: &str) -> bool {
@@ -125,6 +153,10 @@ pub trait ManualConnectorHost: VirtualTcpSocketFactory + VirtualUdpSocketFactory
     ) -> anyhow::Result<SocketAddr>;
 
     async fn interface_addrs(&self) -> anyhow::Result<ManualInterfaceAddrs>;
+
+    async fn current_interface_addrs(&self) -> anyhow::Result<ManualInterfaceAddrs> {
+        self.interface_addrs().await
+    }
 
     async fn connect_byte_stream(
         &self,
@@ -144,6 +176,10 @@ pub trait ExternalTunnelConnector: Send + Sync + 'static {
 #[async_trait]
 pub(crate) trait ManualEndpointResolver: Send + Sync + 'static {
     async fn resolve_endpoint(&self, url: &Url) -> anyhow::Result<Url>;
+
+    async fn resolve_candidates(&self, url: &Url) -> anyhow::Result<Vec<Url>> {
+        Ok(vec![self.resolve_endpoint(url).await?])
+    }
 }
 
 /// Connects one endpoint without owning peer-manager retry or admission policy.
@@ -298,6 +334,10 @@ impl Tunnel for ResolvedManualTunnel {
     fn info(&self) -> Option<TunnelInfo> {
         Some(self.info.clone())
     }
+
+    fn metadata(&self) -> crate::tunnel::TunnelMetadata {
+        self.inner.metadata()
+    }
 }
 
 #[derive(Debug)]
@@ -321,6 +361,14 @@ pub struct ManualConnectorSnapshot {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ManualConnectorOptions {
+    #[serde(default)]
+    pub has_transport_tls: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_dir: Option<std::path::PathBuf>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub peer_pins: BTreeMap<Url, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub peer_alternatives: BTreeMap<Url, Vec<Url>>,
     pub reconnect_interval: Duration,
     pub connect_timeout: Duration,
     pub endpoint_discovery_timeout: Duration,
@@ -333,6 +381,10 @@ pub struct ManualConnectorOptions {
 impl Default for ManualConnectorOptions {
     fn default() -> Self {
         Self {
+            has_transport_tls: false,
+            history_dir: None,
+            peer_pins: Default::default(),
+            peer_alternatives: BTreeMap::new(),
             reconnect_interval: Duration::from_secs(1),
             connect_timeout: Duration::from_secs(2),
             endpoint_discovery_timeout: Duration::from_secs(20),
@@ -393,12 +445,23 @@ impl RetryBackoff {
 }
 
 #[derive(Default)]
-struct ManualConnectorState {
+pub(crate) struct ManualConnectorState {
+    groups: Mutex<BTreeMap<Url, Arc<group::PeerGroup>>>,
     connectors: DashSet<Url>,
     reconnecting: DashSet<Url>,
     removed: DashSet<Url>,
     // The same lock guards the retry schedule and transitions between the sets.
     state_lock: Mutex<BTreeMap<Url, RetryBackoff>>,
+}
+
+impl ManualConnectorState {
+    pub(super) fn manages_peer(&self, peer: crate::config::PeerId) -> bool {
+        self.groups
+            .lock()
+            .unwrap()
+            .values()
+            .any(|group| group.owns(peer))
+    }
 }
 
 struct ManualConnectorData<H>
@@ -414,6 +477,7 @@ where
     ring_registry: Arc<RingTunnelRegistry>,
     events: Arc<dyn CoreEventSink>,
     options: ManualConnectorOptions,
+    history: Option<Arc<history::TransportHistory>>,
 }
 
 pub(crate) struct ManualConnectorManager<H>
@@ -497,6 +561,11 @@ where
             protocol,
             ring_registry,
             events,
+            history: options
+                .history_dir
+                .clone()
+                .map(history::TransportHistory::new)
+                .map(Arc::new),
             options,
         });
         Self {
@@ -534,6 +603,29 @@ where
     }
 
     pub fn add_connector(&self, url: Url) -> anyhow::Result<()> {
+        let mut alternatives = self
+            .data
+            .options
+            .peer_alternatives
+            .get(&url)
+            .cloned()
+            .unwrap_or_default();
+        alternatives.retain(|candidate| validate_manual_url(candidate).is_ok());
+        if !alternatives.is_empty() || group::is_network_candidate(&url) {
+            if alternatives.is_empty() {
+                validate_host_manual_url(&url, self.data.host.supports_external_tunnel("awg"))?;
+            }
+            self.data
+                .state
+                .groups
+                .lock()
+                .unwrap()
+                .entry(url.clone())
+                .or_insert_with(|| {
+                    Arc::new(group::PeerGroup::new(url, alternatives, &self.data.options))
+                });
+            return Ok(());
+        }
         validate_host_manual_url(&url, self.data.host.supports_external_tunnel("awg"))?;
         let _state_guard = self.data.state.state_lock.lock().unwrap();
         self.data.state.removed.remove(&url);
@@ -544,6 +636,10 @@ where
     }
 
     pub fn remove_connector(&self, url: &Url) -> bool {
+        if let Some(group) = self.data.state.groups.lock().unwrap().remove(url) {
+            group.cancel.cancel();
+            return true;
+        }
         let mut retries = self.data.state.state_lock.lock().unwrap();
         retries.remove(url);
         if self.data.state.connectors.remove(url).is_some() {
@@ -558,6 +654,13 @@ where
     }
 
     pub fn clear_connectors(&self) {
+        {
+            let mut groups = self.data.state.groups.lock().unwrap();
+            for group in groups.values() {
+                group.cancel.cancel();
+            }
+            groups.clear();
+        }
         let mut retries = self.data.state.state_lock.lock().unwrap();
         retries.clear();
         self.data.state.connectors.clear();
@@ -595,34 +698,138 @@ where
                 status: ManualConnectorStatus::Connecting,
             }
         }));
+        snapshots.extend(
+            self.data
+                .state
+                .groups
+                .lock()
+                .unwrap()
+                .values()
+                .map(|group| group.snapshot(peer_manager.as_deref())),
+        );
         snapshots
+    }
+
+    pub fn confirmed_peer_endpoints(&self, primary: &Url) -> Vec<Url> {
+        self.data
+            .state
+            .groups
+            .lock()
+            .unwrap()
+            .get(primary)
+            .map(|group| group.confirmed())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn state(&self) -> Arc<ManualConnectorState> {
+        self.data.state.clone()
+    }
+
+    pub(crate) fn network_path_changed(&self) {
+        Self::invalidate_network_path(&self.data);
+    }
+
+    fn invalidate_network_path(data: &ManualConnectorData<H>) {
+        data.state.state_lock.lock().unwrap().clear();
+        let manager = data.peer_manager.upgrade();
+        for group in data.state.groups.lock().unwrap().values() {
+            if let (Some(id), Some(manager)) = (group.network_path_changed(), &manager)
+                && let Some(peer) = manager.get_peer_map().get_peer_by_id(id).or_else(|| {
+                    manager
+                        .get_foreign_network_client()
+                        .get_peer_map()
+                        .get_peer_by_id(id)
+                })
+            {
+                peer.reset_network_quality();
+            }
+        }
+    }
+
+    async fn watch_desktop_network(data: &ManualConnectorData<H>) {
+        if !cfg!(any(
+            target_os = "windows",
+            target_os = "macos",
+            all(target_os = "linux", not(target_env = "ohos"))
+        )) {
+            std::future::pending::<()>().await;
+        }
+        let mut previous = None;
+        let mut last_check = std::time::SystemTime::now();
+        let mut observations = time::interval(Duration::from_secs(10));
+        loop {
+            observations.tick().await;
+            let now = std::time::SystemTime::now();
+            let resumed = now
+                .duration_since(last_check)
+                .is_ok_and(|gap| gap >= Duration::from_secs(40));
+            last_check = now;
+            if data.state.groups.lock().unwrap().is_empty() {
+                previous = None;
+                continue;
+            }
+            let observed =
+                time::timeout(Duration::from_secs(2), data.host.current_interface_addrs()).await;
+            let mut changed = resumed;
+            if let Ok(Ok(addrs)) = observed {
+                let current = network_signature(addrs);
+                changed |= previous.as_ref().is_some_and(|old| old != &current);
+                previous = Some(current);
+            }
+            if changed {
+                Self::invalidate_network_path(data);
+            }
+        }
     }
 
     async fn run(data: Arc<ManualConnectorData<H>>, cancel: CancellationToken) {
         let mut interval = crate::foundation::time::interval(data.options.reconnect_interval);
         let mut reconnect_tasks = JoinSet::new();
+        let watcher = Self::watch_desktop_network(&data);
+        tokio::pin!(watcher);
 
         loop {
-            tokio::select! {
+            let next_dial = data
+                .state
+                .groups
+                .lock()
+                .unwrap()
+                .values()
+                .filter_map(|group| group.staggered_dial_at())
+                .min();
+            let check_legacy = tokio::select! {
+                _ = &mut watcher => break,
                 _ = cancel.cancelled() => break,
-                _ = interval.tick() => {
-                    let Some(peer_manager) = data.peer_manager.upgrade() else {
-                        break;
-                    };
-                    for url in take_dead_connectors_for_reconnect(&data.state, |url| client_url_is_alive(&peer_manager, url)) {
-                        let task_data = data.clone();
-                        let reservation =
-                            ReconnectReservation::new(data.state.clone(), url.clone());
-                        reconnect_tasks.spawn(async move {
-                            let interval = task_data.options.reconnect_interval;
-                            reservation.record_result(reconnect(task_data, url).await, interval);
-                        });
+                _ = interval.tick() => true,
+                _ = async {
+                    match next_dial {
+                        Some(deadline) => time::sleep_until(deadline).await,
+                        None => std::future::pending().await,
                     }
-                }
+                } => false,
                 result = reconnect_tasks.join_next(), if !reconnect_tasks.is_empty() => {
                     if let Some(Err(error)) = result {
                         tracing::error!(?error, "manual reconnect task failed");
                     }
+                    false
+                }
+            };
+            let Some(peer_manager) = data.peer_manager.upgrade() else {
+                break;
+            };
+            for group in data.state.groups.lock().unwrap().values() {
+                group.schedule(&data, &peer_manager, &mut reconnect_tasks);
+            }
+            if check_legacy {
+                for url in take_dead_connectors_for_reconnect(&data.state, |url| {
+                    client_url_is_alive(&peer_manager, url)
+                }) {
+                    let task_data = data.clone();
+                    let reservation = ReconnectReservation::new(data.state.clone(), url.clone());
+                    reconnect_tasks.spawn(async move {
+                        let interval = task_data.options.reconnect_interval;
+                        reservation.record_result(reconnect(task_data, url, None).await, interval);
+                    });
                 }
             }
         }
@@ -807,7 +1014,11 @@ async fn resolve_reconnect_ip_versions(
     Ok(ip_versions)
 }
 
-async fn reconnect<H>(data: Arc<ManualConnectorData<H>>, url: Url) -> anyhow::Result<()>
+async fn reconnect<H>(
+    data: Arc<ManualConnectorData<H>>,
+    url: Url,
+    attempt: Option<(&group::PeerGroup, u64)>,
+) -> anyhow::Result<()>
 where
     H: ManualConnectorHost,
 {
@@ -857,6 +1068,7 @@ where
             ip_version,
             started_at,
             connect_timeout,
+            attempt,
         )
         .await
         {
@@ -876,10 +1088,12 @@ async fn reconnect_with_ip_version<H>(
     ip_version: IpVersion,
     started_at: Instant,
     connect_timeout: Duration,
+    attempt: Option<(&group::PeerGroup, u64)>,
 ) -> anyhow::Result<()>
 where
     H: ManualConnectorHost,
 {
+    let group = attempt.map(|(group, _)| group);
     let endpoint = with_timeout_budget(
         "discover",
         started_at,
@@ -933,6 +1147,9 @@ where
                 } else {
                     Vec::new()
                 };
+                if let Some(group) = group {
+                    group.check_target(&requested_url, remote_addr)?;
+                }
                 Ok((remote_addr, bind_addrs))
             })
             .await?,
@@ -965,6 +1182,9 @@ where
                         .with_ip_version(ip_version),
                 )
                 .await?;
+                if let Some(group) = group {
+                    group.check_target(&requested_url, remote_addr)?;
+                }
                 super::protocol::awg_resolved_url(endpoint.url.clone(), remote_addr)?
             } else {
                 endpoint.url.clone()
@@ -1007,20 +1227,27 @@ where
             error
         }
     })?;
-    let tunnel =
-        apply_resolved_endpoint_info(tunnel, requested_url.clone(), endpoint.tunnel_prefixes);
+    let association_url = group.map_or_else(|| requested_url.clone(), |g| g.primary.clone());
+    let tunnel = if group.is_some() {
+        group::associate(tunnel, association_url)
+    } else {
+        apply_resolved_endpoint_info(tunnel, association_url, endpoint.tunnel_prefixes)
+    };
     let peer_manager = data
         .peer_manager
         .upgrade()
         .ok_or_else(|| anyhow::anyhow!("peer manager is gone, cannot reconnect"))?;
-    let (peer_id, conn_id) =
-        with_timeout_budget("handshake", started_at, connect_timeout, async move {
-            peer_manager
-                .add_client_tunnel_with_peer_id_hint(tunnel, PeerConnectionOrigin::Manual, None)
-                .await
-                .map_err(anyhow::Error::from)
-        })
-        .await?;
+    let (peer_id, conn_id) = with_timeout_budget("handshake", started_at, connect_timeout, async {
+        if let Some((group, epoch)) = attempt {
+            return group
+                .admit(&peer_manager, tunnel, &requested_url, epoch)
+                .await;
+        }
+        Ok(peer_manager
+            .add_client_tunnel_with_peer_id_hint(tunnel, PeerConnectionOrigin::Manual, None)
+            .await?)
+    })
+    .await?;
     tracing::info!(peer_id, %conn_id, %requested_url, "manual reconnect succeeded");
     Ok(())
 }

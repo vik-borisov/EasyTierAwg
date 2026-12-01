@@ -30,6 +30,7 @@ mod client_manager;
 #[cfg(test)]
 mod config_server_listener_tests;
 mod db;
+mod local_account;
 mod migrator;
 mod restful;
 mod webhook;
@@ -53,6 +54,13 @@ struct Cli {
         help = t!("cli.db").to_string()
     )]
     db: String,
+
+    #[arg(
+        long,
+        value_name = "USER",
+        help = "Reset an existing account password from non-terminal stdin, then exit without starting servers"
+    )]
+    reset_password_stdin: Option<String>,
 
     #[arg(
         long,
@@ -116,6 +124,14 @@ struct Cli {
         help = t!("cli.api_server_addr").to_string(),
     )]
     api_server_addr: IpAddr,
+
+    #[arg(
+        long = "cors-allowed-origin",
+        env = "ET_CORS_ALLOWED_ORIGINS",
+        value_delimiter = ',',
+        help = "Trusted frontend origin allowed to send credentialed cross-origin API requests; repeat for additional origins"
+    )]
+    cors_allowed_origins: Vec<String>,
 
     #[arg(
         long,
@@ -297,6 +313,14 @@ async fn main() {
     easytier::utils::init_crypto_provider();
 
     let cli = Cli::parse();
+    if let Some(username) = &cli.reset_password_stdin {
+        if let Err(error) = local_account::reset_password_from_stdin(&cli.db, username).await {
+            eprintln!("Password reset failed: {error}");
+            std::process::exit(2);
+        }
+        eprintln!("Password updated. Existing login sessions for this account are invalidated.");
+        return;
+    }
     log::init_with_default_console_targets(&cli, false, &["CORE", "easytier_web"]).unwrap();
     tracing::info!(
         version = EASYTIER_VERSION,
@@ -476,6 +500,8 @@ async fn main() {
         cli.config_server_host.clone(),
     )
     .await
+    .unwrap()
+    .with_cors_allowed_origins(&cli.cors_allowed_origins)
     .unwrap()
     .start()
     .await

@@ -19,7 +19,10 @@ const MAX_JUNK_COUNT: u16 = 8;
 const MAX_JUNK_SIZE: u16 = 1200;
 const MAX_CONTENT_PADDING: u32 = 32;
 
+#[derive(Clone)]
 pub(crate) struct AwgConfig {
+    // Built-in network profiles can select another advertised mode using the same keys.
+    network_base_profile: Option<AmneziaConfig>,
     pub(super) private_key: StaticSecret,
     pub(super) peer_public_key: PublicKey,
     pub(super) obfuscation: ObfuscationRanges,
@@ -54,6 +57,25 @@ struct ProfileFile {
 }
 
 impl AwgConfig {
+    pub(super) fn for_endpoint(
+        self: &std::sync::Arc<Self>,
+        url: &url::Url,
+    ) -> anyhow::Result<std::sync::Arc<Self>> {
+        let mode = match url.query() {
+            None => return Ok(self.clone()),
+            Some("profile=plain") => AwgProtocolImitation::None,
+            Some("profile=quic") => AwgProtocolImitation::Quic,
+            Some(_) => anyhow::bail!("unsupported AWG endpoint profile"),
+        };
+        let base = self
+            .network_base_profile
+            .as_ref()
+            .context("an endpoint cannot override a custom AWG file profile")?;
+        let mut selected = (**self).clone();
+        selected.profile = base.clone();
+        Ok(std::sync::Arc::new(selected.with_protocol_imitation(mode)?))
+    }
+
     fn with_protocol_imitation(mut self, mode: AwgProtocolImitation) -> anyhow::Result<Self> {
         if mode == AwgProtocolImitation::Quic {
             ensure!(
@@ -99,22 +121,17 @@ impl AwgConfig {
         let responder_public = PublicKey::from(&responder);
         let initiator_public = PublicKey::from(&initiator);
         let prefixes = [20, 24, 16, 32];
-        let mut profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
+        let mut header_key = [0; 32];
+        kdf.expand_multi_info(&[b"header-protection\0", name.as_bytes()], &mut header_key)
+            .map_err(|_| anyhow!("could not derive AmneziaWG header protection key"))?;
+        let profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
+            .with_header_protection(header_key)
             .with_pre_handshake_junk(2, 73, 90, 0)
             .with_random_trailers(true);
-        // Keep the ordinary network profile interoperable with existing nodes.
-        let header_key = if mode == AwgProtocolImitation::Quic {
-            let mut key = [0; 32];
-            kdf.expand_multi_info(&[b"header-protection\0", name.as_bytes()], &mut key)
-                .map_err(|_| anyhow!("could not derive AmneziaWG header protection key"))?;
-            profile = profile.with_header_protection(key);
-            Some(key)
-        } else {
-            None
-        };
         let obfuscation = ObfuscationRanges::new(100, 115, 200, 215, 300, 315, 400, 415)
             .map_err(anyhow::Error::msg)?;
         Self {
+            network_base_profile: Some(profile.clone()),
             private_key: initiator,
             peer_public_key: responder_public,
             obfuscation,
@@ -122,7 +139,7 @@ impl AwgConfig {
             responder_keys: Some((responder, initiator_public)),
             prefixes,
             random_trailers: true,
-            header_key,
+            header_key: Some(header_key),
         }
         .with_protocol_imitation(mode)
     }
@@ -158,6 +175,7 @@ impl AwgConfig {
             obfuscation,
             profile,
             responder_keys: None,
+            network_base_profile: None,
             prefixes,
             random_trailers,
             header_key,
@@ -233,6 +251,7 @@ impl AwgConfig {
             obfuscation,
             profile,
             responder_keys: None,
+            network_base_profile: None,
             prefixes: [s1, s2, s3, s4],
             random_trailers: file.random_trailers,
             header_key,

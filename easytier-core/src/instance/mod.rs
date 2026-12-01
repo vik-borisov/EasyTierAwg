@@ -814,6 +814,7 @@ where
             (Some(stun), Some(protocol)) => {
                 Some(DirectConnectorManager::new_with_running_listeners(
                     peer_manager.clone(),
+                    manual.as_ref().map(ManualConnectorManager::state),
                     host.clone(),
                     protected_tcp_ports,
                     stun,

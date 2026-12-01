@@ -6,12 +6,13 @@ use std::{
 
 use crate::proto::common::TunnelInfo;
 
-use super::{Tunnel, ZCPacketSink, ZCPacketStream};
+use super::{Tunnel, TunnelMetadata, ZCPacketSink, ZCPacketStream};
 
 pub struct TunnelWrapper<R, W> {
     reader: Arc<Mutex<Option<R>>>,
     writer: Arc<Mutex<Option<W>>>,
     info: Option<TunnelInfo>,
+    metadata: TunnelMetadata,
     _associate_data: Option<Box<dyn Any + Send + 'static>>,
 }
 
@@ -30,8 +31,14 @@ impl<R, W> TunnelWrapper<R, W> {
             reader: Arc::new(Mutex::new(Some(reader))),
             writer: Arc::new(Mutex::new(Some(writer))),
             info,
+            metadata: TunnelMetadata::default(),
             _associate_data: associate_data,
         }
+    }
+
+    pub fn with_metadata(mut self, metadata: TunnelMetadata) -> Self {
+        self.metadata = metadata;
+        self
     }
 }
 
@@ -48,5 +55,9 @@ where
 
     fn info(&self) -> Option<TunnelInfo> {
         self.info.clone()
+    }
+
+    fn metadata(&self) -> TunnelMetadata {
+        self.metadata.clone()
     }
 }

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::anyhow;
 use crossbeam_utils::atomic::AtomicCell;
-use dashmap::DashMap;
+use dashmap::{DashMap, mapref::entry::Entry};
 
 use crate::peers::util::shrink_dashmap;
 use crate::tunnel::secure_datagram::{SecureDatagramDirection, SecureDatagramSession};
@@ -80,6 +80,17 @@ impl PeerSessionStore {
         Self::default()
     }
 
+    pub(crate) fn snapshot_network(
+        &self,
+        network_name: &str,
+    ) -> std::collections::HashMap<PeerId, Arc<PeerSession>> {
+        self.sessions
+            .iter()
+            .filter(|entry| entry.key().network_name == network_name && entry.session.is_valid())
+            .map(|entry| (entry.key().peer_id, entry.session.clone()))
+            .collect()
+    }
+
     pub fn get(&self, key: &SessionKey) -> Option<Arc<PeerSession>> {
         let session = {
             let entry = self.sessions.get(key)?;
@@ -89,7 +100,8 @@ impl PeerSessionStore {
         if session.is_valid() {
             Some(session)
         } else {
-            self.sessions.remove(key);
+            self.sessions
+                .remove_if(key, |_, entry| Arc::ptr_eq(&entry.session, &session));
             None
         }
     }
@@ -122,14 +134,17 @@ impl PeerSessionStore {
         peer_static_pubkey: Option<[u8; 32]>,
     ) -> Result<UpsertResponderSessionReturn, anyhow::Error> {
         tracing::event!(tracing::Level::INFO, ?key, "upsert_responder_session");
-        let existing = self
-            .sessions
-            .get(key)
-            .map(|v| {
-                v.touch();
-                v.session.clone()
-            })
-            .filter(|s| s.is_valid());
+        // Keep one entry guard through the root/key decision. Concurrent
+        // authenticated connections must share one session and may only reuse
+        // it after the stored static key matches their authenticated key.
+        let entry = self.sessions.entry(key.clone());
+        let existing = match &entry {
+            Entry::Occupied(value) if value.get().session.is_valid() => {
+                value.get().touch();
+                Some(value.get().session.clone())
+            }
+            _ => None,
+        };
         match existing {
             None => {
                 let root_key = PeerSession::new_root_key();
@@ -144,8 +159,15 @@ impl PeerSessionStore {
                     recv_algorithm,
                     peer_static_pubkey,
                 ));
-                self.sessions
-                    .insert(key.clone(), PeerSessionEntry::new(session.clone()));
+                let next = PeerSessionEntry::new(session.clone());
+                match entry {
+                    Entry::Occupied(mut value) => {
+                        value.insert(next);
+                    }
+                    Entry::Vacant(value) => {
+                        value.insert(next);
+                    }
+                }
                 Ok(UpsertResponderSessionReturn {
                     session,
                     action: PeerSessionAction::Create,
@@ -167,14 +189,32 @@ impl PeerSessionStore {
                         initial_epoch: 0,
                     })
                 } else {
-                    let initial_epoch = session.next_sync_epoch();
-                    let root_key = session.root_key();
+                    // A rebooted peer may have sent packets we never received.
+                    // A fresh root avoids reusing its old AEAD key/nonce space.
+                    let generation = local_gen
+                        .checked_add(1)
+                        .ok_or_else(|| anyhow!("session generation exhausted"))?;
+                    let root_key = PeerSession::new_root_key();
+                    let next = Arc::new(PeerSession::new(
+                        key.peer_id,
+                        root_key,
+                        generation,
+                        0,
+                        send_algorithm,
+                        recv_algorithm,
+                        *session.peer_static_pubkey.read().unwrap(),
+                    ));
+                    let Entry::Occupied(mut entry) = entry else {
+                        unreachable!()
+                    };
+                    entry.insert(PeerSessionEntry::new(next.clone()));
+                    session.invalidate();
                     Ok(UpsertResponderSessionReturn {
-                        session,
+                        session: next,
                         action: PeerSessionAction::Sync,
-                        session_generation: local_gen,
+                        session_generation: generation,
                         root_key: Some(root_key),
-                        initial_epoch,
+                        initial_epoch: 0,
                     })
                 }
             }
@@ -182,7 +222,7 @@ impl PeerSessionStore {
     }
 
     #[allow(clippy::too_many_arguments)]
-    #[tracing::instrument(skip(self))]
+    #[tracing::instrument(skip(self, root_key_32, expected_session))]
     pub fn apply_initiator_action(
         &self,
         key: &SessionKey,
@@ -193,13 +233,24 @@ impl PeerSessionStore {
         send_algorithm: String,
         recv_algorithm: String,
         peer_static_pubkey: Option<[u8; 32]>,
+        expected_session: Option<&Arc<PeerSession>>,
     ) -> Result<Arc<PeerSession>, anyhow::Error> {
-        tracing::event!(tracing::Level::INFO, "apply_initiator_action {:?}", key);
+        // The baseline is captured before sending the handshake. Hold this
+        // guard through validation and installation so delayed responses cannot
+        // reinstall a retired root after another connection has replaced it.
+        let entry = self.sessions.entry(key.clone());
+        let existing = match &entry {
+            Entry::Occupied(value) if value.get().session.is_valid() => {
+                Some(value.get().session.clone())
+            }
+            _ => None,
+        };
         match action {
             PeerSessionAction::Join => {
-                let Some(session) = self.get(key) else {
-                    return Err(anyhow!("no local session for JOIN"));
-                };
+                let session = existing.ok_or_else(|| anyhow!("no local session for JOIN"))?;
+                if !expected_session.is_some_and(|expected| Arc::ptr_eq(expected, &session)) {
+                    return Err(anyhow!("session changed during JOIN; retry handshake"));
+                }
                 session.check_encrypt_algo_same(&send_algorithm, &recv_algorithm)?;
                 session.check_or_set_peer_static_pubkey(peer_static_pubkey)?;
                 if session.session_generation() != b_session_generation {
@@ -209,35 +260,48 @@ impl PeerSessionStore {
             }
             PeerSessionAction::Sync | PeerSessionAction::Create => {
                 let root_key = root_key_32.ok_or_else(|| anyhow!("missing root_key"))?;
-                if let Some(existing) = self.sessions.get(key)
-                    && !existing.session.is_valid()
-                {
-                    drop(existing);
-                    self.sessions.remove(key);
+                if let Some(session) = &existing {
+                    session.check_encrypt_algo_same(&send_algorithm, &recv_algorithm)?;
+                    session.check_or_set_peer_static_pubkey(peer_static_pubkey)?;
+                    if session.root_key() == root_key
+                        && session.session_generation() == b_session_generation
+                    {
+                        // A concurrent response may describe the root already
+                        // installed. Keep its counters and receive windows.
+                        return Ok(session.clone());
+                    }
+                    if !expected_session.is_some_and(|expected| Arc::ptr_eq(expected, session)) {
+                        return Err(anyhow!(
+                            "session changed before root replacement; retry handshake"
+                        ));
+                    }
+                    if session.root_key() == root_key {
+                        return Err(anyhow!("root replacement requires a fresh key"));
+                    }
+                } else if expected_session.is_some() {
+                    return Err(anyhow!("session retired during handshake; retry handshake"));
                 }
-                let session = {
-                    let entry = self.sessions.entry(key.clone()).or_insert_with(|| {
-                        PeerSessionEntry::new(Arc::new(PeerSession::new(
-                            key.peer_id,
-                            root_key,
-                            b_session_generation,
-                            initial_epoch,
-                            send_algorithm.clone(),
-                            recv_algorithm.clone(),
-                            peer_static_pubkey,
-                        )))
-                    });
-                    entry.touch();
-                    entry.session.clone()
-                };
-                session.check_encrypt_algo_same(&send_algorithm, &recv_algorithm)?;
-                session.check_or_set_peer_static_pubkey(peer_static_pubkey)?;
-                session.sync_root_key(
+                let session = Arc::new(PeerSession::new(
+                    key.peer_id,
                     root_key,
                     b_session_generation,
                     initial_epoch,
-                    matches!(action, PeerSessionAction::Sync),
-                );
+                    send_algorithm,
+                    recv_algorithm,
+                    peer_static_pubkey,
+                ));
+                let next = PeerSessionEntry::new(session.clone());
+                match entry {
+                    Entry::Occupied(mut value) => {
+                        value.insert(next);
+                    }
+                    Entry::Vacant(value) => {
+                        value.insert(next);
+                    }
+                }
+                if let Some(retired) = existing {
+                    retired.invalidate();
+                }
                 Ok(session)
             }
         }
@@ -321,6 +385,10 @@ impl PeerSession {
     ) -> Result<(), anyhow::Error> {
         self.datagram
             .check_encrypt_algo_same(send_algorithm, recv_algorithm)
+    }
+
+    pub(crate) fn authenticated_by_key(&self, key: &[u8; 32]) -> bool {
+        self.is_valid() && self.peer_static_pubkey.read().unwrap().as_ref() == Some(key)
     }
 
     pub fn check_or_set_peer_static_pubkey(
@@ -413,6 +481,114 @@ mod test_utils {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_joins_share_one_root_and_enforce_the_stored_static_key() {
+        for identical_keys in [true, false] {
+            let store = PeerSessionStore::new();
+            let key = SessionKey::new("net".to_owned(), 20);
+            let barrier = std::sync::Barrier::new(8);
+            let outcomes = std::thread::scope(|scope| {
+                let workers: Vec<_> = (0..8)
+                    .map(|index| {
+                        let store = &store;
+                        let key = &key;
+                        let barrier = &barrier;
+                        scope.spawn(move || {
+                            barrier.wait();
+                            let static_key = if identical_keys {
+                                [1; 32]
+                            } else {
+                                [index + 1; 32]
+                            };
+                            store.upsert_responder_session(
+                                key,
+                                Some(1),
+                                "aes-gcm".to_owned(),
+                                "aes-gcm".to_owned(),
+                                Some(static_key),
+                            )
+                        })
+                    })
+                    .collect();
+                workers
+                    .into_iter()
+                    .map(|worker| worker.join().unwrap())
+                    .collect::<Vec<_>>()
+            });
+            let accepted: Vec<_> = outcomes.into_iter().filter_map(Result::ok).collect();
+            assert_eq!(accepted.len(), if identical_keys { 8 } else { 1 });
+            let stored = store.get(&key).unwrap();
+            for result in accepted {
+                assert!(Arc::ptr_eq(&result.session, &stored));
+                assert_eq!(result.session.root_key(), stored.root_key());
+            }
+        }
+    }
+
+    #[test]
+    fn stale_initiator_replies_cannot_reinstall_a_retired_root() {
+        let store = PeerSessionStore::new();
+        let key = SessionKey::new("net".to_owned(), 20);
+        let original = store
+            .apply_initiator_action(
+                &key,
+                PeerSessionAction::Create,
+                1,
+                Some([7; 32]),
+                0,
+                "aes-gcm".to_owned(),
+                "aes-gcm".to_owned(),
+                Some([1; 32]),
+                None,
+            )
+            .unwrap();
+        let replacement = store
+            .apply_initiator_action(
+                &key,
+                PeerSessionAction::Sync,
+                2,
+                Some([8; 32]),
+                0,
+                "aes-gcm".to_owned(),
+                "aes-gcm".to_owned(),
+                Some([1; 32]),
+                Some(&original),
+            )
+            .unwrap();
+        assert!(!original.is_valid());
+        assert!(
+            store
+                .apply_initiator_action(
+                    &key,
+                    PeerSessionAction::Create,
+                    1,
+                    Some([7; 32]),
+                    0,
+                    "aes-gcm".to_owned(),
+                    "aes-gcm".to_owned(),
+                    Some([1; 32]),
+                    Some(&original)
+                )
+                .is_err()
+        );
+        let same = store
+            .apply_initiator_action(
+                &key,
+                PeerSessionAction::Sync,
+                2,
+                Some([8; 32]),
+                0,
+                "aes-gcm".to_owned(),
+                "aes-gcm".to_owned(),
+                Some([1; 32]),
+                Some(&original),
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&same, &replacement));
+        assert!(Arc::ptr_eq(&store.get(&key).unwrap(), &replacement));
+        assert_eq!(replacement.root_key(), [8; 32]);
+    }
 
     impl PeerSessionStore {
         fn insert_session(&self, key: SessionKey, session: Arc<PeerSession>) {

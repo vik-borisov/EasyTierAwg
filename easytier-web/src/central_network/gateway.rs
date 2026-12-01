@@ -3,6 +3,9 @@
 //! Runtime ownership follows the immutable central-network ID. Mesh names are
 //! only a secondary lookup used by the shared config-server listener.
 
+#[cfg(test)]
+#[path = "gateway_integration_tests.rs"]
+mod integration_tests;
 pub mod listener;
 
 use std::{collections::HashMap, sync::Arc};
@@ -120,6 +123,9 @@ pub(crate) trait GatewayRuntime: Send + Sync {
     async fn start(&self) -> anyhow::Result<()>;
     async fn stop(&self);
     fn peer_manager(&self) -> Option<Arc<PeerManagerCore>>;
+    fn routing_public_key(&self) -> Option<[u8; 32]> {
+        None
+    }
 
     async fn observe_network(&self) -> Option<GatewayNetworkObservation> {
         let peer_manager = self.peer_manager()?;
@@ -131,7 +137,7 @@ pub(crate) trait GatewayRuntimeFactory: Send + Sync {
     fn build(&self, spec: &GatewayRuntimeSpec) -> anyhow::Result<Arc<dyn GatewayRuntime>>;
 }
 
-struct NativeGatewayRuntime(Arc<NativeCoreInstance>);
+struct NativeGatewayRuntime(Arc<NativeCoreInstance>, Option<[u8; 32]>);
 
 #[async_trait]
 impl GatewayRuntime for NativeGatewayRuntime {
@@ -145,6 +151,10 @@ impl GatewayRuntime for NativeGatewayRuntime {
 
     fn peer_manager(&self) -> Option<Arc<PeerManagerCore>> {
         Some(self.0.peer_manager().clone())
+    }
+
+    fn routing_public_key(&self) -> Option<[u8; 32]> {
+        self.1
     }
 }
 
@@ -172,9 +182,11 @@ impl GatewayRuntimeFactory for NativeGatewayRuntimeFactory {
         flags.bind_device = false;
         config.set_flags(flags);
 
+        let mut routing_public_key = None;
         if spec.secure_mode {
             let private = x25519_dalek::StaticSecret::random_from_rng(rand::rngs::OsRng);
             let public = x25519_dalek::PublicKey::from(&private);
+            routing_public_key = Some(*public.as_bytes());
             config.set_secure_mode(Some(easytier::proto::common::SecureModeConfig {
                 enabled: true,
                 local_private_key: Some(
@@ -186,9 +198,10 @@ impl GatewayRuntimeFactory for NativeGatewayRuntimeFactory {
             }));
         }
         config.set_managed_credentials(spec.credentials.clone());
-        Ok(Arc::new(NativeGatewayRuntime(create_native_instance(
-            config,
-        )?)))
+        Ok(Arc::new(NativeGatewayRuntime(
+            create_native_instance(config)?,
+            routing_public_key,
+        )))
     }
 }
 
@@ -383,6 +396,27 @@ impl NetworkInstanceManager {
         }
     }
 
+    pub(super) async fn mesh_for_route_hint(
+        &self,
+        hint: &easytier_core::tunnel::gateway_routing::GatewayRouteHint,
+    ) -> Option<String> {
+        use easytier_core::tunnel::gateway_routing::GatewayRouteHint;
+        let state = self.state.read().await;
+        match hint {
+            GatewayRouteHint::NetworkName(name) => state
+                .mesh_name_to_key
+                .contains_key(name)
+                .then(|| name.clone()),
+            GatewayRouteHint::PinnedServerKey(public_key) => {
+                let mut matches = state.by_key.values().filter(|published| {
+                    published.runtime.routing_public_key().as_ref() == Some(public_key)
+                });
+                let mesh = matches.next()?.spec.mesh_name.clone();
+                matches.next().is_none().then_some(mesh)
+            }
+        }
+    }
+
     /// Snapshot a Gateway runtime only when both the tenant and immutable
     /// central-network ID match the published owner.
     pub(crate) async fn observe_network(
@@ -521,7 +555,7 @@ mod tests {
         }
     }
 
-    fn gateway_intent(id: Uuid, mesh_name: &str) -> CentralNetworkIntent {
+    pub(super) fn gateway_intent(id: Uuid, mesh_name: &str) -> CentralNetworkIntent {
         CentralNetworkIntent {
             id,
             user_id: 7,

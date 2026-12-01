@@ -71,6 +71,14 @@ where
     H: VirtualTcpSocketFactory,
 {
     async fn resolve_endpoint(&self, url: &Url) -> anyhow::Result<Url> {
+        self.resolve_candidates(url)
+            .await?
+            .into_iter()
+            .next()
+            .ok_or_else(|| anyhow::anyhow!("endpoint discovery returned no connector URL"))
+    }
+
+    async fn resolve_candidates(&self, url: &Url) -> anyhow::Result<Vec<Url>> {
         match url.scheme() {
             "http" | "https" => {
                 let response = fetch_http_discovery(
@@ -86,13 +94,12 @@ where
                     },
                 )
                 .await?;
-                resolve_http_endpoint(response, url)
-                    .map(|endpoint| endpoint.url)
+                resolve_http_candidates(response, url)
                     .map_err(|error| anyhow::anyhow!("Invalid Url: {error}"))
             }
             "txt" => {
                 let host = endpoint_host(url)?;
-                resolve_txt_endpoint(
+                resolve_txt_candidates(
                     self.dns_records.as_ref(),
                     host,
                     self.config.dns_record_context.clone(),
@@ -101,7 +108,7 @@ where
             }
             "srv" => {
                 let host = endpoint_host(url)?;
-                resolve_srv_endpoint(
+                resolve_srv_candidates(
                     self.dns_records.as_ref(),
                     host,
                     &self.config.srv_protocols,
@@ -352,6 +359,36 @@ fn resolve_http_body(body: &str) -> anyhow::Result<ResolvedHttpEndpoint> {
     anyhow::bail!("no valid connector URL found in response body {body:?}")
 }
 
+fn resolve_http_candidates(
+    response: HttpDiscoveryResponse,
+    base: &Url,
+) -> anyhow::Result<Vec<Url>> {
+    let mut urls: Vec<Url> = match response.status_code {
+        200..=299 => response
+            .body
+            .lines()
+            .filter_map(|line| Url::parse(line.trim()).ok())
+            .collect(),
+        300..=399 => response
+            .location
+            .as_ref()
+            .and_then(|loc| base.join(loc).ok())
+            .filter(|url| matches!(url.scheme(), "http" | "https"))
+            .map(|url| {
+                url.query_pairs()
+                    .filter_map(|(_, value)| Url::parse(&value).ok())
+                    .collect()
+            })
+            .unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    if urls.is_empty() {
+        return Ok(vec![resolve_http_endpoint(response, base)?.url]);
+    }
+    urls.shuffle(&mut rand::thread_rng());
+    Ok(urls)
+}
+
 pub(crate) fn resolve_http_endpoint(
     response: HttpDiscoveryResponse,
     base: &Url,
@@ -375,6 +412,9 @@ pub(crate) fn resolve_http_endpoint(
 fn choose_weighted<T>(options: &[(T, u64)]) -> Option<&T> {
     let total_weight = options.iter().map(|(_, weight)| *weight).sum();
     let mut rng = rand::thread_rng();
+    if total_weight == 0 {
+        return options.choose(&mut rng).map(|(item, _)| item);
+    }
     let selected = rng.gen_range(0..total_weight);
     let mut accumulated = 0;
 
@@ -387,27 +427,25 @@ fn choose_weighted<T>(options: &[(T, u64)]) -> Option<&T> {
     None
 }
 
-pub(crate) async fn resolve_txt_endpoint(
+async fn resolve_txt_candidates(
     resolver: &dyn DnsRecordResolver,
     domain_name: &str,
     context: SocketContext,
-) -> anyhow::Result<Url> {
+) -> anyhow::Result<Vec<Url>> {
     let txt_data = resolver
         .resolve_txt(DnsQuery::new(domain_name, context))
         .await
         .with_context(|| format!("resolve TXT record failed for {domain_name}"))?;
-    let candidates = txt_data
-        .split(' ')
+    let mut candidates = txt_data
+        .split_whitespace()
         .filter_map(|candidate| Url::parse(candidate).ok())
         .collect::<Vec<_>>();
-    candidates
-        .choose(&mut rand::thread_rng())
-        .cloned()
-        .ok_or_else(|| {
-            anyhow::anyhow!(
-                "no valid URL found in TXT data {txt_data:?}; expected a space-separated URL list"
-            )
-        })
+    anyhow::ensure!(
+        !candidates.is_empty(),
+        "no valid URL found in TXT data {txt_data:?}; expected a space-separated URL list"
+    );
+    candidates.shuffle(&mut rand::thread_rng());
+    Ok(candidates)
 }
 
 fn srv_record_url(protocol: &str, record: DnsSrvRecord) -> anyhow::Result<(Url, u64)> {
@@ -428,12 +466,12 @@ pub(super) fn deduplicate_srv_candidates(candidates: Vec<(Url, u64)>) -> Vec<(Ur
         .collect()
 }
 
-pub(crate) async fn resolve_srv_endpoint(
+async fn resolve_srv_candidates(
     resolver: &dyn DnsRecordResolver,
     domain_name: &str,
     supported_protocols: &[String],
     context: SocketContext,
-) -> anyhow::Result<Url> {
+) -> anyhow::Result<Vec<Url>> {
     let lookups = supported_protocols.iter().map(|protocol| {
         let protocol = protocol.clone();
         let query = DnsQuery::new(
@@ -467,9 +505,16 @@ pub(crate) async fn resolve_srv_endpoint(
     }
     let candidates = deduplicate_srv_candidates(candidates);
 
-    choose_weighted(&candidates)
+    let first = choose_weighted(&candidates)
         .cloned()
-        .ok_or_else(|| anyhow::anyhow!("failed to choose an SRV endpoint for {domain_name}"))
+        .ok_or_else(|| anyhow::anyhow!("failed to choose an SRV endpoint for {domain_name}"))?;
+    let mut urls = vec![first];
+    for (url, _) in candidates {
+        if !urls.contains(&url) {
+            urls.push(url);
+        }
+    }
+    Ok(urls)
 }
 
 #[cfg(test)]
@@ -1166,11 +1211,11 @@ mod tests {
         };
 
         let endpoint =
-            resolve_txt_endpoint(&resolver, "discovery.example", SocketContext::default())
+            resolve_txt_candidates(&resolver, "discovery.example", SocketContext::default())
                 .await
                 .unwrap();
 
-        assert_eq!(endpoint.as_str(), "tcp://127.0.0.1:11010");
+        assert_eq!(endpoint[0].as_str(), "tcp://127.0.0.1:11010");
         assert_eq!(
             *resolver.queries.lock().unwrap(),
             [DnsQuery::new("discovery.example", SocketContext::default())]
@@ -1190,7 +1235,7 @@ mod tests {
             queries: Mutex::new(Vec::new()),
         };
 
-        let endpoint = resolve_srv_endpoint(
+        let endpoint = resolve_srv_candidates(
             &resolver,
             "discovery.example",
             &["quic".to_owned()],
@@ -1199,7 +1244,7 @@ mod tests {
         .await
         .unwrap();
 
-        assert_eq!(endpoint.as_str(), "quic://peer.example.com.:11012");
+        assert_eq!(endpoint[0].as_str(), "quic://peer.example.com.:11012");
         assert_eq!(
             *resolver.queries.lock().unwrap(),
             [DnsQuery::new(

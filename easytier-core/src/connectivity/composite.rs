@@ -57,6 +57,20 @@ impl InterfaceAddrCache {
         F: FnOnce() -> Fut,
         Fut: Future<Output = GetIpListResponse>,
     {
+        self.get_or_collect_with_max_age(context, self.ttl, collect)
+            .await
+    }
+
+    async fn get_or_collect_with_max_age<F, Fut>(
+        &self,
+        context: &SocketContext,
+        max_age: Duration,
+        collect: F,
+    ) -> GetIpListResponse
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = GetIpListResponse>,
+    {
         let value = {
             let mut entries = self.entries.lock().await;
             entries.retain(|entry| {
@@ -86,7 +100,7 @@ impl InterfaceAddrCache {
         let mut cached = value.lock().await;
         if let Some(cached) = cached
             .as_ref()
-            .filter(|cached| cached.collected_at.elapsed() < self.ttl)
+            .filter(|cached| cached.collected_at.elapsed() < max_age)
         {
             return cached.response.clone();
         }
@@ -143,6 +157,24 @@ pub trait ConnectorEnvironment: Send + Sync + 'static {
 
     fn mapped_listeners(&self) -> Vec<Url>;
     fn is_local_ip(&self, ip: &IpAddr) -> bool;
+}
+
+impl From<GetIpListResponse> for ManualInterfaceAddrs {
+    fn from(addrs: GetIpListResponse) -> Self {
+        Self {
+            interface_ipv4s: addrs
+                .interface_ipv4s
+                .into_iter()
+                .map(std::net::Ipv4Addr::from)
+                .collect(),
+            interface_ipv6s: addrs
+                .interface_ipv6s
+                .into_iter()
+                .map(std::net::Ipv6Addr::from)
+                .collect(),
+            public_ipv6: addrs.public_ipv6.map(std::net::Ipv6Addr::from),
+        }
+    }
 }
 
 /// Deep adapter that combines one socket runtime with one instance environment.
@@ -258,22 +290,21 @@ where
     }
 
     async fn interface_addrs(&self) -> anyhow::Result<ManualInterfaceAddrs> {
-        let addrs = self
+        Ok(self
             .cached_ip_addrs(&self.environment.socket_context())
-            .await;
-        Ok(ManualInterfaceAddrs {
-            interface_ipv4s: addrs
-                .interface_ipv4s
-                .into_iter()
-                .map(std::net::Ipv4Addr::from)
-                .collect(),
-            interface_ipv6s: addrs
-                .interface_ipv6s
-                .into_iter()
-                .map(std::net::Ipv6Addr::from)
-                .collect(),
-            public_ipv6: addrs.public_ipv6.map(std::net::Ipv6Addr::from),
-        })
+            .await
+            .into())
+    }
+
+    async fn current_interface_addrs(&self) -> anyhow::Result<ManualInterfaceAddrs> {
+        let context = self.environment.socket_context();
+        Ok(self
+            .interface_addrs
+            .get_or_collect_with_max_age(&context, Duration::ZERO, || {
+                self.sockets.collect_ip_addrs(&context)
+            })
+            .await
+            .into())
     }
 
     async fn connect_byte_stream(
@@ -454,6 +485,30 @@ mod tests {
 
         let _ = release_tx.send(());
         slow.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn fresh_interface_observation_updates_the_shared_cache() {
+        let cache = InterfaceAddrCache::new(Duration::from_secs(60));
+        let context = SocketContext::default();
+        cache
+            .get_or_collect(&context, || async { GetIpListResponse::default() })
+            .await;
+
+        let observed = GetIpListResponse {
+            interface_ipv4s: vec![std::net::Ipv4Addr::new(192, 0, 2, 5).into()],
+            ..Default::default()
+        };
+        let fresh = cache
+            .get_or_collect_with_max_age(&context, Duration::ZERO, || async { observed.clone() })
+            .await;
+        assert_eq!(fresh, observed);
+        let cached = cache
+            .get_or_collect(&context, || async {
+                panic!("fresh observation should be cached")
+            })
+            .await;
+        assert_eq!(cached, observed);
     }
 
     #[tokio::test]

@@ -113,6 +113,18 @@ pub trait ConfigLoader: Send + Sync {
     fn get_mapped_listeners(&self) -> Vec<url::Url>;
     fn set_mapped_listeners(&self, listeners: Option<Vec<url::Url>>);
 
+    fn transport_tls(&self) -> Option<TransportTlsConfig> {
+        None
+    }
+
+    /// Whether this config explicitly requests certificate-verified WSS.
+    /// This reports table presence without exposing local certificate paths.
+    fn transport_tls_configured(&self) -> bool;
+
+    /// Set the local TLS table. Portable API imports use an empty table as a
+    /// strict-verification marker; local file paths remain machine-local.
+    fn set_transport_tls(&self, transport_tls: Option<TransportTlsConfig>);
+
     fn amneziawg_profile(&self) -> Option<PathBuf> {
         None
     }
@@ -304,6 +316,15 @@ impl Default for NetworkIdentity {
 pub struct PeerConfig {
     pub uri: url::Url,
     pub peer_public_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alternatives: Vec<url::Url>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
+pub struct TransportTlsConfig {
+    pub certificate: Option<PathBuf>,
+    pub private_key: Option<PathBuf>,
+    pub ca_certificate: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -474,6 +495,7 @@ struct Config {
     credential_file: Option<PathBuf>,
     amneziawg_profile: Option<PathBuf>,
     amneziawg_protocol_imitation: Option<AwgProtocolImitation>,
+    transport_tls: Option<TransportTlsConfig>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     managed_credentials: Vec<ManagedCredentialConfig>,
     source: Option<ConfigSourceConfig>,
@@ -539,6 +561,10 @@ impl TomlConfig {
         self.config.lock().unwrap().amneziawg_profile = Some(path);
     }
 
+    pub fn set_amneziawg_protocol_imitation(&self, value: Option<AwgProtocolImitation>) {
+        self.config.lock().unwrap().amneziawg_protocol_imitation = value;
+    }
+
     fn normalize_config_source(config: &mut Config) {
         if matches!(
             config.source.as_ref().map(|source| source.source),
@@ -558,6 +584,7 @@ impl TomlConfig {
     #[cfg(feature = "config-write")]
     fn redact_secrets(config: &mut Config) {
         const REDACTED: &str = "<redacted>";
+        config.transport_tls = None;
 
         if let Some(secret) = config
             .network_identity
@@ -670,6 +697,26 @@ impl TomlConfig {
 mod snapshot;
 
 impl ConfigLoader for TomlConfig {
+    fn transport_tls(&self) -> Option<TransportTlsConfig> {
+        let cfg = self.config.lock().unwrap();
+        if cfg
+            .source
+            .as_ref()
+            .is_some_and(|s| s.source != ConfigSource::User)
+        {
+            return None;
+        }
+        cfg.transport_tls.clone()
+    }
+
+    fn transport_tls_configured(&self) -> bool {
+        self.config.lock().unwrap().transport_tls.is_some()
+    }
+
+    fn set_transport_tls(&self, transport_tls: Option<TransportTlsConfig>) {
+        self.config.lock().unwrap().transport_tls = transport_tls;
+    }
+
     fn amneziawg_profile(&self) -> Option<PathBuf> {
         TomlConfig::amneziawg_profile(self)
     }

@@ -136,6 +136,13 @@ impl PeerMap {
         self.alive_client_urls.lock().contains_key(url)
     }
 
+    pub(crate) fn has_client_connection(&self, url: &url::Url, id: &PeerConnId) -> bool {
+        self.alive_client_urls
+            .lock()
+            .get(url)
+            .is_some_and(|ids| ids.contains(id))
+    }
+
     pub fn get_peer_by_id(&self, peer_id: PeerId) -> Option<Arc<Peer>> {
         self.peer_map.get(&peer_id).map(|v| v.clone())
     }

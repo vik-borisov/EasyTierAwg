@@ -21,8 +21,10 @@ use crate::config::{
 };
 
 fn parse_mapped_listener_urls(mapped_listeners: &[String]) -> Result<Vec<url::Url>, anyhow::Error> {
-    MappedListenerPolicy::new(["tcp", "udp", "wg", "awg", "quic", "ws", "wss", "faketcp"])
-        .parse_urls(mapped_listeners)
+    MappedListenerPolicy::new([
+        "tcp", "udp", "wg", "awg", "quic", "ws", "wss", "faketcp", "tcp+tls", "udp+quic",
+    ])
+    .parse_urls(mapped_listeners)
 }
 
 pub fn add_proxy_network_to_config(
@@ -98,6 +100,7 @@ pub(crate) fn set_network_flags(result: &mut NetworkConfig, flags: FlagsPatch) {
     }
     result.mtu = flags.mtu.map(|mtu| mtu as i32);
     result.data_compress_algo = flags.data_compress_algo;
+    result.default_protocol = flags.default_protocol;
     result.encryption_algorithm = flags.encryption_algorithm;
     result.instance_recv_bps_limit = flags.instance_recv_bps_limit;
     result.enable_private_mode = flags.private_mode;
@@ -135,6 +138,7 @@ const FORM_MANAGED_TOML_FIELDS: &[&str] = &[
     "network_identity",
     "listeners",
     "mapped_listeners",
+    "amneziawg_protocol_imitation",
     "exit_nodes",
     "peer",
     "proxy_network",
@@ -218,6 +222,16 @@ fn parse_peer(peer: &manage::NetworkPeerConfig) -> Result<Option<PeerConfig>, an
         uri: uri
             .parse()
             .with_context(|| format!("failed to parse peer uri: {}", uri))?,
+        alternatives: peer
+            .alternatives
+            .iter()
+            .map(|value| {
+                value
+                    .trim()
+                    .parse()
+                    .with_context(|| format!("invalid alternative peer URI: {value}"))
+            })
+            .collect::<anyhow::Result<_>>()?,
         peer_public_key: peer.peer_public_key.clone(),
     }))
 }
@@ -240,6 +254,7 @@ fn parse_peer_urls(peer_urls: &[String]) -> Result<Vec<PeerConfig>, anyhow::Erro
             continue;
         }
         peers.push(PeerConfig {
+            alternatives: Vec::new(),
             uri: peer_url
                 .parse()
                 .with_context(|| format!("failed to parse peer uri: {}", peer_url))?,
@@ -256,6 +271,17 @@ impl NetworkConfigExt for NetworkConfig {
             super::dns::compile_dns(dns)?;
         }
         let cfg = TomlConfigLoader::default();
+        if self.verify_transport_tls.unwrap_or(false)
+            || network_config_declares_strict_tls(self)
+        {
+            cfg.set_transport_tls(Some(super::toml::TransportTlsConfig::default()));
+        }
+        cfg.set_amneziawg_protocol_imitation(match self.amneziawg_protocol_imitation.as_deref() {
+            None => None,
+            Some("none") => Some(super::toml::AwgProtocolImitation::None),
+            Some("quic") => Some(super::toml::AwgProtocolImitation::Quic),
+            Some(value) => anyhow::bail!("unknown AWG transport profile: {value}"),
+        });
         cfg.set_dns(self.dns.clone());
         cfg.set_id(
             self.instance_id
@@ -325,6 +351,7 @@ impl NetworkConfigExt for NetworkConfig {
                 if peers.is_empty() {
                     let public_server_url = self.public_server_url.clone().unwrap_or_default();
                     cfg.set_peers(vec![PeerConfig {
+                        alternatives: Vec::new(),
                         uri: public_server_url.parse().with_context(|| {
                             format!("failed to parse public server uri: {}", public_server_url)
                         })?,
@@ -535,6 +562,7 @@ impl NetworkConfigExt for NetworkConfig {
                 .transpose()
                 .context("invalid mtu: expected a non-negative integer")?,
             private_mode: self.enable_private_mode,
+            default_protocol: self.default_protocol.clone(),
             encryption_algorithm: self.encryption_algorithm.clone(),
             data_compress_algo: self.data_compress_algo.map(|algorithm| algorithm.max(1)),
             latency_first: self.latency_first,
@@ -612,6 +640,13 @@ impl NetworkConfigExt for NetworkConfig {
             .get_ipv6_public_addr_prefix()
             .map(|prefix| prefix.to_string());
 
+        result.amneziawg_protocol_imitation =
+            config
+                .amneziawg_protocol_imitation()
+                .map(|profile| match profile {
+                    super::toml::AwgProtocolImitation::None => "none".to_owned(),
+                    super::toml::AwgProtocolImitation::Quic => "quic".to_owned(),
+                });
         let peers = config.get_peers();
         result.networking_method = Some(NetworkingMethod::Manual as i32);
         if !peers.is_empty() {
@@ -621,6 +656,7 @@ impl NetworkConfigExt for NetworkConfig {
                 .map(|p| manage::NetworkPeerConfig {
                     uri: p.uri.to_string(),
                     peer_public_key: p.peer_public_key.clone(),
+                    alternatives: p.alternatives.iter().map(ToString::to_string).collect(),
                 })
                 .collect();
         }
@@ -706,9 +742,26 @@ impl NetworkConfigExt for NetworkConfig {
             .collect();
         set_network_flags(&mut result, config.get_flags_patch());
         result.acl = config.get_acl();
+        if config.transport_tls_configured() || network_config_declares_strict_tls(&result) {
+            result.verify_transport_tls = Some(true);
+        }
 
         Ok(result)
     }
+}
+
+fn network_config_declares_strict_tls(config: &NetworkConfig) -> bool {
+    let strict_uri = |uri: &str| {
+        uri.parse::<url::Url>()
+            .is_ok_and(|uri| matches!(uri.scheme(), "tcp+tls" | "udp+quic"))
+    };
+    config.peer_urls.iter().any(|uri| strict_uri(uri))
+        || config.peers.iter().any(|peer| {
+            strict_uri(&peer.uri) || peer.alternatives.iter().any(|uri| strict_uri(uri))
+        })
+        || config.listener_urls.iter().any(|uri| strict_uri(uri))
+        || config.mapped_listeners.iter().any(|uri| strict_uri(uri))
+        || config.public_server_url.as_deref().is_some_and(strict_uri)
 }
 
 #[cfg(test)]
@@ -717,6 +770,84 @@ mod tests {
 
     use super::*;
     use easytier_proto::common::Flags;
+
+    #[test]
+    fn portable_tls_verification_preserves_legacy_and_strict_wss_modes() {
+        let legacy = NetworkConfig {
+            networking_method: Some(NetworkingMethod::Manual as i32),
+            peers: vec![manage::NetworkPeerConfig {
+                uri: "tcp://peer.example:11010".to_owned(),
+                alternatives: vec!["wss://peer.example:443/ws".to_owned()],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let legacy_config = legacy.gen_config().unwrap();
+        assert!(!legacy_config.transport_tls_configured());
+        assert_eq!(
+            NetworkConfig::new_from_config(legacy_config)
+                .unwrap()
+                .verify_transport_tls,
+            None
+        );
+
+        let strict = NetworkConfig {
+            verify_transport_tls: Some(true),
+            ..legacy
+        };
+        let strict_config = strict.gen_config().unwrap();
+        let local_tls = strict_config.transport_tls().unwrap();
+        assert!(local_tls.certificate.is_none());
+        assert!(local_tls.private_key.is_none());
+        assert!(local_tls.ca_certificate.is_none());
+        let serialized = strict_config.dump();
+        let restored_toml = TomlConfigLoader::new_from_str(&serialized).unwrap();
+        assert!(restored_toml.transport_tls_configured());
+        assert_eq!(
+            NetworkConfig::new_from_config(restored_toml)
+                .unwrap()
+                .verify_transport_tls,
+            Some(true)
+        );
+
+        let strict_transport = NetworkConfig {
+            networking_method: Some(NetworkingMethod::Manual as i32),
+            peers: vec![manage::NetworkPeerConfig {
+                uri: "tcp+tls://peer.example:443".to_owned(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let strict_transport_config = strict_transport.gen_config().unwrap();
+        assert!(strict_transport_config.transport_tls_configured());
+        assert_eq!(
+            NetworkConfig::new_from_config(strict_transport_config)
+                .unwrap()
+                .verify_transport_tls,
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn alternative_transports_survive_form_round_trip() {
+        let source = r#"amneziawg_protocol_imitation = "quic"
+            [[peer]]
+            uri = "awg://vpn.example:11011"
+            alternatives = ["wss://vpn.example:443/ws"]
+            peer_public_key = "pin"
+        "#;
+        let config = TomlConfigLoader::new_from_str(source).unwrap();
+        let form = NetworkConfig::new_from_config(&config).unwrap();
+        let restored = form.gen_config().unwrap();
+        assert_eq!(restored.get_peers(), config.get_peers());
+        assert_eq!(
+            restored.amneziawg_protocol_imitation(),
+            config.amneziawg_protocol_imitation()
+        );
+        let legacy =
+            TomlConfigLoader::new_from_str("[[peer]]\nuri='tcp://old.example:11010'").unwrap();
+        assert!(legacy.get_peers()[0].alternatives.is_empty());
+    }
 
     #[test]
     fn dns_records_survive_toml_and_form_edits() {

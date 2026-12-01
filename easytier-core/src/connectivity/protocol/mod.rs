@@ -22,13 +22,13 @@ pub(crate) enum ProtocolTransport {
 
 pub(crate) const fn protocol_transport(scheme: &str) -> Option<ProtocolTransport> {
     match scheme.as_bytes() {
-        b"tcp" | b"ws" | b"wss" => Some(ProtocolTransport::Tcp),
+        b"tcp" | b"tcp+tls" | b"ws" | b"wss" => Some(ProtocolTransport::Tcp),
         b"faketcp" => Some(ProtocolTransport::FakeTcp),
         b"udp" => Some(ProtocolTransport::Udp(UdpSessionMode::EasyTierMux)),
         b"wg" => Some(ProtocolTransport::Udp(UdpSessionMode::Classified(
             crate::socket::udp::UdpSessionProtocol::WireGuard,
         ))),
-        b"quic" => Some(ProtocolTransport::Udp(UdpSessionMode::Classified(
+        b"quic" | b"udp+quic" => Some(ProtocolTransport::Udp(UdpSessionMode::Classified(
             crate::socket::udp::UdpSessionProtocol::Quic,
         ))),
         _ => None,
@@ -38,6 +38,20 @@ pub(crate) const fn protocol_transport(scheme: &str) -> Option<ProtocolTransport
 pub(crate) const fn protocol_uses_udp(scheme: &str) -> bool {
     matches!(scheme.as_bytes(), b"awg")
         || matches!(protocol_transport(scheme), Some(ProtocolTransport::Udp(_)))
+}
+
+/// Reserved URL fragment for opting a single WSS candidate into the standard,
+/// certificate-verifying Rustls client profile.
+pub const VERIFIED_WSS_FRAGMENT: &str = "easytier-tls=verify";
+
+pub fn is_verified_wss_url(url: &Url) -> bool {
+    url.scheme() == "wss" && url.fragment() == Some(VERIFIED_WSS_FRAGMENT)
+}
+
+/// Whether this endpoint itself selects a certificate-verifying transport.
+/// A global transport TLS policy can additionally make unmarked WSS strict.
+pub fn requires_verified_tls(url: &Url) -> bool {
+    matches!(url.scheme(), "tcp+tls" | "udp+quic") || is_verified_wss_url(url)
 }
 
 /// Validates an AmneziaWG listener or peer endpoint.
@@ -55,9 +69,9 @@ pub fn validate_awg_url(url: &Url, allow_ephemeral_port: bool) -> anyhow::Result
                     && percent_encoding::percent_decode_str(url.path())
                         .decode_utf8()
                         .is_ok()))
-            && url.query().is_none()
+            && matches!(url.query(), None | Some("profile=plain" | "profile=quic"))
             && url.fragment().is_none(),
-        "AmneziaWG requires an awg://host endpoint without URL credentials, query, or fragment"
+        "AmneziaWG requires an awg://host endpoint without credentials or fragment; optional profile is plain or quic"
     );
     Ok(())
 }
@@ -78,6 +92,8 @@ pub const fn protocol_port_offset(scheme: &str) -> Option<u16> {
         b"wg" | b"awg" | b"ws" => Some(1),
         b"quic" | b"wss" => Some(2),
         b"faketcp" => Some(3),
+        b"tcp+tls" => Some(4),
+        b"udp+quic" => Some(5),
         _ => None,
     }
 }
@@ -86,7 +102,7 @@ pub const fn protocol_port_offset(scheme: &str) -> Option<u16> {
 pub const fn protocol_default_port(scheme: &str) -> Option<u16> {
     match scheme.as_bytes() {
         b"ws" => Some(80),
-        b"wss" => Some(443),
+        b"wss" | b"tcp+tls" | b"udp+quic" => Some(443),
         _ => match protocol_port_offset(scheme) {
             Some(offset) => Some(11010 + offset),
             None => None,
@@ -505,6 +521,8 @@ mod tests {
             ("ws", 1, 80),
             ("wss", 2, 443),
             ("faketcp", 3, 11013),
+            ("tcp+tls", 4, 443),
+            ("udp+quic", 5, 443),
         ];
 
         for (scheme, offset, port) in cases {

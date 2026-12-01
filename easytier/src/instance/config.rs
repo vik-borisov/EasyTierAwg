@@ -40,7 +40,11 @@ impl RuntimeAwgConfig {
                     .into_iter()
                     .map(|url| (url, false)),
             )
-            .chain(config.get_peers().into_iter().map(|peer| (peer.uri, false)))
+            .chain(config.get_peers().into_iter().flat_map(|peer| {
+                std::iter::once(peer.uri)
+                    .chain(peer.alternatives)
+                    .map(|url| (url, false))
+            }))
             .filter(|(url, _)| url.scheme() == "awg")
     }
 
@@ -49,6 +53,20 @@ impl RuntimeAwgConfig {
             || config.amneziawg_protocol_imitation() == Some(AwgProtocolImitation::Quic)
             || config.get_flags().default_protocol == "awg"
             || Self::urls(config).next().is_some()
+    }
+
+    // An unsupported outbound option must not prevent a compatible peer alternative from running.
+    pub(crate) fn requires_awg(config: &dyn ConfigLoader) -> bool {
+        if !Self::is_configured(config) {
+            return false;
+        }
+        let peers = config.get_peers();
+        let has_fallback = peers.iter().any(|p| {
+            std::iter::once(&p.uri)
+                .chain(&p.alternatives)
+                .any(|u| u.scheme() != "awg")
+        });
+        !has_fallback || Self::urls(config).any(|(_, listener)| listener)
     }
 
     pub(crate) fn validate_urls_before_logging(config: &dyn ConfigLoader) -> anyhow::Result<()> {
@@ -66,7 +84,7 @@ impl RuntimeAwgConfig {
         #[cfg(not(feature = "amneziawg"))]
         {
             anyhow::ensure!(
-                !Self::is_configured(config),
+                !Self::requires_awg(config),
                 "AmneziaWG requires a build with the amneziawg feature"
             );
             Ok(Self::default())
@@ -106,6 +124,7 @@ pub(crate) fn runtime_core_host_config() -> CoreInstanceHostConfig {
     let hostname = gethostname::gethostname().to_string_lossy().to_string();
     CoreInstanceHostConfig {
         hostname_fallback: (!hostname.is_empty()).then_some(hostname),
+        transport_history_dir: crate::common::machine_id::transport_history_dir(),
         host_routing: HostRoutingPolicy {
             local_exit_node_fallback: cfg!(target_env = "ohos"),
         },

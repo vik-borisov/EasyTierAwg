@@ -19,6 +19,7 @@ pub mod buf;
 pub(crate) mod encrypt;
 pub mod filter;
 pub mod framed;
+pub mod gateway_routing;
 pub mod host_tunnel;
 pub mod mpsc;
 pub mod ring;
@@ -85,10 +86,22 @@ impl<T> ZCPacketSink for T where T: Sink<SinkItem, Error = SinkError> + Send {}
 
 pub type SplitTunnel = (Pin<Box<dyn ZCPacketStream>>, Pin<Box<dyn ZCPacketSink>>);
 
+#[derive(Clone, Default)]
+pub struct TunnelMetadata {
+    /// The effective transport profile, when distinct from the tunnel scheme.
+    pub profile: Option<&'static str>,
+    /// Maximum EasyTier frame bytes (including peer header) before transport fragmentation.
+    /// Sampled on demand because each live path has its own datagram budget.
+    pub unfragmented_frame_bytes: Option<std::sync::Arc<dyn Fn() -> Option<u32> + Send + Sync>>,
+}
+
 #[auto_impl::auto_impl(Box, Arc)]
 pub trait Tunnel: Send {
     fn split(&self) -> SplitTunnel;
     fn info(&self) -> Option<TunnelInfo>;
+    fn metadata(&self) -> TunnelMetadata {
+        TunnelMetadata::default()
+    }
 }
 
 impl std::fmt::Debug for dyn Tunnel {

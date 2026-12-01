@@ -1058,6 +1058,7 @@ async fn credential_basic_connectivity(#[case] pin_admin: bool) {
     .await;
     if pin_admin {
         cred_config.set_peers(vec![PeerConfig {
+            alternatives: Vec::new(),
             uri: "tcp://10.1.1.1:11010".parse().unwrap(),
             peer_public_key: Some(admin_public_key),
         }]);
@@ -1162,6 +1163,7 @@ async fn credential_rejects_incorrect_admin_pin() {
     let incorrect_admin_public_key = generate_secure_mode_config().local_public_key.unwrap();
     assert_ne!(incorrect_admin_public_key, admin_public_key);
     cred_config.set_peers(vec![PeerConfig {
+        alternatives: Vec::new(),
         uri: "tcp://10.1.1.1:11010".parse().unwrap(),
         peer_public_key: Some(incorrect_admin_public_key),
     }]);

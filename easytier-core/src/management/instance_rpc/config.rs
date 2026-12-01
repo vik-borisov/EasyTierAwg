@@ -38,7 +38,7 @@ where
     ) -> rpc_types::error::Result<GetConfigResponse> {
         let config = self
             .instance(request.instance.as_ref())?
-            .toml_config()
+            .export_config()
             .ok_or_else(|| anyhow::anyhow!("shared TOML configuration is not available"))?;
         Ok(GetConfigResponse {
             config: Some(network_config_from_toml(&config)),

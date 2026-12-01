@@ -64,7 +64,7 @@ fn filter_tcp_packet(
             }
 
             tracing::trace!(
-                ?tcp,
+                len = tcp.payload().len(),
                 "FakeTcpSocketListener packet matched filter, dispatching, src_addr: {:?}, dst_addr: {:?}, packet_src_ip: {:?}, packet_dst_ip: {:?}, packet_src_port: {:?}, packet_dst_port: {:?}",
                 src_addr,
                 dst_addr,
@@ -106,7 +106,7 @@ fn filter_tcp_packet(
             }
 
             tracing::trace!(
-                ?tcp,
+                len = tcp.payload().len(),
                 "FakeTcpSocketListener packet matched filter, dispatching"
             );
         }
@@ -154,7 +154,7 @@ impl InterfaceWorker {
                             let subscriber = r.value();
                             if (subscriber.filter)(packet) {
                                 tracing::trace!(
-                                    ?packet,
+                                    len = packet.len(),
                                     "InterfaceWorker packet matched filter, dispatching"
                                 );
                                 // Try send, ignore errors (best effort)
@@ -294,7 +294,7 @@ impl stack::Tun for PnetTun {
         let mut rx = self.recv_queue.lock().await;
         match rx.recv().await {
             Some(data) => {
-                tracing::trace!(?data, "PnetTun received packet");
+                tracing::trace!(len = data.len(), "PnetTun received packet");
                 packet.extend_from_slice(&data);
                 Ok(data.len())
             }
