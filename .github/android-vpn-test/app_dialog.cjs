@@ -84,9 +84,20 @@ async function run(serial, apkPackage, action, report) {
     const emulator = await device.shell('getprop ro.kernel.qemu');
     requireState(emulator.toString().trim() === '1', 'The target is not an Android emulator');
     report.stage = 'find the EasyTier WebView';
-    const pids = (await device.shell(`pidof ${apkPackage}`)).toString().trim().split(/\s+/);
-    const webView = await device.webView({ pkg: apkPackage }, { timeout: 12000 });
-    requireState(webView.pkg() === apkPackage && pids.includes(String(webView.pid())),
+    const readPid = async () => (await device.shell(`pidof ${apkPackage}`)).toString().trim();
+    const deadline = Date.now() + 12000;
+    let pid = await readPid();
+    while (!/^[1-9]\d*$/.test(pid) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      pid = await readPid();
+    }
+    requireState(/^[1-9]\d*$/.test(pid), 'Expected one running EasyTier app process');
+    report.webView = { pid: Number(pid), socketMatched: false };
+    // Playwright infers pkg() from ps output, which can match a child's parent PID.
+    const socketName = `webview_devtools_remote_${pid}`;
+    const webView = await device.webView({ socketName }, { timeout: 12000 });
+    report.webView.socketMatched = true;
+    requireState(webView.pid() === Number(pid) && await readPid() === pid,
       'The WebView does not belong to the requested EasyTier process');
     report.stage = 'open the EasyTier WebView page';
     const page = await webView.page();
