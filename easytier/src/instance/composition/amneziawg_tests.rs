@@ -36,18 +36,19 @@ random_trailers = true
         ),
     )
     .unwrap();
-    toml::Value::String(path.to_str().unwrap().to_owned()).to_string()
+    let path = toml::Value::String(path.to_str().unwrap().to_owned());
+    format!("amneziawg_profile = {path}")
 }
 
 fn instance_config(
-    profile: &str,
+    awg_settings: &str,
     ip: Ipv4Addr,
     listener_or_peer: &str,
     secret: &str,
 ) -> TomlConfig {
     TomlConfig::new_from_str(&format!(
         r#"
-amneziawg_profile = {profile}
+{awg_settings}
 ipv4 = "{ip}/24"
 stun_servers = []
 stun_servers_v6 = []
@@ -155,10 +156,20 @@ async fn native_amneziawg_links_two_overlay_nodes() {
     let profiles = tempfile::tempdir().unwrap();
     let profile_a = write_profile(profiles.path(), "alice", [17; 32], [29; 32]);
     let profile_b = write_profile(profiles.path(), "bob", [29; 32], [17; 32]);
+    assert_overlay_link(&profile_a, &profile_b).await;
+}
+
+#[tokio::test]
+async fn native_amneziawg_quic_links_two_overlay_nodes() {
+    let profile = r#"amneziawg_protocol_imitation = "quic""#;
+    assert_overlay_link(profile, profile).await;
+}
+
+async fn assert_overlay_link(profile_a: &str, profile_b: &str) {
     let (sink_a, mut packets_a) = mpsc::channel(4);
     let (sink_b, mut packets_b) = mpsc::channel(4);
     let config_a = instance_config(
-        &profile_a,
+        profile_a,
         IP_A,
         r#"listeners = ["awg://127.0.0.1:0"]"#,
         "shared-secret",
@@ -166,7 +177,7 @@ async fn native_amneziawg_links_two_overlay_nodes() {
     let instance_a = new_instance_with_packet_sink(config_a, sink_a);
     let endpoint = listener_url(&instance_a).await;
     let config_b = instance_config(
-        &profile_b,
+        profile_b,
         IP_B,
         &format!("listeners = []\n[[peer]]\nuri = \"{endpoint}\""),
         "shared-secret",

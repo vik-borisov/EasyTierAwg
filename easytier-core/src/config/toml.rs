@@ -23,6 +23,15 @@ pub use crate::proto::common::{Flags, FlagsPatch};
 // File and management inputs share these protobuf Raw messages.
 pub use crate::proto::core_config::{DnsConfigRaw as DnsConfig, DnsZoneConfigRaw as DnsZoneConfig};
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "config-write", derive(Serialize))]
+#[serde(rename_all = "lowercase")]
+pub enum AwgProtocolImitation {
+    #[default]
+    None,
+    Quic,
+}
+
 pub(crate) fn default_instance_name() -> String {
     "default".to_owned()
 }
@@ -105,6 +114,10 @@ pub trait ConfigLoader: Send + Sync {
     fn set_mapped_listeners(&self, listeners: Option<Vec<url::Url>>);
 
     fn amneziawg_profile(&self) -> Option<PathBuf> {
+        None
+    }
+
+    fn amneziawg_protocol_imitation(&self) -> Option<AwgProtocolImitation> {
         None
     }
 
@@ -460,6 +473,7 @@ struct Config {
 
     credential_file: Option<PathBuf>,
     amneziawg_profile: Option<PathBuf>,
+    amneziawg_protocol_imitation: Option<AwgProtocolImitation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     managed_credentials: Vec<ManagedCredentialConfig>,
     source: Option<ConfigSourceConfig>,
@@ -658,6 +672,10 @@ mod snapshot;
 impl ConfigLoader for TomlConfig {
     fn amneziawg_profile(&self) -> Option<PathBuf> {
         TomlConfig::amneziawg_profile(self)
+    }
+
+    fn amneziawg_protocol_imitation(&self) -> Option<AwgProtocolImitation> {
+        self.config.lock().unwrap().amneziawg_protocol_imitation
     }
 
     fn get_inst_name(&self) -> String {

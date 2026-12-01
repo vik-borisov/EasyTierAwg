@@ -3,9 +3,13 @@ use std::path::Path;
 use anyhow::{Context, anyhow, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use boringtun_amneziawg::{
-    noise::{amnezia::AmneziaConfig, handshake::ObfuscationRanges},
+    noise::{
+        amnezia::{AmneziaConfig, AmneziaImitationProtocol},
+        handshake::ObfuscationRanges,
+    },
     x25519::{PublicKey, StaticSecret},
 };
+use easytier_core::config::toml::AwgProtocolImitation;
 use serde::Deserialize;
 
 use super::MAX_INNER_IP;
@@ -46,10 +50,37 @@ struct ProfileFile {
     content_padding_addition: [u32; 2],
     random_trailers: bool,
     disable_cookies: bool,
+    protocol_imitation: AwgProtocolImitation,
 }
 
 impl AwgConfig {
-    pub(crate) fn for_network(name: &str, secret: Option<&str>) -> anyhow::Result<Self> {
+    fn with_protocol_imitation(mut self, mode: AwgProtocolImitation) -> anyhow::Result<Self> {
+        if mode == AwgProtocolImitation::Quic {
+            ensure!(
+                self.prefixes.iter().all(|&size| size > 0),
+                "QUIC imitation needs at least one byte in each AmneziaWG S1-S4 prefix"
+            );
+            // This fixed profile uses one curl-style Initial as its entire preamble.
+            // WireSock's additional QUIC Jc packets can exceed the IPv6 UDP budget.
+            self.profile = self
+                .profile
+                .with_pre_handshake_junk(0, 0, 0, 0)
+                .with_protocol_imitation(AmneziaImitationProtocol::Quic, None);
+        }
+        self.profile.validate().map_err(anyhow::Error::msg)?;
+        Ok(self)
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_network(name: &str, secret: Option<&str>) -> anyhow::Result<Self> {
+        Self::for_network_with_imitation(name, secret, AwgProtocolImitation::None)
+    }
+
+    pub(crate) fn for_network_with_imitation(
+        name: &str,
+        secret: Option<&str>,
+        mode: AwgProtocolImitation,
+    ) -> anyhow::Result<Self> {
         // These role keys bootstrap the transport. A credential-only network has
         // no shared secret, so its bootstrap keys are public and never establish
         // a peer's identity. EasyTier still performs its normal credential handshake.
@@ -68,13 +99,22 @@ impl AwgConfig {
         let responder_public = PublicKey::from(&responder);
         let initiator_public = PublicKey::from(&initiator);
         let prefixes = [20, 24, 16, 32];
-        let profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
+        let mut profile = AmneziaConfig::new(prefixes[0], prefixes[1], prefixes[2], prefixes[3])
             .with_pre_handshake_junk(2, 73, 90, 0)
             .with_random_trailers(true);
-        profile.validate().map_err(anyhow::Error::msg)?;
+        // Keep the ordinary network profile interoperable with existing nodes.
+        let header_key = if mode == AwgProtocolImitation::Quic {
+            let mut key = [0; 32];
+            kdf.expand_multi_info(&[b"header-protection\0", name.as_bytes()], &mut key)
+                .map_err(|_| anyhow!("could not derive AmneziaWG header protection key"))?;
+            profile = profile.with_header_protection(key);
+            Some(key)
+        } else {
+            None
+        };
         let obfuscation = ObfuscationRanges::new(100, 115, 200, 215, 300, 315, 400, 415)
             .map_err(anyhow::Error::msg)?;
-        Ok(Self {
+        Self {
             private_key: initiator,
             peer_public_key: responder_public,
             obfuscation,
@@ -82,8 +122,9 @@ impl AwgConfig {
             responder_keys: Some((responder, initiator_public)),
             prefixes,
             random_trailers: true,
-            header_key: None,
-        })
+            header_key,
+        }
+        .with_protocol_imitation(mode)
     }
 
     pub(super) fn keys(&self, responder: bool) -> (&StaticSecret, PublicKey) {
@@ -186,11 +227,7 @@ impl AwgConfig {
         if let Some(key) = header_key {
             profile = profile.with_header_protection(key);
         }
-        profile
-            .validate()
-            .map_err(anyhow::Error::msg)
-            .context("invalid AmneziaWG profile parameters")?;
-        Ok(Self {
+        Self {
             private_key,
             peer_public_key,
             obfuscation,
@@ -199,7 +236,9 @@ impl AwgConfig {
             prefixes: [s1, s2, s3, s4],
             random_trailers: file.random_trailers,
             header_key,
-        })
+        }
+        .with_protocol_imitation(file.protocol_imitation)
+        .context("invalid AmneziaWG profile parameters")
     }
 }
 

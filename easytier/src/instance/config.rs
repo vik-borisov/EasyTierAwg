@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use easytier_core::{
-    config::{peers::HostRoutingPolicy, toml::ConfigLoader},
+    config::{
+        peers::HostRoutingPolicy,
+        toml::{AwgProtocolImitation, ConfigLoader},
+    },
     instance::{CoreConnectivityMode, CoreInstanceHostConfig},
     peers::credential_manager::CredentialStorage,
 };
@@ -43,6 +46,7 @@ impl RuntimeAwgConfig {
 
     pub(crate) fn is_configured(config: &dyn ConfigLoader) -> bool {
         config.amneziawg_profile().is_some()
+            || config.amneziawg_protocol_imitation() == Some(AwgProtocolImitation::Quic)
             || config.get_flags().default_protocol == "awg"
             || Self::urls(config).next().is_some()
     }
@@ -76,10 +80,18 @@ impl RuntimeAwgConfig {
                         == easytier_core::config::toml::ConfigSource::User,
                     "Custom AmneziaWG profiles require a local configuration"
                 );
+                anyhow::ensure!(
+                    config.amneziawg_protocol_imitation().is_none(),
+                    "With amneziawg_profile, set protocol_imitation in the profile file"
+                );
                 AwgConfig::load(&path)?
             } else {
                 let identity = config.get_network_identity();
-                AwgConfig::for_network(&identity.network_name, identity.network_secret.as_deref())?
+                AwgConfig::for_network_with_imitation(
+                    &identity.network_name,
+                    identity.network_secret.as_deref(),
+                    config.amneziawg_protocol_imitation().unwrap_or_default(),
+                )?
             };
             Ok(Self {
                 profile: Some(Arc::new(profile)),
@@ -199,6 +211,42 @@ pub(crate) fn test_runtime_instance_config(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn amneziawg_toml_accepts_only_the_fixed_imitation() {
+        let enabled = TomlConfig::new_from_str(r#"amneziawg_protocol_imitation = "quic""#).unwrap();
+        assert_eq!(
+            enabled.amneziawg_protocol_imitation(),
+            Some(AwgProtocolImitation::Quic)
+        );
+        assert!(RuntimeAwgConfig::is_configured(&enabled));
+        assert_eq!(
+            RuntimeAwgConfig::load(&enabled).is_ok(),
+            cfg!(feature = "amneziawg")
+        );
+        let disabled =
+            TomlConfig::new_from_str(r#"amneziawg_protocol_imitation = "none""#).unwrap();
+        assert!(!RuntimeAwgConfig::is_configured(&disabled));
+        assert!(RuntimeAwgConfig::load(&disabled).is_ok());
+        assert!(TomlConfig::new_from_str(r#"amneziawg_protocol_imitation = "auto""#).is_err());
+    }
+
+    #[cfg(feature = "amneziawg")]
+    #[test]
+    fn amneziawg_named_profile_owns_its_imitation_setting() {
+        let config = TomlConfig::new_from_str(
+            r#"
+            amneziawg_profile = "peer.toml"
+            amneziawg_protocol_imitation = "quic"
+            "#,
+        )
+        .unwrap();
+        let error = RuntimeAwgConfig::load(&config).err().unwrap().to_string();
+        assert!(
+            error.contains("set protocol_imitation in the profile file"),
+            "{error}"
+        );
+    }
+
     #[test]
     fn amneziawg_uses_network_profile_by_default() {
         let config = TomlConfig::new_from_str(r#"listeners = ["awg://127.0.0.1:0"]"#).unwrap();

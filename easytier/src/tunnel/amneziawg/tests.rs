@@ -10,6 +10,154 @@ use tokio::net::UdpSocket;
 use super::framing::FrameCodec;
 use super::*;
 
+fn load_wire_profile(
+    local: [u8; 32],
+    peer: [u8; 32],
+    imitation: Option<&str>,
+    data_prefix: u16,
+) -> anyhow::Result<Arc<AwgConfig>> {
+    use std::io::Write;
+
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use easytier_core::config::toml::TomlConfig;
+
+    use crate::instance::config::RuntimeAwgConfig;
+
+    let mut file = tempfile::NamedTempFile::new()?;
+    writeln!(
+        file,
+        r#"private_key = "{}"
+peer_public_key = "{}"
+header_protection_key = "{}"
+jc = 2
+jmin = 73
+jmax = 90
+s1 = 64
+s2 = 64
+s3 = 64
+s4 = {data_prefix}
+h1 = [100, 100]
+h2 = [200, 200]
+h3 = [300, 300]
+h4 = [400, 400]"#,
+        STANDARD.encode(local),
+        STANDARD.encode(PublicKey::from(&StaticSecret::from(peer)).as_bytes()),
+        STANDARD.encode([33; 32]),
+    )?;
+    if let Some(imitation) = imitation {
+        writeln!(file, "protocol_imitation = \"{imitation}\"")?;
+    }
+    let path = toml::Value::String(file.path().to_str().unwrap().to_owned());
+    let config = TomlConfig::new_from_str(&format!("amneziawg_profile = {path}"))?;
+    Ok(RuntimeAwgConfig::load(&config)?.profile.unwrap())
+}
+
+#[test]
+fn awg_profile_toml_keeps_default_and_rejects_unknown_imitation() {
+    for protocol in [None, Some("none")] {
+        assert!(load_wire_profile([11; 32], [22; 32], protocol, 64).is_ok());
+    }
+    assert!(load_wire_profile([11; 32], [22; 32], Some("auto"), 64).is_err());
+    assert!(load_wire_profile([11; 32], [22; 32], Some("quic"), 0).is_err());
+}
+
+#[rstest]
+#[case::first_attempt(false)]
+#[case::lost_initiation(true)]
+#[tokio::test]
+async fn awg_quic_profile_over_ipv6(#[case] drop_first_initiation: bool) {
+    use chacha20::{
+        ChaCha20,
+        cipher::{KeyIvInit, StreamCipher},
+    };
+
+    let server = load_wire_profile([22; 32], [11; 32], Some("quic"), 64).unwrap();
+    let client = load_wire_profile([11; 32], [22; 32], Some("quic"), 64).unwrap();
+    let loopback: SocketAddr = "[::1]:0".parse().unwrap();
+    let mut listener = AwgListener::new(awg_url(loopback), SocketContext::new(), server);
+    listener.listen().await.unwrap();
+    let server_addr = resolve(&listener.local_url(), IpVersion::V6).await.unwrap();
+    let relay = UdpSocket::bind(loopback).await.unwrap();
+    let endpoint = awg_url(relay.local_addr().unwrap());
+
+    let exchange = async {
+        let tunnel = connect(&endpoint, SocketContext::new(), client)
+            .await
+            .unwrap();
+        let (mut client_rx, mut client_tx) = tunnel.split();
+        let request = [0xA5; 1500];
+        client_tx
+            .send(ZCPacket::new_with_payload(&request))
+            .await
+            .unwrap();
+        let AcceptedTransport::Tunnel { tunnel, .. } = listener.accept().await.unwrap() else {
+            panic!("expected AWG tunnel")
+        };
+        let (mut server_rx, mut server_tx) = tunnel.split();
+        assert_eq!(server_rx.next().await.unwrap().unwrap().payload(), request);
+        let reply = [0x6D; 1500];
+        server_tx
+            .send(ZCPacket::new_with_payload(&reply))
+            .await
+            .unwrap();
+        assert_eq!(client_rx.next().await.unwrap().unwrap().payload(), reply);
+    };
+    let mut observed = Vec::new();
+    let mut initials = 0;
+    let mut initiations = 0;
+    let forward = async {
+        let mut client_addr = None;
+        // One extra byte makes oversized datagrams observable even if the socket truncates.
+        let mut buffer = [0; 1280 - 40 - 8 + 1];
+        loop {
+            let (size, source) = relay.recv_from(&mut buffer).await.unwrap();
+            assert!((1..=1280 - 40 - 8).contains(&size), "UDP payload {size}");
+            let from_server = source == server_addr;
+            if buffer[0] & 0xc0 == 0xc0 {
+                assert!(!from_server);
+                assert_eq!(initials, initiations);
+                assert_eq!(size, 1200, "QUIC Initial UDP payload");
+                assert_eq!(&buffer[1..5], &[0, 0, 0, 1]);
+                initials += 1;
+            } else {
+                assert_eq!(buffer[0] & 0xc0, 0x40, "QUIC short header");
+                // Recover the configured H1/H2/H4 from the protected AWG header.
+                let nonce: &[u8; 12] = buffer[..12].try_into().unwrap();
+                let mut tag: [u8; 4] = buffer[64..68].try_into().unwrap();
+                ChaCha20::new((&[33; 32]).into(), nonce.into()).apply_keystream(&mut tag);
+                let tag = u32::from_le_bytes(tag);
+                assert!(matches!(tag, 100 | 200 | 400), "protected AWG tag {tag}");
+                observed.push((from_server, tag, size));
+                if tag == 100 {
+                    assert!(!from_server);
+                    initiations += 1;
+                    assert_eq!(initials, initiations, "each H1 follows one QUIC Initial");
+                    if drop_first_initiation && initiations == 1 {
+                        continue;
+                    }
+                }
+            }
+            let destination = if from_server {
+                client_addr.unwrap()
+            } else {
+                client_addr = Some(source);
+                server_addr
+            };
+            relay.send_to(&buffer[..size], destination).await.unwrap();
+        }
+    };
+    tokio::select! {
+        result = time::timeout(HANDSHAKE_TIMEOUT + Duration::from_secs(1), exchange) => result.unwrap(),
+        () = forward => unreachable!(),
+    }
+    assert_eq!(initials, if drop_first_initiation { 2 } else { 1 });
+    assert!(observed.contains(&(false, 100, 64 + 148)));
+    assert!(observed.contains(&(true, 200, 64 + 92)));
+    for from_server in [false, true] {
+        assert!(observed.contains(&(from_server, 400, 1232)), "{observed:?}");
+    }
+}
+
 fn profiles(obfuscate: bool) -> (AwgConfig, AwgConfig) {
     let a = StaticSecret::from([11; 32]);
     let b = StaticSecret::from([22; 32]);
@@ -306,9 +454,16 @@ async fn awg_network_default_accepts_two_live_peers() {
 }
 
 #[cfg(unix)]
+#[rstest]
+#[case::ordinary("")]
+#[case::quic(r#"amneziawg_protocol_imitation = "quic""#)]
 #[tokio::test]
-async fn awg_retries_a_frame_after_the_udp_mtu_decreases() {
+async fn awg_retries_a_frame_after_the_udp_mtu_decreases(#[case] selection: &str) {
     use std::sync::atomic::AtomicUsize;
+
+    use easytier_core::config::toml::TomlConfig;
+
+    use crate::instance::config::RuntimeAwgConfig;
 
     struct MtuLimitedSocket {
         inner: UdpSocket,
@@ -333,7 +488,17 @@ async fn awg_retries_a_frame_after_the_udp_mtu_decreases() {
         }
     }
 
-    let config = Arc::new(AwgConfig::for_network("path-mtu", Some("mesh-test-secret")).unwrap());
+    let native_config = TomlConfig::new_from_str(&format!(
+        "{selection}
+[network_identity]
+network_name = 'path-mtu'
+network_secret = 'mesh-test-secret'"
+    ))
+    .unwrap();
+    let config = RuntimeAwgConfig::load(&native_config)
+        .unwrap()
+        .profile
+        .unwrap();
     let mut listener = AwgListener::new(
         Url::parse("awg://127.0.0.1:0").unwrap(),
         SocketContext::new(),
@@ -350,16 +515,17 @@ async fn awg_retries_a_frame_after_the_udp_mtu_decreases() {
         source_ip: None,
     };
     let mut session = Session::new(&config, None).unwrap();
+    // BoringTun owns this large record while waiting for a session. A newer
+    // path estimate must not truncate it when the handshake response drains it.
+    let queued = [0x73; 1060];
+    session
+        .encapsulate(&path, ZCPacket::new_with_payload(&queued))
+        .await
+        .unwrap();
+    session.udp_budget = 720;
     time::timeout(Duration::from_secs(2), session.dial(&path))
         .await
         .unwrap()
-        .unwrap();
-    socket.limit.store(720, Ordering::Relaxed);
-
-    let payload = [0x5F; 1380];
-    session
-        .encapsulate(&path, ZCPacket::new_with_payload(&payload))
-        .await
         .unwrap();
     let accepted = time::timeout(Duration::from_secs(2), listener.accept())
         .await
@@ -369,6 +535,25 @@ async fn awg_retries_a_frame_after_the_udp_mtu_decreases() {
         panic!("expected AWG tunnel")
     };
     let (mut receiver, _sender) = tunnel.split();
-    assert_eq!(receiver.next().await.unwrap().unwrap().payload(), payload);
+    let received = time::timeout(Duration::from_secs(1), receiver.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    assert_eq!(received.payload(), queued);
+
+    session.reset_path_budget();
+    socket.limit.store(720, Ordering::Relaxed);
+    let payload = [0x5F; 1380];
+    session
+        .encapsulate(&path, ZCPacket::new_with_payload(&payload))
+        .await
+        .unwrap();
+    let received = time::timeout(Duration::from_secs(1), receiver.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    assert_eq!(received.payload(), payload);
     assert!(session.udp_budget < MAX_UDP_PAYLOAD);
 }

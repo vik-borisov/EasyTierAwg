@@ -11,7 +11,8 @@ use std::{
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use boringtun_amneziawg::noise::{
-    AuthenticatedPacketKind, Tunn, TunnResult, errors::WireGuardError, rate_limiter::RateLimiter,
+    AuthenticatedPacketKind, Tunn, TunnResult, amnezia::AmneziaImitationProtocol,
+    errors::WireGuardError, rate_limiter::RateLimiter,
 };
 use easytier_core::{
     connectivity::protocol::{protocol_default_port, validate_awg_url},
@@ -39,6 +40,7 @@ use crate::{
 pub(crate) mod config;
 mod framing;
 mod listener;
+mod quic_initial;
 #[cfg(test)]
 mod sessions_tests;
 #[cfg(test)]
@@ -250,6 +252,10 @@ struct UdpPath {
 
 impl UdpPath {
     async fn send(&self, datagram: &[u8]) -> Result<bool> {
+        anyhow::ensure!(
+            datagram.len() <= MAX_UDP_PAYLOAD,
+            "oversized AmneziaWG output"
+        );
         let result = if self.source_ip.is_some() {
             self.socket
                 .send_to_with_meta(
@@ -369,10 +375,10 @@ impl Session {
     }
 
     async fn dial(&mut self, path: &UdpPath) -> Result<SocketAddr> {
-        let start = self
-            .engine
-            .format_handshake_initiation(&mut self.output, false);
-        send_output(path, start).await?;
+        self.emit(path, |engine, dst| {
+            engine.format_handshake_initiation(dst, false)
+        })
+        .await?;
         let mut clock = tick_interval();
         let mut buffer = [0; MAX_UDP_PAYLOAD + 1];
         loop {
@@ -455,6 +461,8 @@ impl Session {
         };
         // A cookie or junk datagram must not drain application data to a source.
         if result.moves_endpoint() {
+            // Queued records may predate a lower path budget. Drain them with the
+            // original wire capacity. A refused preamble remains pending for tick.
             while let TunnResult::WriteToNetwork(packet) =
                 self.engine.decapsulate_from(None, &[], &mut self.output)
             {
@@ -480,10 +488,10 @@ impl Session {
             };
             let mut sent = true;
             for record in records {
-                let action = self
-                    .engine
-                    .encapsulate(&record, &mut self.output[..self.udp_budget]);
-                if !send_output(path, action).await? {
+                if !self
+                    .emit(path, |engine, dst| engine.encapsulate(&record, dst))
+                    .await?
+                {
                     sent = false;
                     break;
                 }
@@ -498,13 +506,41 @@ impl Session {
     }
 
     async fn tick(&mut self, path: &UdpPath) -> Result<()> {
-        let action = self
-            .engine
-            .update_timers(&mut self.output[..self.udp_budget]);
-        if !send_output(path, action).await? {
+        if !self.emit(path, Tunn::update_timers).await? {
             self.reduce_path_budget();
         }
         Ok(())
+    }
+
+    async fn emit(
+        &mut self,
+        path: &UdpPath,
+        mut operation: impl for<'a> FnMut(&mut Tunn, &'a mut [u8]) -> TunnResult<'a>,
+    ) -> Result<bool> {
+        let action = operation(&mut self.engine, &mut self.output[..self.udp_budget]);
+        if matches!(
+            action,
+            TunnResult::Err(WireGuardError::DestinationBufferTooSmall)
+        ) && self.engine.imitation_protocol() == AmneziaImitationProtocol::Quic
+        {
+            // Control frames fit MIN_UDP_BUDGET and new records were framed to
+            // udp_budget. Only the standalone curl Initial needs extra room.
+            // WireSock retains that Initial on a capacity refusal. Retry the
+            // same call so a queued application record is admitted exactly once.
+            // This scratch capacity must never enlarge the wire or data budget.
+            let mut scratch = [0; quic_initial::WIRESOCK_SIZE];
+            let TunnResult::WriteToNetwork(packet) = operation(&mut self.engine, &mut scratch)
+            else {
+                anyhow::bail!("could not obtain pending AmneziaWG QUIC Initial")
+            };
+            let initial = quic_initial::fit(packet)?;
+            anyhow::ensure!(
+                path.send(initial).await?,
+                "AmneziaWG QUIC imitation requires a path supporting 1200-byte UDP payloads"
+            );
+            return Ok(true);
+        }
+        send_output(path, action).await
     }
 
     fn reset_path_budget(&mut self) {
