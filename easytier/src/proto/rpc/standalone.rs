@@ -29,12 +29,20 @@ pub fn runtime_rpc_client(remote_url: url::Url) -> RuntimeRpcClient {
 }
 
 pub fn runtime_rpc_listener(local_addr: std::net::SocketAddr) -> RuntimeRpcListener {
-    // RPC clients may arrive through TUN; their replies must retain VPN routing.
-    let bind = TcpBindOptions::default()
-        .with_local_addr(Some(local_addr))
-        .with_only_v6(true)
-        .with_need_protect(false);
+    let bind = rpc_listener_bind_options(local_addr, cfg!(target_os = "android"));
     TcpTunnelListener::new_with_bind(local_addr, bind, native_host_runtime())
+}
+
+fn rpc_listener_bind_options(local_addr: std::net::SocketAddr, android: bool) -> TcpBindOptions {
+    // Older Android kernels require CAP_NET_RAW for SO_BINDTODEVICE, even on lo.
+    // Binding the exact loopback address already keeps this RPC listener local.
+    let bind_device = (android && local_addr.ip().is_loopback()).then(String::new);
+    // RPC clients may arrive through TUN; their replies must retain VPN routing.
+    TcpBindOptions::default()
+        .with_local_addr(Some(local_addr))
+        .with_bind_device(bind_device)
+        .with_only_v6(true)
+        .with_need_protect(false)
 }
 
 pub fn runtime_udp_tunnel_dialer(remote_url: url::Url) -> impl TunnelDialer {
@@ -62,9 +70,33 @@ mod tests {
     };
 
     use crate::proto::rpc::standalone::{
-        StandAloneServer, runtime_rpc_dialer, runtime_rpc_listener, runtime_udp_tunnel_dialer,
-        runtime_udp_tunnel_listener,
+        StandAloneServer, rpc_listener_bind_options, runtime_rpc_dialer, runtime_rpc_listener,
+        runtime_udp_tunnel_dialer, runtime_udp_tunnel_listener,
     };
+
+    #[test]
+    fn android_loopback_rpc_binds_only_the_requested_address() {
+        for address in ["127.0.0.1:49813", "127.0.0.2:1", "[::1]:49813"] {
+            let address = address.parse().unwrap();
+            let options = rpc_listener_bind_options(address, true);
+            assert_eq!(options.local_addr, Some(address));
+            assert_eq!(options.bind_device.as_deref(), Some(""));
+            assert!(!options.need_protect);
+            assert!(options.only_v6);
+            assert_eq!(rpc_listener_bind_options(address, false).bind_device, None);
+        }
+        for address in [
+            "0.0.0.0:49813",
+            "[::]:49813",
+            "10.0.0.1:49813",
+            "[fd00::1]:49813",
+        ] {
+            let address = address.parse().unwrap();
+            let options = rpc_listener_bind_options(address, true);
+            assert_eq!(options.local_addr, Some(address));
+            assert_eq!(options.bind_device, None);
+        }
+    }
 
     #[tokio::test]
     async fn standalone_exit_on_drop() {
