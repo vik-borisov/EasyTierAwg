@@ -66,6 +66,7 @@ impl AndroidTunRegistry {
 }
 
 impl MobileTunSource {
+    #[cfg(mobile)]
     pub(crate) fn is_detach(&self) -> bool {
         matches!(self, Self::Borrowed(fd) if *fd <= 0)
     }
