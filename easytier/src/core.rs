@@ -1385,10 +1385,7 @@ async fn run_with_manager(
         )
         .await
         .inspect(|_| {
-            log::info!(
-                server = config_server_url_s,
-                "Web client started successfully...",
-            );
+            log::info!("Web client started successfully...");
 
             log::info!("Official config website: https://easytier.cn/web");
         })?;

@@ -108,12 +108,12 @@ where
         if let Some(ipv4) = patch.ipv4
             && !candidate.get_dhcp()
         {
-            candidate.set_ipv4(Some(ipv4.into()));
+            candidate.set_ipv4(Some(parse_ipv4_inet(ipv4)?));
         }
         if let Some(ipv6) = patch.ipv6
             && !candidate.get_dhcpv6()
         {
-            candidate.set_ipv6(Some(ipv6.into()));
+            candidate.set_ipv6(Some(parse_ipv6_inet(ipv6)?));
         }
         candidate.patch_flags(FlagsPatch {
             disable_relay_data: patch.disable_relay_data,
@@ -408,6 +408,235 @@ mod managed_credential_tests {
     }
 }
 
+#[cfg(test)]
+mod address_patch_tests {
+    use super::*;
+    use easytier_proto::common::{IpAddr, Ipv4Inet, Ipv6Inet, PortForwardConfigPb, SocketType};
+
+    #[test]
+    fn address_prefixes_reject_out_of_range_lengths_without_truncation() {
+        for network_length in [33, 256, u32::MAX] {
+            assert!(
+                parse_ipv4_inet(Ipv4Inet {
+                    network_length,
+                    ..Default::default()
+                })
+                .is_err()
+            );
+        }
+        for network_length in [129, 256, u32::MAX] {
+            assert!(
+                parse_ipv6_inet(Ipv6Inet {
+                    network_length,
+                    ..Default::default()
+                })
+                .is_err()
+            );
+        }
+        let ipv4: Ipv4Inet = "10.0.0.1/24".parse().unwrap();
+        assert_eq!(parse_ipv4_inet(ipv4).unwrap().to_string(), "10.0.0.1/24");
+        assert!(parse_ipv4_cidr(ipv4).is_err());
+        let ipv6: Ipv6Inet = "fd00::1/64".parse().unwrap();
+        assert_eq!(parse_ipv6_inet(ipv6).unwrap().to_string(), "fd00::1/64");
+    }
+
+    #[test]
+    fn malformed_route_and_exit_patches_leave_their_lists_unchanged() {
+        let config = TomlConfig::default();
+        config.set_routes(Some(vec!["10.0.0.0/24".parse().unwrap()]));
+        let routes = config.get_routes();
+        assert!(
+            patch_routes(
+                &config,
+                vec![RoutePatch {
+                    action: ConfigPatchAction::Add as i32,
+                    cidr: Some(Ipv4Inet {
+                        network_length: 256,
+                        ..Default::default()
+                    }),
+                }],
+                None
+            )
+            .is_err()
+        );
+        assert_eq!(config.get_routes(), routes);
+
+        config.set_exit_nodes(vec!["10.0.0.1".parse().unwrap()]);
+        let nodes = config.get_exit_nodes();
+        assert!(
+            patch_exit_nodes_config(
+                &config,
+                vec![ExitNodePatch {
+                    action: ConfigPatchAction::Add as i32,
+                    node: Some(IpAddr::default()),
+                }]
+            )
+            .is_err()
+        );
+        assert_eq!(config.get_exit_nodes(), nodes);
+        patch_exit_nodes_config(
+            &config,
+            vec![ExitNodePatch {
+                action: ConfigPatchAction::Clear as i32,
+                node: Some(IpAddr::default()),
+            }],
+        )
+        .unwrap();
+        assert!(config.get_exit_nodes().is_empty());
+    }
+
+    #[test]
+    fn proxy_patches_preserve_earlier_valid_changes_before_a_bad_prefix() {
+        let config = TomlConfig::default();
+        let cidr = "10.20.0.0/16".parse::<Ipv4Inet>().unwrap();
+        assert!(
+            patch_proxy_networks(
+                &config,
+                vec![
+                    ProxyNetworkPatch {
+                        action: ConfigPatchAction::Add as i32,
+                        cidr: Some(cidr),
+                        mapped_cidr: None
+                    },
+                    ProxyNetworkPatch {
+                        action: ConfigPatchAction::Add as i32,
+                        cidr: Some(Ipv4Inet {
+                            network_length: 33,
+                            ..Default::default()
+                        }),
+                        mapped_cidr: None
+                    },
+                ]
+            )
+            .is_err()
+        );
+        assert_eq!(config.get_proxy_cidrs().len(), 1);
+    }
+
+    #[test]
+    fn port_forwards_validate_nested_sockets_before_updating() {
+        let config = TomlConfig::default();
+        let forward = PortForwardConfigPb {
+            bind_addr: Some(
+                "127.0.0.1:8000"
+                    .parse::<std::net::SocketAddr>()
+                    .unwrap()
+                    .into(),
+            ),
+            dst_addr: Some(
+                "[fd00::1]:443"
+                    .parse::<std::net::SocketAddr>()
+                    .unwrap()
+                    .into(),
+            ),
+            socket_type: SocketType::Tcp as i32,
+        };
+        patch_port_forwards(
+            &config,
+            vec![PortForwardPatch {
+                action: ConfigPatchAction::Add as i32,
+                cfg: Some(forward),
+            }],
+        )
+        .unwrap();
+        let original = config.get_port_forwards();
+        for invalid in [
+            PortForwardConfigPb {
+                dst_addr: Some(easytier_proto::common::SocketAddr {
+                    port: 65536,
+                    ..forward.dst_addr.unwrap()
+                }),
+                ..forward
+            },
+            PortForwardConfigPb {
+                dst_addr: Some(easytier_proto::common::SocketAddr::default()),
+                ..forward
+            },
+            PortForwardConfigPb {
+                socket_type: i32::MAX,
+                ..forward
+            },
+        ] {
+            assert!(
+                patch_port_forwards(
+                    &config,
+                    vec![PortForwardPatch {
+                        action: ConfigPatchAction::Add as i32,
+                        cfg: Some(invalid),
+                    }]
+                )
+                .is_err()
+            );
+            assert_eq!(config.get_port_forwards(), original);
+        }
+    }
+}
+
+fn parse_ipv4_inet(value: easytier_proto::common::Ipv4Inet) -> anyhow::Result<cidr::Ipv4Inet> {
+    let prefix = u8::try_from(value.network_length).context("invalid IPv4 prefix length")?;
+    cidr::Ipv4Inet::new(value.address.unwrap_or_default().into(), prefix)
+        .context("invalid IPv4 address prefix")
+}
+
+fn parse_ipv4_cidr(value: easytier_proto::common::Ipv4Inet) -> anyhow::Result<cidr::Ipv4Cidr> {
+    let inet = parse_ipv4_inet(value)?;
+    cidr::Ipv4Cidr::new(inet.address(), inet.network_length())
+        .context("invalid IPv4 network prefix")
+}
+
+fn parse_ipv6_inet(value: easytier_proto::common::Ipv6Inet) -> anyhow::Result<cidr::Ipv6Inet> {
+    let prefix = u8::try_from(value.network_length).context("invalid IPv6 prefix length")?;
+    cidr::Ipv6Inet::new(value.address.unwrap_or_default().into(), prefix)
+        .context("invalid IPv6 address prefix")
+}
+
+fn parse_ip_addr(value: easytier_proto::common::IpAddr) -> anyhow::Result<std::net::IpAddr> {
+    use easytier_proto::common::ip_addr::Ip;
+
+    match value.ip.context("IP address is missing")? {
+        Ip::Ipv4(ip) => Ok(std::net::IpAddr::V4(ip.into())),
+        Ip::Ipv6(ip) => Ok(std::net::IpAddr::V6(ip.into())),
+    }
+}
+
+fn parse_socket_addr(
+    value: easytier_proto::common::SocketAddr,
+) -> anyhow::Result<std::net::SocketAddr> {
+    use easytier_proto::common::socket_addr::Ip;
+
+    let port = u16::try_from(value.port).context("socket port exceeds 65535")?;
+    let ip = match value.ip.context("socket IP address is missing")? {
+        Ip::Ipv4(ip) => std::net::IpAddr::V4(ip.into()),
+        Ip::Ipv6(ip) => std::net::IpAddr::V6(ip.into()),
+    };
+    Ok(std::net::SocketAddr::new(ip, port))
+}
+
+fn parse_port_forward(
+    value: easytier_proto::common::PortForwardConfigPb,
+) -> anyhow::Result<crate::config::gateway::PortForwardConfig> {
+    use easytier_proto::common::SocketType;
+
+    let proto =
+        match SocketType::try_from(value.socket_type).context("invalid port-forward protocol")? {
+            SocketType::Tcp => "tcp",
+            SocketType::Udp => "udp",
+        };
+    Ok(crate::config::gateway::PortForwardConfig {
+        bind_addr: parse_socket_addr(
+            value
+                .bind_addr
+                .context("port-forward bind address is missing")?,
+        )?,
+        dst_addr: parse_socket_addr(
+            value
+                .dst_addr
+                .context("port-forward destination address is missing")?,
+        )?,
+        proto: proto.to_owned(),
+    })
+}
+
 fn patch_port_forwards(config: &TomlConfig, patches: Vec<PortForwardPatch>) -> anyhow::Result<()> {
     if patches.is_empty() {
         return Ok(());
@@ -415,11 +644,17 @@ fn patch_port_forwards(config: &TomlConfig, patches: Vec<PortForwardPatch>) -> a
     let mut current = config.get_port_forwards();
     let patches = patches
         .into_iter()
-        .map(|patch| Patchable {
-            action: ConfigPatchAction::try_from(patch.action).ok(),
-            value: patch.cfg.map(Into::into),
+        .map(|patch| {
+            let action = ConfigPatchAction::try_from(patch.action).ok();
+            let value = match action {
+                Some(ConfigPatchAction::Add | ConfigPatchAction::Remove) => {
+                    patch.cfg.map(parse_port_forward).transpose()?
+                }
+                _ => None,
+            };
+            Ok(Patchable { action, value })
         })
-        .collect::<Vec<_>>();
+        .collect::<anyhow::Result<Vec<_>>>()?;
     trace_patchables(&patches);
     config::patch_vec(&mut current, patches);
     config.set_port_forwards(current);
@@ -471,14 +706,14 @@ fn patch_proxy_networks(
     for patch in patches {
         match ConfigPatchAction::try_from(patch.action) {
             Ok(ConfigPatchAction::Add) => {
-                let Some(cidr) = patch.cidr.map(Into::into) else {
+                let Some(cidr) = patch.cidr.map(parse_ipv4_cidr).transpose()? else {
                     tracing::warn!("ignored proxy-network add without CIDR");
                     continue;
                 };
-                config.add_proxy_cidr(cidr, patch.mapped_cidr.map(Into::into))?;
+                config.add_proxy_cidr(cidr, patch.mapped_cidr.map(parse_ipv4_cidr).transpose()?)?;
             }
             Ok(ConfigPatchAction::Remove) => {
-                let Some(cidr) = patch.cidr.map(Into::into) else {
+                let Some(cidr) = patch.cidr.map(parse_ipv4_cidr).transpose()? else {
                     tracing::warn!("ignored proxy-network remove without CIDR");
                     continue;
                 };
@@ -503,7 +738,19 @@ fn patch_routes(
         return Ok(());
     }
     let mut current = config.get_routes().unwrap_or_default();
-    let patches = patches.into_iter().map(Into::into).collect::<Vec<_>>();
+    let patches = patches
+        .into_iter()
+        .map(|patch| {
+            let action = ConfigPatchAction::try_from(patch.action).ok();
+            let value = match action {
+                Some(ConfigPatchAction::Add | ConfigPatchAction::Remove) => {
+                    patch.cidr.map(parse_ipv4_cidr).transpose()?
+                }
+                _ => None,
+            };
+            Ok(Patchable { action, value })
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
     trace_patchables(&patches);
     config::patch_vec(&mut current, patches);
     // Mode and list form one configuration update. An explicit mode supports
@@ -524,7 +771,19 @@ fn patch_exit_nodes_config(
         return Ok(config.get_exit_nodes());
     }
     let mut current = config.get_exit_nodes();
-    let patches = patches.into_iter().map(Into::into).collect::<Vec<_>>();
+    let patches = patches
+        .into_iter()
+        .map(|patch| {
+            let action = ConfigPatchAction::try_from(patch.action).ok();
+            let value = match action {
+                Some(ConfigPatchAction::Add | ConfigPatchAction::Remove) => {
+                    patch.node.map(parse_ip_addr).transpose()?
+                }
+                _ => None,
+            };
+            Ok(Patchable { action, value })
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
     trace_patchables(&patches);
     config::patch_vec(&mut current, patches);
     config.set_exit_nodes(current.clone());
@@ -536,7 +795,11 @@ fn patch_mapped_listeners(config: &TomlConfig, patches: Vec<UrlPatch>) -> anyhow
         return Ok(());
     }
     let mut current = config.get_mapped_listeners();
-    let patches = patches.into_iter().map(Into::into).collect::<Vec<_>>();
+    let patches = patches
+        .into_iter()
+        .map(Patchable::try_from)
+        .collect::<Result<Vec<_>, _>>()
+        .context("invalid mapped listener URL")?;
     trace_patchables(&patches);
     config::patch_vec(&mut current, patches);
     config.set_mapped_listeners((!current.is_empty()).then_some(current));
@@ -614,9 +877,11 @@ where
     H: CoreInstanceHost,
 {
     for patch in patches {
-        match ConfigPatchAction::try_from(patch.action) {
-            Ok(ConfigPatchAction::Add) => {
-                let Some(url) = patch.url.map(Into::<url::Url>::into) else {
+        let raw_action = patch.action;
+        let patch = Patchable::<url::Url>::try_from(patch).context("invalid connector URL")?;
+        match patch.action {
+            Some(ConfigPatchAction::Add) => {
+                let Some(url) = patch.value else {
                     tracing::warn!("ignored connector add without URL");
                     continue;
                 };
@@ -625,8 +890,8 @@ where
                 }
                 instance.add_connector(url)?;
             }
-            Ok(ConfigPatchAction::Remove) => {
-                let Some(url) = patch.url.map(Into::<url::Url>::into) else {
+            Some(ConfigPatchAction::Remove) => {
+                let Some(url) = patch.value else {
                     tracing::warn!("ignored connector remove without URL");
                     continue;
                 };
@@ -637,8 +902,8 @@ where
                     anyhow::bail!("connector not found: {url}");
                 }
             }
-            Ok(ConfigPatchAction::Clear) => instance.clear_connectors(),
-            Err(_) => tracing::warn!(action = patch.action, "ignored invalid connector action"),
+            Some(ConfigPatchAction::Clear) => instance.clear_connectors(),
+            None => tracing::warn!(action = raw_action, "ignored invalid connector action"),
         }
     }
     Ok(())
@@ -649,6 +914,18 @@ mod tests {
     use super::*;
     use crate::config::toml::{VpnPortalClientConfig, VpnPortalConfig};
     use easytier_proto::api::manage::VpnPortalClientConfig as ClientPb;
+
+    #[test]
+    fn malformed_mapped_listener_returns_error_before_changes() {
+        let config = TomlConfig::default();
+        let listeners = config.get_mapped_listeners();
+        let patch = UrlPatch {
+            action: ConfigPatchAction::Add as i32,
+            url: Some(easytier_proto::common::Url::default()),
+        };
+        assert!(patch_mapped_listeners(&config, vec![patch]).is_err());
+        assert_eq!(config.get_mapped_listeners(), listeners);
+    }
 
     fn portal_config() -> TomlConfig {
         let config = TomlConfig::default();

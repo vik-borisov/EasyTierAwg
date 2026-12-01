@@ -356,6 +356,10 @@ message PeerConnNoiseMsg1Pb {
   common.UUID a_conn_id = 4;
   string client_encryption_algorithm = 5;
   repeated string features = 6;
+  // Wire v2 sends this message only after the empty Noise XX handshake.
+  optional bytes secret_proof_32 = 7;
+  bytes secret_digest = 8;
+  uint32 a_peer_id = 9;
 }
 
 message PeerConnNoiseMsg2Pb {
@@ -370,6 +374,7 @@ message PeerConnNoiseMsg2Pb {
   optional bytes secret_proof_32 = 9;
   string server_encryption_algorithm = 10;
   repeated string features = 11;
+  uint32 b_peer_id = 12;
 }
 
 message RelayNoiseMsg1Pb {

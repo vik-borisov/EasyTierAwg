@@ -19,6 +19,7 @@ pub mod buf;
 pub(crate) mod encrypt;
 pub mod filter;
 pub mod framed;
+pub mod gateway_routing;
 pub mod host_tunnel;
 pub mod mpsc;
 pub mod ring;

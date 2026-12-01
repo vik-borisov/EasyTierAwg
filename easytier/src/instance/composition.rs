@@ -318,7 +318,7 @@ pub(crate) fn runtime_one_shot_manual_connector(
         host,
         dns,
         dns_records,
-        runtime_client_protocol_upgrader(global_ctx.clone()),
+        crate::tunnel::protocol::runtime_management_protocol_upgrader(global_ctx.clone()),
         normalized.connectivity.endpoint_discovery,
         normalized.connectivity.manual,
     ))

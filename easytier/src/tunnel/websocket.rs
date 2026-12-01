@@ -5,7 +5,8 @@ use anyhow::Context as _;
 use bytes::BytesMut;
 use cidr::IpCidr;
 use easytier_core::{
-    packet::{ZCPacket, ZCPacketType},
+    host::tunnel::MAX_HOST_TUNNEL_PAYLOAD_LEN,
+    packet::{PEER_MANAGER_HEADER_SIZE, ZCPacket, ZCPacketType},
     socket::tcp::VirtualTcpSocket,
     tunnel::{IpVersion, Tunnel, TunnelError, wrapper::TunnelWrapper},
 };
@@ -118,94 +119,18 @@ async fn map_from_ws_message(
         return None;
     }
     if !message.is_binary() {
-        let message = format!("{message:?}");
-        tracing::error!(?message, "Invalid packet");
-        return Some(Err(TunnelError::InvalidPacket(message)));
+        return Some(Err(TunnelError::InvalidPacket(
+            "expected a binary WebSocket message".into(),
+        )));
+    }
+    let payload = message.into_payload();
+    if payload.len() < PEER_MANAGER_HEADER_SIZE {
+        return Some(Err(TunnelError::InvalidPacket("body too short".into())));
     }
     Some(Ok(ZCPacket::new_from_buf(
-        BytesMut::from(message.into_payload().as_bytes()),
+        BytesMut::from(payload.as_bytes()),
         ZCPacketType::DummyTunnel,
     )))
-}
-
-#[derive(Debug)]
-struct SkipServerVerification(Arc<rustls::crypto::CryptoProvider>);
-
-impl SkipServerVerification {
-    fn new(provider: Arc<rustls::crypto::CryptoProvider>) -> Arc<Self> {
-        Arc::new(Self(provider))
-    }
-}
-
-impl rustls::client::danger::ServerCertVerifier for SkipServerVerification {
-    fn verify_server_cert(
-        &self,
-        _end_entity: &rustls::pki_types::CertificateDer<'_>,
-        _intermediates: &[rustls::pki_types::CertificateDer<'_>],
-        _server_name: &rustls::pki_types::ServerName<'_>,
-        _ocsp: &[u8],
-        _now: rustls::pki_types::UnixTime,
-    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
-        Ok(rustls::client::danger::ServerCertVerified::assertion())
-    }
-
-    fn verify_tls12_signature(
-        &self,
-        message: &[u8],
-        cert: &rustls::pki_types::CertificateDer<'_>,
-        dss: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls12_signature(
-            message,
-            cert,
-            dss,
-            &self.0.signature_verification_algorithms,
-        )
-    }
-
-    fn verify_tls13_signature(
-        &self,
-        message: &[u8],
-        cert: &rustls::pki_types::CertificateDer<'_>,
-        dss: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls13_signature(
-            message,
-            cert,
-            dss,
-            &self.0.signature_verification_algorithms,
-        )
-    }
-
-    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        self.0.signature_verification_algorithms.supported_schemes()
-    }
-}
-
-fn get_insecure_tls_client_config() -> rustls::ClientConfig {
-    // Library callers may not have initialized a process-wide provider.
-    // Use the same explicit backend for TLS and signature verification.
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let mut config = rustls::ClientConfig::builder_with_provider(provider.clone())
-        .with_safe_default_protocol_versions()
-        .expect("ring supports the default TLS protocol versions")
-        .dangerous()
-        .with_custom_certificate_verifier(SkipServerVerification::new(provider))
-        .with_no_client_auth();
-    config.enable_sni = true;
-    config.enable_early_data = false;
-    config
-}
-
-fn get_insecure_tls_cert<'a>() -> (
-    Vec<rustls::pki_types::CertificateDer<'a>>,
-    rustls::pki_types::PrivateKeyDer<'a>,
-) {
-    let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
-    let cert_der = cert.cert.der().clone();
-    let private_key = cert.signing_key.serialize_der();
-    let private_key = rustls::pki_types::PrivatePkcs8KeyDer::from(private_key);
-    (vec![cert_der], private_key.into())
 }
 
 pub(crate) async fn upgrade_accepted<S>(
@@ -218,23 +143,15 @@ where
     let peer_addr = stream.peer_addr()?;
     let mut remote_url = socket_url(local_url.scheme(), peer_addr);
     let stream = if is_wss(&local_url)? {
-        let (certificates, private_key) = get_insecure_tls_cert();
-        // Do not rely on another tunnel initializing the global provider.
-        let config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .with_context(|| "Failed to select TLS protocol versions")?
-        .with_no_client_auth()
-        .with_single_cert(certificates, private_key)
-        .with_context(|| "Failed to create server config")?;
+        let config =
+            super::tls::peer_server_config().with_context(|| "Failed to create server config")?;
         Either::Left(TlsAcceptor::from(Arc::new(config)).accept(stream).await?)
     } else {
         Either::Right(stream)
     };
 
     let (request, stream) = ServerBuilder::new()
-        .limits(Limits::unlimited())
+        .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
         .max_headers(128)
         .accept(stream)
         .await
@@ -367,6 +284,7 @@ impl easytier_core::socket::SocketListener for WsTunnelListener {
 pub(crate) async fn upgrade_connected<S>(
     stream: S,
     remote_url: url::Url,
+    verify_tls: bool,
 ) -> Result<Box<dyn Tunnel>, TunnelError>
 where
     S: VirtualTcpSocket,
@@ -389,13 +307,18 @@ where
         ),
     };
 
-    let client = ClientBuilder::from_uri(http::Uri::try_from(remote_url.to_string()).unwrap())
-        .max_headers(128);
+    let client =
+        ClientBuilder::from_uri(http::Uri::try_from(remote_url.as_str()).map_err(websocket_error)?)
+            .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
+            .max_headers(128);
     let stream: MaybeTlsStream<S> = if is_wss {
-        let tls = tokio_rustls::TlsConnector::from(Arc::new(get_insecure_tls_client_config()));
-        let sni = remote_url.domain().unwrap_or("localhost").to_owned();
-        let server_name = rustls::pki_types::ServerName::try_from(sni)
-            .map_err(|_| TunnelError::InvalidProtocol("Invalid SNI".to_owned()))?;
+        let config = if verify_tls {
+            super::tls::verified_client_config()
+        } else {
+            super::tls::peer_client_config()
+        };
+        let tls = tokio_rustls::TlsConnector::from(Arc::new(config));
+        let server_name = super::tls::server_name(&remote_url)?;
         MaybeTlsStream::Rustls(tls.connect(server_name, stream).await?)
     } else {
         MaybeTlsStream::Plain(stream)
@@ -459,6 +382,20 @@ pub mod tests {
                 "close failed",
             )))
         }
+    }
+
+    #[tokio::test]
+    async fn binary_frame_requires_a_complete_peer_header() {
+        let short = Message::binary(vec![0; PEER_MANAGER_HEADER_SIZE - 1]);
+        assert!(matches!(
+            map_from_ws_message(Ok(short)).await,
+            Some(Err(TunnelError::InvalidPacket(_)))
+        ));
+        let complete = Message::binary(vec![0; PEER_MANAGER_HEADER_SIZE]);
+        assert!(matches!(
+            map_from_ws_message(Ok(complete)).await,
+            Some(Ok(_))
+        ));
     }
 
     #[tokio::test]

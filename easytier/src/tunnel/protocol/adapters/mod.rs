@@ -14,15 +14,15 @@ mod wireguard;
 pub(super) type ClientAdapter = Arc<dyn ClientProtocolUpgrader<RuntimeTcpSocket>>;
 pub(super) type ServerAdapter = Arc<dyn ServerProtocolUpgrader<RuntimeTcpSocket>>;
 
-pub(super) fn client_adapters(global_ctx: &ArcGlobalCtx) -> Vec<ClientAdapter> {
-    let _ = global_ctx;
+pub(super) fn client_adapters(global_ctx: &ArcGlobalCtx, verify_tls: bool) -> Vec<ClientAdapter> {
+    let _ = (global_ctx, verify_tls);
     [
         #[cfg(feature = "websocket")]
-        websocket::client_adapter(global_ctx),
+        websocket::client_adapter(global_ctx, verify_tls),
         #[cfg(feature = "wireguard")]
         wireguard::client_adapter(global_ctx),
         #[cfg(feature = "quic")]
-        quic::client_adapter(global_ctx),
+        quic::client_adapter(global_ctx, verify_tls),
     ]
     .into_iter()
     .collect()

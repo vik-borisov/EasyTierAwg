@@ -228,20 +228,14 @@ impl MigrationTrait for Migration {
         let user = Query::insert()
             .into_table(Users::Table)
             .columns(vec![Users::Username, Users::Password])
-            .values_panic(vec![
-                "user".into(),
-                "$argon2i$v=19$m=16,t=2,p=1$aGVyRDBrcnRycnlaMDhkbw$449SEcv/qXf+0fnI9+fYVQ".into(), // user (md5summed)
-            ])
+            .values_panic(vec!["user".into(), "!factory-password-disabled".into()])
             .to_owned();
         manager.exec_stmt(user).await?;
 
         let admin = Query::insert()
             .into_table(Users::Table)
             .columns(vec![Users::Username, Users::Password])
-            .values_panic(vec![
-                "admin".into(),
-                "$argon2i$v=19$m=16,t=2,p=1$bW5idXl0cmY$61n+JxL4r3dwLPAEDlDdtg".into(), // admin (md5summed)
-            ])
+            .values_panic(vec!["admin".into(), "!factory-password-disabled".into()])
             .to_owned();
         manager.exec_stmt(admin).await?;
 

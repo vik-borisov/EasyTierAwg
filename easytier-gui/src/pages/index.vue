@@ -556,7 +556,6 @@ async function onConfigServerSave() {
       });
     })
   }
-  console.log("Saving config server url", (editingMode.value as WebClientConfig).config_server_url)
   await onModeSave();
   configServerDialogVisible.value = false
 }

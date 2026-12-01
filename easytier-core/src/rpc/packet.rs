@@ -132,7 +132,11 @@ impl PacketMerger {
         {
             self.first_piece = Some(rpc_packet.clone());
             self.pieces.clear();
-            tracing::trace!(?rpc_packet, "got first piece");
+            tracing::trace!(
+                transaction_id = rpc_packet.transaction_id,
+                total_pieces,
+                "got first piece"
+            );
         }
 
         self.pieces

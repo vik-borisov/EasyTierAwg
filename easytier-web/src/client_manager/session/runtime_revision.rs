@@ -354,7 +354,7 @@ async fn prepare_reconcile_round(
     req: HeartbeatRequest,
 ) -> RoundStatus<ReconcileRound> {
     let Some(machine_id) = req.machine_id.map(uuid::Uuid::from) else {
-        tracing::warn!(?req, "Machine id is not set, ignore");
+        tracing::warn!("Machine id is not set, ignore");
         return RoundStatus::Skip;
     };
     if !SessionRpcService::runtime_heartbeat_is_current(session_data, &req).await {

@@ -22,14 +22,16 @@ use crate::{
 use super::{ClientAdapter, ServerAdapter};
 
 #[derive(Default)]
-struct QuicAdapter;
+struct QuicAdapter {
+    verify_tls: bool,
+}
 
-pub(super) fn client_adapter(_global_ctx: &ArcGlobalCtx) -> ClientAdapter {
-    Arc::new(QuicAdapter)
+pub(super) fn client_adapter(_global_ctx: &ArcGlobalCtx, verify_tls: bool) -> ClientAdapter {
+    Arc::new(QuicAdapter { verify_tls })
 }
 
 pub(super) fn server_adapter(_global_ctx: &ArcGlobalCtx) -> ServerAdapter {
-    Arc::new(QuicAdapter)
+    Arc::new(QuicAdapter::default())
 }
 
 #[async_trait]
@@ -46,7 +48,7 @@ impl ClientProtocolUpgrader<RuntimeTcpSocket> for QuicAdapter {
         let ConnectedTransport::Udp(session) = connected else {
             anyhow::bail!("QUIC protocol requires a UDP session");
         };
-        Ok(upgrade_connected(session, requested_url).await?)
+        Ok(upgrade_connected(session, requested_url, self.verify_tls).await?)
     }
 }
 

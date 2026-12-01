@@ -424,9 +424,8 @@ where
     ) -> anyhow::Result<()> {
         let mut available_listeners = ip_list
             .listeners
-            .clone()
-            .into_iter()
-            .map(Into::<Url>::into)
+            .iter()
+            .filter_map(|listener| Url::try_from(listener).ok())
             .filter(|listener| match listener.scheme() {
                 "ring" => false,
                 "awg" => {

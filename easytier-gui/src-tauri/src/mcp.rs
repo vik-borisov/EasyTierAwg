@@ -469,7 +469,12 @@ where
         Ok(bytes) => bytes,
         Err(error) => return error.into_response(),
     };
-    handle_message(bytes, execute).await
+    let mut response = handle_message(bytes, execute).await;
+    // Tool results can include the complete profile and its private keys.
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
+    response
 }
 
 fn rpc_error(id: Value, code: i32, message: &str) -> Json<Value> {
@@ -903,6 +908,7 @@ mod tests {
         );
         let reply = handle_http(initialize, ADDRESS, &launch.verifier, unexpected_call).await;
         assert_eq!(reply.status(), StatusCode::OK);
+        assert_eq!(reply.headers()[header::CACHE_CONTROL], "no-store");
         let reply = body(reply).await;
         assert_eq!(reply["id"], "test");
         assert_eq!(reply["result"]["protocolVersion"], "2025-06-18");
@@ -926,6 +932,7 @@ mod tests {
             Ok(json!({"ready":true}))
         })
         .await;
+        assert_eq!(reply.headers()[header::CACHE_CONTROL], "no-store");
         assert_eq!(
             body(reply).await["result"]["structuredContent"],
             json!({"ready":true})

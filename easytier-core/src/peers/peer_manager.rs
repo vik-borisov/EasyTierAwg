@@ -372,11 +372,21 @@ impl RouteAlgoInst {
     }
 }
 
-fn network_secret_digest_is_empty(network: &NetworkIdentity) -> bool {
-    network
-        .network_secret_digest
-        .as_ref()
-        .is_none_or(|d| d.iter().all(|b| *b == 0))
+fn same_network_identity_matches(
+    local: &NetworkIdentity,
+    remote: &NetworkIdentity,
+    secure: bool,
+) -> bool {
+    if local.network_name != remote.network_name {
+        return false;
+    }
+    let nonzero_digest =
+        |identity: &NetworkIdentity| identity.secret_digest().filter(|digest| *digest != [0; 32]);
+    match (nonzero_digest(local), nonzero_digest(remote)) {
+        (Some(local), Some(remote)) => local == remote,
+        // Only a completed secure handshake can admit credential-only peers.
+        _ => secure,
+    }
 }
 
 pub(crate) async fn add_new_peer_conn(
@@ -395,20 +405,7 @@ pub(crate) async fn add_new_peer_conn(
         ));
     }
 
-    // For credential nodes, network_secret_digest is either None or all-zeros
-    // (all-zeros when received over the wire via handshake).
-    // In this case, only compare network_name.
-    let my_digest_empty = network_secret_digest_is_empty(local_identity);
-    let peer_digest_empty = network_secret_digest_is_empty(&peer_identity);
-
-    let identity_ok = if my_digest_empty || peer_digest_empty {
-        // Credential node: only check network_name
-        local_identity.network_name == peer_identity.network_name
-    } else {
-        local_identity == &peer_identity
-    };
-
-    if !identity_ok {
+    if !same_network_identity_matches(local_identity, &peer_identity, local_secure_mode) {
         return Err(Error::SecretKeyError(
             "network identity not match".to_string(),
         ));
@@ -840,19 +837,7 @@ impl PeerManagerCore {
         }
         validate_portable_routes(&runtime.core.routes)?;
 
-        if let (Some(_), Some(expected_digest)) = (
-            runtime.network_identity.network_secret.as_ref(),
-            runtime.network_identity.network_secret_digest.as_ref(),
-        ) {
-            let mut identity = runtime.network_identity.clone();
-            identity.network_secret_digest = None;
-            let derived_digest = identity
-                .secret_digest()
-                .expect("identity with a secret should derive a digest");
-            if &derived_digest != expected_digest {
-                anyhow::bail!("network secret does not match the configured digest");
-            }
-        }
+        runtime.network_identity.validate_local_secret_digest()?;
         if runtime.network_identity.network_secret.is_none()
             && runtime
                 .network_identity
@@ -4054,6 +4039,24 @@ mod tests {
             assert_eq!(received.payload(), bytes);
         }
         core.clear_resources().await;
+    }
+
+    #[test]
+    fn ordinary_handshake_requires_a_nonzero_matching_network_digest() {
+        let local = NetworkIdentity::new("mesh".into(), "network-secret".into());
+        let mut remote = NetworkIdentity::new_credential("mesh".into());
+        assert!(!super::same_network_identity_matches(
+            &local, &remote, false
+        ));
+        remote.network_secret_digest = Some([0; 32]);
+        assert!(!super::same_network_identity_matches(
+            &local, &remote, false
+        ));
+        assert!(super::same_network_identity_matches(&local, &remote, true));
+        remote.network_secret_digest = local.secret_digest();
+        assert!(super::same_network_identity_matches(&local, &remote, false));
+        remote.network_name = "other".into();
+        assert!(!super::same_network_identity_matches(&local, &remote, true));
     }
 
     fn set_packet_destination(packet: &mut [u8], destination: IpAddr) {

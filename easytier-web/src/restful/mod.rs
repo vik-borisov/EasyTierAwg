@@ -1,10 +1,11 @@
 mod auth;
 pub(crate) mod captcha;
 mod central_network;
+mod cors;
 mod network;
 pub(crate) mod oidc;
 mod rpc;
-mod users;
+pub(crate) mod users;
 
 use std::{net::SocketAddr, sync::Arc};
 
@@ -56,6 +57,7 @@ pub struct RestfulServer {
     db: Db,
     oidc_config: oidc::OidcConfig,
     web_router: Option<Router>,
+    cors_layer: tower_http::cors::CorsLayer,
 }
 
 type AppStateInner = Arc<ClientManager>;
@@ -179,7 +181,13 @@ impl RestfulServer {
             db,
             oidc_config,
             web_router,
+            cors_layer: tower_http::cors::CorsLayer::new(),
         })
+    }
+
+    pub fn with_cors_allowed_origins(mut self, origins: &[String]) -> anyhow::Result<Self> {
+        self.cors_layer = cors::layer(origins)?;
+        Ok(self)
     }
 
     async fn handle_list_all_sessions(
@@ -377,7 +385,7 @@ impl RestfulServer {
             }))
             .layer(MessagesManagerLayer)
             .layer(auth_layer)
-            .layer(tower_http::cors::CorsLayer::very_permissive())
+            .layer(self.cors_layer.clone())
             .layer(compression_layer);
 
         if let Some(internal_routes) = internal_app {

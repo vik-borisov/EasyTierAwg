@@ -245,6 +245,11 @@ fn awg_network_keys_match_across_roles_and_separate_networks() {
         let a = AwgConfig::for_network("network-one", secret).unwrap();
         let b = AwgConfig::for_network("network-one", secret).unwrap();
         let other = AwgConfig::for_network("network-two", secret).unwrap();
+        let rotated = AwgConfig::for_network("network-one", Some("rotated-test-secret")).unwrap();
+        assert!(a.ingress_profile().2.is_some());
+        assert_eq!(a.ingress_profile().2, b.ingress_profile().2);
+        assert_ne!(a.ingress_profile().2, other.ingress_profile().2);
+        assert_ne!(a.ingress_profile().2, rotated.ingress_profile().2);
         let (initiator, expected_responder) = a.keys(false);
         let (responder, expected_initiator) = b.keys(true);
         assert_eq!(PublicKey::from(initiator), expected_initiator);

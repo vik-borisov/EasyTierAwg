@@ -164,7 +164,10 @@ impl Server {
                 };
 
                 if !packet.is_request {
-                    tracing::warn!(?packet, "Received non-request packet");
+                    tracing::warn!(
+                        transaction_id = packet.transaction_id,
+                        "Received non-request packet"
+                    );
                     continue;
                 }
 
@@ -173,7 +176,11 @@ impl Server {
                     transaction_id: packet.transaction_id,
                 };
 
-                tracing::trace!(?key, ?packet, "Received request packet");
+                tracing::trace!(
+                    ?key,
+                    body_len = packet.body.len(),
+                    "Received request packet"
+                );
 
                 let ret = packet_merges.entry(key.clone()).or_default().feed(packet);
 
