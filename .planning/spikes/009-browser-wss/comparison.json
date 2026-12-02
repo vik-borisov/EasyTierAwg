@@ -1,0 +1,123 @@
+{
+  "baseline": {
+    "echoes": 200,
+    "held_out": {
+      "after_upgrade": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "false_total": 100,
+        "true_positive_rate": 1.0,
+        "true_positives": 20,
+        "true_total": 20
+      },
+      "hello": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "false_total": 100,
+        "true_positive_rate": 1.0,
+        "true_positives": 20,
+        "true_total": 20
+      }
+    },
+    "native_first_client_lengths_after_upgrade": {
+      "71": 40
+    },
+    "native_hello_lengths": {
+      "240": 40
+    },
+    "native_hello_profiles": [
+      {
+        "legacy_version": "TLS1.2",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.localhost"
+        ]
+      }
+    ],
+    "sha256": {
+      "browsers.json": "8ef047b1a9e7a2b66939960b8f0f839b8380598cf251e2e7afc97da670a6b340",
+      "manifest.json": "05dde67cbe3b9b7bdb3f13b4c4d30cbf071e5d620e70172f7ddca6122efd65c2",
+      "native.jsonl": "44fcc90ad65d53870b425049a89acd6d5911c57b0e4e75d6d0ea949e26b927dc",
+      "sessions.jsonl": "374d21859d2b157f0a66b6e784aa9c4ae803435bb7b0b2857926c83d848f4804"
+    },
+    "trace_count": 240,
+    "tun_transfers": 40
+  },
+  "baseline_rule_on_variant": {
+    "after_upgrade": {
+      "false_positive_rate": 0.0,
+      "false_positives": 0,
+      "false_total": 100,
+      "fixed_echo_false_positives": 100,
+      "fixed_echo_total": 100,
+      "true_positive_rate": 0.0,
+      "true_positives": 0,
+      "true_total": 20
+    },
+    "hello": {
+      "false_positive_rate": 0.0,
+      "false_positives": 0,
+      "false_total": 100,
+      "fixed_echo_false_positives": 0,
+      "fixed_echo_total": 100,
+      "true_positive_rate": 0.0,
+      "true_positives": 0,
+      "true_total": 20
+    }
+  },
+  "variant": {
+    "echoes": 300,
+    "held_out": {
+      "after_upgrade": {
+        "false_positive_rate": 0.01,
+        "false_positives": 1,
+        "false_total": 100,
+        "fixed_echo_false_positives": 0,
+        "fixed_echo_total": 100,
+        "true_positive_rate": 1.0,
+        "true_positives": 20,
+        "true_total": 20
+      },
+      "hello": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "false_total": 100,
+        "fixed_echo_false_positives": 0,
+        "fixed_echo_total": 100,
+        "true_positive_rate": 1.0,
+        "true_positives": 20,
+        "true_total": 20
+      }
+    },
+    "native_first_client_lengths_after_upgrade": {
+      "87": 40
+    },
+    "native_hello_lengths": {
+      "232": 40
+    },
+    "native_hello_profiles": [
+      {
+        "legacy_version": "TLS1.2",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3"
+        ],
+        "sni": [
+          "dpi-edge.localhost"
+        ]
+      }
+    ],
+    "sha256": {
+      "browsers.json": "49c116e01a4b76d272ceeb20164640c42cd5c17e60d9961c91cba079e2400fbf",
+      "manifest.json": "b9b25639c4c7872de8e29f16168ef81b0a5aa8de185380af148a727c2409db84",
+      "native.jsonl": "9b30610428ebb678964413f27259080118251e1f0fce6d5fe314c628eea46579",
+      "sessions.jsonl": "187349e4259b2bc03fa824d79eb2eb82999390260008a00f861bac7541572df2"
+    },
+    "trace_count": 340,
+    "tun_transfers": 40
+  }
+}

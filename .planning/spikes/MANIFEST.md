@@ -12,6 +12,8 @@
 - Запускать эксперимент в изолированных Linux namespaces с синтетической нагрузкой.
 - Проверять фактически выбранный транспорт и целостность доставки в обе стороны через TUN.
 - Сравнивать чистый путь и полный запрет UDP с контрольными HTTPS и HTTP/3.
+- Для DPI-3 проверить Chromium и EasyTier на общем WSS-входе, сопоставить TLS и обмен после Upgrade на отложенных сессиях.
+- Измерить вклад padding и изменения заголовка допуска по отдельности. Для TCP и WSS проверить бюджеты по p95 старта, полезной скорости и внешним байтам на коротких и объёмных передачах.
 
 ## Spikes
 
@@ -25,3 +27,4 @@
 | 006 | dpi-transport-resilience | [field-http3-controls](006-field-http3-controls/README.md) | comparison | Подготовлена проверка полевых пар. Доступная точка с воспроизводимым сбоем отсутствует, собрано 0 пар. | PARTIAL | dpi, field, h3 |
 | 007 | dpi-transport-resilience | [awg-linux-interop](007-awg-linux-interop/README.md) | standard | Движок WireSock и upstream Go передали данные после rekey. С бинарником EasyTier Go завершил AWG-рукопожатие, число overlay-соединений равно нулю. | VALIDATED | awg, linux, interop |
 | 008 | dpi-transport-resilience | [http3-quic-versions](008-http3-quic-versions/README.md) | comparison | Независимый HTTP/3-контроль подтвердил QUICv1 и QUICv2 по UDP-заголовкам, HTTP 200 и хешу тела. | VALIDATED | quic, h3 |
+| 009 | dpi-transport-resilience | [browser-wss](009-browser-wss/README.md) | comparison | В 80 WSS-соединениях EasyTier и 500 браузерных сессиях результат зависел от ревизии и размеров сообщений приложения. Перенос на сети операторов открыт. | PARTIAL | dpi, wss, chromium, metadata |

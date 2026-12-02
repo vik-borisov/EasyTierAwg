@@ -1,0 +1,10 @@
+{
+  "trials": 20,
+  "browser_sessions_per_group": 100,
+  "core": "614186c2952cd2d3bfd76f3a00a114244ac7f44893a0866afd0519a5868492be",
+  "cli": "d43e7d9fe415a2a13290813cf5f58abc5af0929ed6e233b4431075747a48e562",
+  "cert": "3f52b8f91463069232385738798192f36a343f2a1a3f8a6cde38cf11faacbb1c",
+  "hostname": "dpi-edge.localhost",
+  "port": 4433,
+  "backend": "wss"
+}
