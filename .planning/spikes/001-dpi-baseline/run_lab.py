@@ -210,7 +210,7 @@ def exchange(side, nonce):
 
 
 @contextmanager
-def capture(names, prefix, *, snaplen=160, limit=None, expression=()):
+def capture(names, prefix, *, snaplen=160, limit=None, expression=(), buffer_kib=4096):
     if prefix is None:
         yield
         return
@@ -221,7 +221,7 @@ def capture(names, prefix, *, snaplen=160, limit=None, expression=()):
             log = pcap.with_suffix(".tcpdump.log")
             count = ("-c", str(limit)) if limit else ()
             process = start(ns, log, "tcpdump", "--immediate-mode", "-nn", "-U", "-i", UPLINK, "-s", str(snaplen),
-                            "-B", "4096", "-Z", "root", "-w", str(pcap), *count, *expression)
+                            "-B", str(buffer_kib), "-Z", "root", "-w", str(pcap), *count, *expression)
             instances.append((process, log))
             if not wait_for(lambda: "listening on" in log.read_text(), 5, (process,)):
                 raise RuntimeError(f"tcpdump did not start in {ns}")

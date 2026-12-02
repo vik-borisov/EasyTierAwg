@@ -1,0 +1,75 @@
+warning: methods `generation` and `wait_for_change` are never used
+   --> easytier-core/src/instance/manager.rs:215:8
+    |
+214 | impl InstanceStateChanges {
+    | ------------------------- methods in this implementation
+215 |     fn generation(&self) -> usize {
+    |        ^^^^^^^^^^
+...
+224 |     async fn wait_for_change(&self, generation: usize) -> usize {
+    |              ^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `instance_state_generation` and `wait_for_instance_state_change` are never used
+   --> easytier-core/src/instance/manager.rs:350:19
+    |
+263 | impl<F: InstanceFactory> InstanceManager<F> {
+    | ------------------------------------------- methods in this implementation
+...
+350 |     pub(crate) fn instance_state_generation(&self) -> usize {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+354 |     pub(crate) async fn wait_for_instance_state_change(&self, generation: usize) -> usize {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `get_nic_channel` is never used
+    --> easytier-core/src/peers/peer_manager.rs:1540:19
+     |
+ 815 | impl PeerManagerCore {
+     | -------------------- method in this implementation
+...
+1540 |     pub(crate) fn get_nic_channel(&self) -> HostPacketSender {
+     |                   ^^^^^^^^^^^^^^^
+
+warning: function `is_aead_algorithm` is never used
+   --> easytier-core/src/tunnel/encrypt/mod.rs:152:4
+    |
+152 | fn is_aead_algorithm(algorithm: EncryptionAlgorithm) -> bool {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: `easytier-core` (lib) generated 4 warnings
+   Compiling easytier v2.7.1 (/private/tmp/easytier-dpi2-awg-interop/src/easytier)
+    Finished `test` profile [unoptimized] target(s) in 0.75s
+     Running tests/amneziawg_interop.rs (/private/tmp/easytier-dpi2-awg-interop/target/debug/deps/amneziawg_interop-e5acfb9b24cb12aa)
+
+running 1 test
+vanilla control, Rust initiates
+vanilla control, Go initiates
+AWG H/S/J, Rust initiates
+AWG H/S/J, Go initiates
+RandomTrailers, Rust initiates
+RandomTrailers, Go initiates
+DisableCookies, Rust initiates
+DisableCookies, Go initiates
+both AWG 3.1 flags, Rust initiates
+both AWG 3.1 flags, Go initiates
+DisableCookies only in Rust, Rust initiates
+DisableCookies only in Rust, Go initiates
+DisableCookies only in Go, Rust initiates
+DisableCookies only in Go, Go initiates
+header protection, Rust initiates
+header protection, Go initiates
+content padding addition, Rust initiates
+content padding addition, Go initiates
+header protection, CPA, rekey, Rust initiates
+header protection, CPA, rekey, Go initiates
+mismatched H1, Rust initiates
+mismatched H1, Go initiates
+wrong peer key, Rust initiates
+wrong peer key, Go initiates
+Go initiates over IPv6 UDP, Rust forced under load, DisableCookies=false
+Go initiates over IPv6 UDP, Rust forced under load, DisableCookies=true
+test wiresock_and_amneziawg_go_exchange_ipv4_and_ipv6 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.32s

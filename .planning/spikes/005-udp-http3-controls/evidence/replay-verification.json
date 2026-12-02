@@ -1,0 +1,2064 @@
+{
+  "capture_quality_ok": false,
+  "classification_errors": [],
+  "evidence_ok": true,
+  "expected_outcomes_ok": false,
+  "full_first_trial_capture_ok": false,
+  "http3_controls": {
+    "h3-netem": {
+      "attempts": 4,
+      "expected": "http3",
+      "matching": 4
+    },
+    "h3-open": {
+      "attempts": 4,
+      "expected": "http3",
+      "matching": 4
+    },
+    "h3-udp-blocked": {
+      "attempts": 4,
+      "expected": "blocked",
+      "matching": 4
+    }
+  },
+  "netem": {
+    "awg-imit-netem": [
+      {
+        "bytes": 2263739,
+        "drops": 48,
+        "packets": 2399
+      },
+      {
+        "bytes": 2208639,
+        "drops": 49,
+        "packets": 2383
+      }
+    ],
+    "awg-netem": [
+      {
+        "bytes": 2237166,
+        "drops": 43,
+        "packets": 2380
+      },
+      {
+        "bytes": 2438539,
+        "drops": 48,
+        "packets": 2631
+      }
+    ],
+    "h3-netem": [
+      {
+        "bytes": 22951,
+        "drops": 5,
+        "packets": 155
+      },
+      {
+        "bytes": 1129420,
+        "drops": 2,
+        "packets": 962
+      }
+    ],
+    "quic-netem": [
+      {
+        "bytes": 1319151,
+        "drops": 26,
+        "packets": 1361
+      },
+      {
+        "bytes": 1302582,
+        "drops": 30,
+        "packets": 1436
+      }
+    ],
+    "udp-quic-netem": [
+      {
+        "bytes": 1421856,
+        "drops": 48,
+        "packets": 2341
+      },
+      {
+        "bytes": 1437439,
+        "drops": 48,
+        "packets": 2480
+      }
+    ]
+  },
+  "outcome_deviations": {
+    "awg-netem": [
+      {
+        "error": "invalid packet capture in /tmp/dpi-lab/evidence/awg-netem-a.tcpdump.log",
+        "failure_kind": "capture_teardown",
+        "outcome": "error",
+        "payload_verified": true,
+        "stage": "tun-delivery",
+        "trial": 1
+      }
+    ]
+  },
+  "passive_shape_checks_ok": true,
+  "pcap": {
+    "awg-imit-ipv6-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 113,
+          "address_pair_other_ip_frames": 1,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 112,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "[fd42:d2::1]:47937",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                179,
+                384,
+                398,
+                260,
+                497,
+                283,
+                398,
+                390,
+                428,
+                255,
+                328,
+                1200,
+                673,
+                1200,
+                510
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 80,
+              "udp_payload_bytes": 71204
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "[fd42:d2::2]:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                405,
+                447,
+                455,
+                388,
+                376,
+                464,
+                224,
+                404,
+                487,
+                1156,
+                757,
+                685,
+                464,
+                336,
+                1129,
+                828
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 32,
+              "udp_payload_bytes": 21195
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 80,
+          "server_to_client": 32
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 114,
+          "address_pair_other_ip_frames": 1,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 113,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "[fd42:d2::1]:47937",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                179,
+                384,
+                398,
+                260,
+                497,
+                283,
+                398,
+                390,
+                428,
+                255,
+                328,
+                1200,
+                673,
+                1200,
+                510
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 81,
+              "udp_payload_bytes": 72404
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "[fd42:d2::2]:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                405,
+                447,
+                455,
+                388,
+                376,
+                464,
+                224,
+                404,
+                487,
+                1156,
+                757,
+                685,
+                464,
+                336,
+                1129,
+                828
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 32,
+              "udp_payload_bytes": 21195
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 81,
+          "server_to_client": 32
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "awg-imit-netem": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "awg-imit-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 130,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:47967",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                457,
+                331,
+                351,
+                377,
+                449,
+                404,
+                191,
+                406,
+                361,
+                332,
+                446,
+                314,
+                361,
+                1200,
+                404
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 92,
+              "udp_payload_bytes": 82691
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                226,
+                188,
+                422,
+                352,
+                413,
+                132,
+                458,
+                403,
+                411,
+                419,
+                241,
+                314,
+                474,
+                628,
+                436,
+                288
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 28,
+              "udp_payload_bytes": 14952
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 130,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:47967",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                457,
+                331,
+                351,
+                377,
+                449,
+                404,
+                191,
+                406,
+                361,
+                332,
+                446,
+                314,
+                361,
+                1200,
+                404
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 92,
+              "udp_payload_bytes": 82691
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                226,
+                188,
+                422,
+                352,
+                413,
+                132,
+                458,
+                403,
+                411,
+                419,
+                241,
+                314,
+                474,
+                628,
+                436,
+                288
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 28,
+              "udp_payload_bytes": 14952
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "awg-imit-udp-blocked": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "awg-ipv6-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 114,
+          "address_pair_other_ip_frames": 1,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 113,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 124,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "[fd42:d2::1]:34681",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                85,
+                78,
+                471,
+                419,
+                259,
+                443,
+                345,
+                114,
+                344,
+                338,
+                499,
+                443,
+                202,
+                222,
+                1200,
+                1186
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 86,
+              "udp_payload_bytes": 73724
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "[fd42:d2::2]:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                291,
+                418,
+                465,
+                448,
+                238,
+                498,
+                442,
+                475,
+                498,
+                195,
+                954,
+                905,
+                252,
+                967,
+                870,
+                673
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 27,
+              "udp_payload_bytes": 17653
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 86,
+          "server_to_client": 27
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 114,
+          "address_pair_other_ip_frames": 1,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 113,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 124,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "[fd42:d2::1]:34681",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                85,
+                78,
+                471,
+                419,
+                259,
+                443,
+                345,
+                114,
+                344,
+                338,
+                499,
+                443,
+                202,
+                222,
+                1200,
+                1186
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 86,
+              "udp_payload_bytes": 73724
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "[fd42:d2::2]:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                291,
+                418,
+                465,
+                448,
+                238,
+                498,
+                442,
+                475,
+                498,
+                195,
+                954,
+                905,
+                252,
+                967,
+                870,
+                673
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 27,
+              "udp_payload_bytes": 17653
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 86,
+          "server_to_client": 27
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "awg-netem": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 14,
+          "packets_received_by_filter": 188,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 86,
+          "server_to_client": 34
+        },
+        "quality_issues": [
+          "tcpdump lost packets in the kernel"
+        ],
+        "quality_ok": false,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 4,
+          "packets_received_by_filter": 188,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 86,
+          "server_to_client": 34
+        },
+        "quality_issues": [
+          "tcpdump lost packets in the kernel"
+        ],
+        "quality_ok": false,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "awg-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 159,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:54218",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                76,
+                74,
+                268,
+                114,
+                441,
+                384,
+                433,
+                296,
+                417,
+                400,
+                459,
+                313,
+                431,
+                453,
+                1200,
+                940
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 92,
+              "udp_payload_bytes": 81340
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                464,
+                190,
+                440,
+                493,
+                261,
+                479,
+                141,
+                455,
+                312,
+                444,
+                978,
+                794,
+                1062,
+                1094,
+                972,
+                476
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 28,
+              "udp_payload_bytes": 17434
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 132,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:54218",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                76,
+                74,
+                268,
+                114,
+                441,
+                384,
+                433,
+                296,
+                417,
+                400,
+                459,
+                313,
+                431,
+                453,
+                1200,
+                940
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 92,
+              "udp_payload_bytes": 81340
+            },
+            "reciprocal_server_initial_or_handshake": 0,
+            "reciprocal_server_long_headers": 0,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                464,
+                190,
+                440,
+                493,
+                261,
+                479,
+                141,
+                455,
+                312,
+                444,
+                978,
+                794,
+                1062,
+                1094,
+                972,
+                476
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {},
+              "udp_datagrams": 28,
+              "udp_payload_bytes": 17434
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "awg-udp-blocked": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "h3-netem": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 67,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 67,
+          "frames": 67,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 67,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 29,
+          "server_to_client": 38
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 74,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 74,
+          "frames": 74,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 74,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 35,
+          "server_to_client": 39
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "h3-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 46,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 46,
+          "frames": 46,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 46,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:39570",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                138,
+                32,
+                36,
+                54,
+                53,
+                34,
+                34,
+                38,
+                40,
+                45,
+                32,
+                39
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 14,
+              "udp_payload_bytes": 2975
+            },
+            "reciprocal_server_initial_or_handshake": 3,
+            "reciprocal_server_long_headers": 3,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1511,
+                138,
+                203,
+                32,
+                34,
+                9600,
+                12000,
+                2400,
+                12000,
+                9600,
+                12000,
+                12000,
+                12000,
+                3600,
+                12000,
+                12000
+              ],
+              "known_long_headers_fixed_bit_clear": 3,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 32,
+              "udp_payload_bytes": 271353
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 14,
+          "server_to_client": 32
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 46,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 46,
+          "frames": 46,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 46,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:39570",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                138,
+                32,
+                36,
+                54,
+                53,
+                34,
+                34,
+                38,
+                40,
+                45,
+                32,
+                39
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 14,
+              "udp_payload_bytes": 2975
+            },
+            "reciprocal_server_initial_or_handshake": 3,
+            "reciprocal_server_long_headers": 3,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1511,
+                138,
+                203,
+                32,
+                34,
+                9600,
+                12000,
+                2400,
+                12000,
+                9600,
+                12000,
+                12000,
+                12000,
+                3600,
+                12000,
+                12000
+              ],
+              "known_long_headers_fixed_bit_clear": 3,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 32,
+              "udp_payload_bytes": 271353
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 14,
+          "server_to_client": 32
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "h3-udp-blocked": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "quic-netem": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 92,
+          "server_to_client": 28
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "quic-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:44957",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                138,
+                134,
+                31,
+                59,
+                331,
+                179,
+                55,
+                31,
+                55,
+                177,
+                32,
+                329,
+                177,
+                31
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 82,
+              "udp_payload_bytes": 76154
+            },
+            "reciprocal_server_initial_or_handshake": 2,
+            "reciprocal_server_long_headers": 2,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1200,
+                138,
+                289,
+                33,
+                138,
+                325,
+                60,
+                178,
+                260,
+                60,
+                31,
+                324,
+                182,
+                32,
+                145,
+                31
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 38,
+              "udp_payload_bytes": 6228
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 82,
+          "server_to_client": 38
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 120,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:44957",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                138,
+                134,
+                31,
+                59,
+                331,
+                179,
+                55,
+                31,
+                55,
+                177,
+                32,
+                329,
+                177,
+                31
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 82,
+              "udp_payload_bytes": 76154
+            },
+            "reciprocal_server_initial_or_handshake": 2,
+            "reciprocal_server_long_headers": 2,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1200,
+                138,
+                289,
+                33,
+                138,
+                325,
+                60,
+                178,
+                260,
+                60,
+                31,
+                324,
+                182,
+                32,
+                145,
+                31
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 1,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 38,
+              "udp_payload_bytes": 6228
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 82,
+          "server_to_client": 38
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "quic-udp-blocked": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "udp-quic-netem": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 132,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 132,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    },
+    "udp-quic-open": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 123,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:33348",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                102,
+                138,
+                149,
+                31,
+                54,
+                515,
+                68,
+                197,
+                33,
+                75,
+                32,
+                197,
+                341,
+                32
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 87,
+              "udp_payload_bytes": 51840
+            },
+            "reciprocal_server_initial_or_handshake": 3,
+            "reciprocal_server_long_headers": 3,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1200,
+                288,
+                138,
+                296,
+                149,
+                31,
+                342,
+                31,
+                68,
+                193,
+                68,
+                283,
+                346,
+                31,
+                193,
+                159
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 33,
+              "udp_payload_bytes": 5873
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 120,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 120,
+          "frames": 120,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 123,
+          "snaplen_truncated_frames": 0
+        },
+        "flows": [
+          {
+            "client": "192.0.2.1:33348",
+            "client_to_server": {
+              "first_udp_payload_sizes": [
+                1200,
+                1200,
+                102,
+                138,
+                149,
+                31,
+                54,
+                515,
+                68,
+                197,
+                33,
+                75,
+                32,
+                197,
+                341,
+                32
+              ],
+              "known_long_headers_fixed_bit_clear": 0,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 2
+                }
+              },
+              "udp_datagrams": 87,
+              "udp_payload_bytes": 51840
+            },
+            "reciprocal_server_initial_or_handshake": 3,
+            "reciprocal_server_long_headers": 3,
+            "server": "192.0.2.2:31123",
+            "server_to_client": {
+              "first_udp_payload_sizes": [
+                1200,
+                288,
+                138,
+                296,
+                149,
+                31,
+                342,
+                31,
+                68,
+                193,
+                68,
+                283,
+                346,
+                31,
+                193,
+                159
+              ],
+              "known_long_headers_fixed_bit_clear": 1,
+              "structural_long_headers": {
+                "0x00000001": {
+                  "handshake": 2,
+                  "initial": 1
+                }
+              },
+              "udp_datagrams": 33,
+              "udp_payload_bytes": 5873
+            }
+          }
+        ],
+        "matching_udp_datagrams": {
+          "client_to_server": 87,
+          "server_to_client": 33
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": true,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        },
+        "structural_expectation_met": true
+      }
+    },
+    "udp-quic-udp-blocked": {
+      "a": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      },
+      "b": {
+        "capture": {
+          "address_pair_ip_frames": 0,
+          "address_pair_other_ip_frames": 0,
+          "address_pair_tcp_frames": 0,
+          "address_pair_udp_frames": 0,
+          "frames": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_atomic_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "kernel_dropped_packets": 0,
+          "packets_received_by_filter": 0,
+          "snaplen_truncated_frames": 0
+        },
+        "matching_udp_datagrams": {
+          "client_to_server": 0,
+          "server_to_client": 0
+        },
+        "quality_issues": [],
+        "quality_ok": true,
+        "scope": {
+          "packet_cap": 120,
+          "packet_cap_known": true,
+          "reached_packet_cap": false,
+          "snapshot_bytes": 262144,
+          "trial": 1
+        }
+      }
+    }
+  },
+  "problems": [],
+  "transport_delivery_ok": true,
+  "transports": {
+    "awg-imit-ipv6-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "awg-imit-netem": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "awg-imit-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "awg-imit-udp-blocked": {
+      "attempts": 4,
+      "expected": "blocked",
+      "first_payload_delivery_verified": false,
+      "matching": 4,
+      "payload_deliveries_verified": 0
+    },
+    "awg-ipv6-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "awg-netem": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 3,
+      "payload_deliveries_verified": 4
+    },
+    "awg-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "awg-udp-blocked": {
+      "attempts": 4,
+      "expected": "blocked",
+      "first_payload_delivery_verified": false,
+      "matching": 4,
+      "payload_deliveries_verified": 0
+    },
+    "quic-netem": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "quic-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "quic-udp-blocked": {
+      "attempts": 4,
+      "expected": "blocked",
+      "first_payload_delivery_verified": false,
+      "matching": 4,
+      "payload_deliveries_verified": 0
+    },
+    "udp-quic-netem": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "udp-quic-open": {
+      "attempts": 4,
+      "expected": "delivered",
+      "first_payload_delivery_verified": true,
+      "matching": 4,
+      "payload_deliveries_verified": 4
+    },
+    "udp-quic-udp-blocked": {
+      "attempts": 4,
+      "expected": "blocked",
+      "first_payload_delivery_verified": false,
+      "matching": 4,
+      "payload_deliveries_verified": 0
+    }
+  },
+  "trials_per_transport_arm": 4
+}
