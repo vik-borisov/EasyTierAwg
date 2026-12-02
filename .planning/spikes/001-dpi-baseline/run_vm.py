@@ -68,7 +68,7 @@ test -c /dev/net/tun
 install -m 755 /run/lab-seed/core ./core
 install -m 755 /run/lab-seed/cli ./cli
 cp /run/lab-seed/*.py .
-for helper in h3-control https-edge; do
+for helper in h3-control https-edge endpoint-ech; do
   if [ -f "/run/lab-seed/$helper" ]; then
     install -m 755 "/run/lab-seed/$helper" "./$helper"
   fi
@@ -88,7 +88,7 @@ def build_seed(work, args):
             shutil.copyfile(script, seed / script.name)
     for source, name in (
         (args.core, "core"), (args.cli, "cli"), (args.base_lab, "dpi0_lab.py"),
-        (args.h3_bin, "h3-control"), (args.edge_bin, "https-edge"),
+        (args.h3_bin, "h3-control"), (args.edge_bin, "https-edge"), (args.ech_bin, "endpoint-ech"),
     ):
         if source is not None:
             shutil.copyfile(source, seed / name)
@@ -200,6 +200,7 @@ def main():
     parser.add_argument("--base-lab", type=Path, help="DPI-0 script to stage as dpi0_lab.py")
     parser.add_argument("--h3-bin", type=Path, help="Linux ARM64 h3-control executable")
     parser.add_argument("--edge-bin", type=Path, help="Linux ARM64 https-edge executable")
+    parser.add_argument("--ech-bin", type=Path, help="Linux ARM64 endpoint-ech executable")
     parser.add_argument("--accelerator", choices=("hvf", "tcg"), default="hvf")
     parser.add_argument("--trials", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261202)
@@ -217,7 +218,7 @@ def main():
     args.lab_dir = args.lab_dir.resolve()
     if not (args.lab_dir / "run_lab.py").is_file():
         parser.error(f"--lab-dir does not contain run_lab.py: {args.lab_dir}")
-    for name in ("base", "core", "cli", "base_lab", "h3_bin", "edge_bin"):
+    for name in ("base", "core", "cli", "base_lab", "h3_bin", "edge_bin", "ech_bin"):
         source = getattr(args, name)
         if source is None:
             continue
