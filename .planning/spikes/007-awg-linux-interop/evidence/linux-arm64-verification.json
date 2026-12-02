@@ -1,0 +1,196 @@
+{
+  "captures": {
+    "easytier-matched": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 5
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 5
+      }
+    },
+    "easytier-quic-imitation": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 2,
+        "tcp_frames": 0,
+        "udp_frames": 11
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 2,
+        "tcp_frames": 0,
+        "udp_frames": 11
+      }
+    },
+    "stock-imit-go-first": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    },
+    "stock-imit-nohp-go-first": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    },
+    "stock-imit-nohp-rust-first": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 1,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 1,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    },
+    "stock-imit-rust-first": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 1,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 1,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    },
+    "stock-matched": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    },
+    "stock-matched-nohp": {
+      "a": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      },
+      "b": {
+        "ipv4_fragment_frames": 0,
+        "reciprocal_server_long_headers": 0,
+        "recognized_v1_client_initial": 0,
+        "tcp_frames": 0,
+        "udp_frames": 64
+      }
+    }
+  },
+  "errors": [],
+  "imitation": {
+    "stock-imit-go-first": {
+      "first_ping_delivered": true,
+      "go_handshake": true,
+      "two_way_delivery": true
+    },
+    "stock-imit-nohp-go-first": {
+      "first_ping_delivered": true,
+      "go_handshake": true,
+      "two_way_delivery": true
+    },
+    "stock-imit-nohp-rust-first": {
+      "first_ping_delivered": true,
+      "go_handshake": true,
+      "two_way_delivery": true
+    },
+    "stock-imit-rust-first": {
+      "first_ping_delivered": true,
+      "go_handshake": true,
+      "two_way_delivery": true
+    }
+  },
+  "mtu_boundary": [
+    {
+      "delivered": true,
+      "direction": "a_to_b",
+      "family": "ipv4",
+      "ip_size": 1280
+    },
+    {
+      "delivered": true,
+      "direction": "b_to_a",
+      "family": "ipv4",
+      "ip_size": 1280
+    },
+    {
+      "delivered": true,
+      "direction": "a_to_b",
+      "family": "ipv6",
+      "ip_size": 1280
+    },
+    {
+      "delivered": true,
+      "direction": "b_to_a",
+      "family": "ipv6",
+      "ip_size": 1280
+    }
+  ],
+  "ok": true,
+  "product": {
+    "easytier-matched": {
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    },
+    "easytier-quic-imitation": {
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    }
+  }
+}

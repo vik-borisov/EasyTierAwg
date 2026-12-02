@@ -90,6 +90,8 @@ python3 -B .planning/spikes/005-udp-http3-controls/verify_evidence.py \
 
 **PARTIAL.** Стендовая доставка и отличия ответных пакетов подтверждены. Селективное ограничение провайдера осталось за пределами эксперимента. Критерий перехода к MASQUE/H3 CONNECT-UDP пока не выполнен, поскольку HTTP/3 работал в тех же условиях, что и все четыре транспорта EasyTier.
 
+Продолжение DPI-2 включает [полевое сравнение на проблемном маршруте](../006-field-http3-controls/README.md), [межоперабельность на Linux TUN](../007-awg-linux-interop/README.md) и [проверку HTTP/3 с QUICv1 и QUICv2](../008-http3-quic-versions/README.md).
+
 ### Данные
 
 - [Основная серия](evidence/main.tar.gz) · [Независимая проверка](evidence/main-verification.json)

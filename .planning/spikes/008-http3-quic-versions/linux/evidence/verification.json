@@ -1,0 +1,14 @@
+{
+  "main": {
+    "environment": true,
+    "independent_protocol_verifier": true,
+    "seed": true,
+    "trial_count": true
+  },
+  "replay": {
+    "environment": true,
+    "independent_protocol_verifier": true,
+    "seed": true,
+    "trial_count": true
+  }
+}
