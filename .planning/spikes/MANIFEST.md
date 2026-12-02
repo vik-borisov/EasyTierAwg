@@ -18,3 +18,4 @@
 | # | Idea | Name | Type | Validates | Verdict | Tags |
 |---|---|---|---|---|---|---|
 | 001 | dpi-transport-resilience | [dpi-baseline](001-dpi-baseline/README.md) | standard | Чистый путь и запрет UDP дают измеримые исходы транспорта, контролей и двусторонней передачи через TUN. | VALIDATED | dpi, network, transport |
+| 002 | dpi-transport-resilience | [wss-https-edge](002-wss-https-edge/README.md) | standard | Прямой WSS и строгий WSS за HTTPS-входом можно сравнить по доставке, ответам входа и видимому обмену при сетевых ограничениях. | VALIDATED | dpi, network, transport, wss |

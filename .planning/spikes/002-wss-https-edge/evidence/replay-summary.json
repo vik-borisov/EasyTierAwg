@@ -1,0 +1,152 @@
+{
+  "arms": {
+    "direct-open": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 654.5263545,
+        "p95": 864.445083
+      },
+      "goodput_mbit_s": {
+        "p50": 556.406949322286,
+        "p95": 826.2536564590171
+      },
+      "success": 6
+    },
+    "direct-udp-blocked": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 637.6429579999999,
+        "p95": 807.369542
+      },
+      "goodput_mbit_s": {
+        "p50": 642.3736614783365,
+        "p95": 850.7068934918743
+      },
+      "success": 6
+    },
+    "direct-udp-blocked-loss": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 1054.8702294999998,
+        "p95": 1123.499543
+      },
+      "goodput_mbit_s": {
+        "p50": 4.568755168271988,
+        "p95": 8.184094963493289
+      },
+      "success": 6
+    },
+    "edge-open": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 570.8209790000001,
+        "p95": 603.467792
+      },
+      "goodput_mbit_s": {
+        "p50": 555.9736371310617,
+        "p95": 916.1285475019941
+      },
+      "success": 6
+    },
+    "edge-udp-blocked": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 607.0389170000001,
+        "p95": 679.895792
+      },
+      "goodput_mbit_s": {
+        "p50": 374.27091186980516,
+        "p95": 618.9940968122786
+      },
+      "success": 6
+    },
+    "edge-udp-blocked-loss": {
+      "attempted": 6,
+      "first_useful_ms": {
+        "p50": 1060.825209,
+        "p95": 1245.429167
+      },
+      "goodput_mbit_s": {
+        "p50": 7.501508797644262,
+        "p95": 8.918134886994286
+      },
+      "success": 6
+    }
+  },
+  "controls": {
+    "authorized": {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 185730325046,
+        "last_byte_monotonic_ns": 185732981671,
+        "sha256": "4dd78a28e0b79553a258af4a8be2746f21e698012356ada0fb2e7df6d143ce67"
+      },
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 185733427963,
+        "last_byte_monotonic_ns": 185736809005,
+        "sha256": "b9b11488ed4b61bc45f82863de25e7ea650854719f00c895b3f15f7369a9ca66"
+      },
+      "client_peer_count": 1,
+      "ok": true,
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "server_peer_count": 1
+    },
+    "path-no-upgrade": {
+      "alpn": "http/1.1",
+      "bytes": 19,
+      "ok": true,
+      "sha256": "b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793",
+      "status": 404,
+      "tls_version": "TLSv1.3",
+      "websocket_accept": null
+    },
+    "unknown-ca": {
+      "client_peer_count": 0,
+      "ok": true,
+      "server_peer_count": 0
+    },
+    "unknown-path": {
+      "alpn": "http/1.1",
+      "bytes": 19,
+      "ok": true,
+      "sha256": "b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793",
+      "status": 404,
+      "tls_version": "TLSv1.3",
+      "websocket_accept": null
+    },
+    "website": {
+      "alpn": "http/1.1",
+      "bytes": 262144,
+      "ok": true,
+      "sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+      "status": 200,
+      "tls_version": "TLSv1.3",
+      "websocket_accept": null
+    },
+    "websocket-upgrade": {
+      "alpn": "http/1.1",
+      "bytes": 0,
+      "ok": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 101,
+      "tls_version": "TLSv1.3",
+      "websocket_accept": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+    },
+    "wrong-hostname": {
+      "client_peer_count": 0,
+      "ok": true,
+      "server_peer_count": 0
+    },
+    "wrong-overlay-secret": {
+      "client_peer_count": 0,
+      "ok": true,
+      "server_peer_count": 0
+    }
+  },
+  "errors": [],
+  "ok": true
+}

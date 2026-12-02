@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the DPI-0 Linux lab in a disposable, offline ARM64 VM on macOS."""
+"""Run a DPI Linux lab in a disposable, offline ARM64 VM on macOS."""
 
 import argparse
 import base64
@@ -68,9 +68,11 @@ test -c /dev/net/tun
 install -m 755 /run/lab-seed/core ./core
 install -m 755 /run/lab-seed/cli ./cli
 cp /run/lab-seed/*.py .
-if [ -f /run/lab-seed/h3-control ]; then
-  install -m 755 /run/lab-seed/h3-control ./h3-control
-fi
+for helper in h3-control https-edge; do
+  if [ -f "/run/lab-seed/$helper" ]; then
+    install -m 755 "/run/lab-seed/$helper" "./$helper"
+  fi
+done
 """
 
 
@@ -81,13 +83,15 @@ def build_seed(work, args):
     (seed / "meta-data").write_text(f"instance-id: dpi-{uuid.uuid4()}\n")
     (seed / "network-config").write_text("version: 2\nethernets: {}\n")
     (seed / "emit-evidence.py").write_text(EMIT_EVIDENCE)
-    for script in Path(__file__).resolve().parent.glob("*.py"):
+    for script in args.lab_dir.glob("*.py"):
         if script.name != Path(__file__).name:
             shutil.copyfile(script, seed / script.name)
-    shutil.copyfile(args.core, seed / "core")
-    shutil.copyfile(args.cli, seed / "cli")
-    if args.h3_bin:
-        shutil.copyfile(args.h3_bin, seed / "h3-control")
+    for source, name in (
+        (args.core, "core"), (args.cli, "cli"), (args.base_lab, "dpi0_lab.py"),
+        (args.h3_bin, "h3-control"), (args.edge_bin, "https-edge"),
+    ):
+        if source is not None:
+            shutil.copyfile(source, seed / name)
 
     lab = ('python3 -u ./run_lab.py --core "$PWD/core" --cli "$PWD/cli" --output "$PWD/evidence"'
            f" --trials {args.trials} --seed {args.seed} --workers {args.workers}"
@@ -191,7 +195,11 @@ def main():
     parser.add_argument("--core", type=Path, required=True, help="Linux ARM64 easytier-core")
     parser.add_argument("--cli", type=Path, required=True, help="Linux ARM64 easytier-cli")
     parser.add_argument("--output", type=Path, required=True, help="new directory for evidence and raw serial log")
+    parser.add_argument("--lab-dir", type=Path, default=Path(__file__).resolve().parent,
+                        help="directory with run_lab.py and its sibling scripts (default: DPI-0)")
+    parser.add_argument("--base-lab", type=Path, help="DPI-0 script to stage as dpi0_lab.py")
     parser.add_argument("--h3-bin", type=Path, help="Linux ARM64 h3-control executable")
+    parser.add_argument("--edge-bin", type=Path, help="Linux ARM64 https-edge executable")
     parser.add_argument("--accelerator", choices=("hvf", "tcg"), default="hvf")
     parser.add_argument("--trials", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261202)
@@ -206,18 +214,20 @@ def main():
         parser.error("blocked-seconds must be positive and finite")
     if args.host_timeout <= args.guest_timeout:
         parser.error("the host timeout must exceed the guest timeout to allow VM boot and evidence transfer")
-    for name in ("base", "core", "cli"):
-        source = getattr(args, name).resolve()
+    args.lab_dir = args.lab_dir.resolve()
+    if not (args.lab_dir / "run_lab.py").is_file():
+        parser.error(f"--lab-dir does not contain run_lab.py: {args.lab_dir}")
+    for name in ("base", "core", "cli", "base_lab", "h3_bin", "edge_bin"):
+        source = getattr(args, name)
+        if source is None:
+            continue
+        source = source.resolve()
         if not source.is_file():
-            parser.error(f"--{name} does not name a file: {source}")
+            parser.error(f"--{name.replace('_', '-')} does not name a file: {source}")
         setattr(args, name, source)
     with args.base.open("rb") as source:
         if source.read(4) != b"QFI\xfb":
             parser.error("--base requires a QCOW2 image")
-    if args.h3_bin:
-        args.h3_bin = args.h3_bin.resolve()
-        if not args.h3_bin.is_file():
-            parser.error(f"--h3-bin does not name a file: {args.h3_bin}")
     qemu = shutil.which("qemu-system-aarch64")
     if qemu is None or shutil.which("hdiutil") is None:
         parser.error("QEMU for AArch64 and macOS hdiutil are required")

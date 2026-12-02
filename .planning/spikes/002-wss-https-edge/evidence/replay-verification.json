@@ -1,0 +1,653 @@
+{
+  "controls": {
+    "authorized": true,
+    "path-no-upgrade": true,
+    "unknown-ca": true,
+    "unknown-path": true,
+    "website": true,
+    "websocket-upgrade": true,
+    "wrong-hostname": true,
+    "wrong-overlay-secret": true
+  },
+  "negative_stages": {
+    "unknown-ca": {
+      "tls_handshake_failures": 3
+    },
+    "wrong-hostname": {
+      "tls_handshake_failures": 3
+    },
+    "wrong-overlay-secret": {
+      "backend_authentication_rejections": 3
+    }
+  },
+  "ok": true,
+  "problems": [],
+  "profiles": {
+    "control-website": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [
+          "http/1.1"
+        ],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            517,
+            64,
+            85
+          ],
+          "server_to_client": [
+            1550,
+            1208,
+            2394,
+            560,
+            4766,
+            5952,
+            6140,
+            998,
+            8324,
+            9510,
+            9824,
+            872
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [
+          "http/1.1"
+        ],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            517,
+            64,
+            85
+          ],
+          "server_to_client": [
+            1550,
+            1208,
+            2394,
+            560,
+            4766,
+            5952,
+            6140,
+            998,
+            8324,
+            9510,
+            9824,
+            872
+          ]
+        }
+      }
+    },
+    "control-websocket-upgrade": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [
+          "http/1.1"
+        ],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            517,
+            64,
+            231
+          ],
+          "server_to_client": [
+            1550,
+            151,
+            24
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [
+          "http/1.1"
+        ],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            517,
+            64,
+            231
+          ],
+          "server_to_client": [
+            1550,
+            151,
+            24
+          ]
+        }
+      }
+    },
+    "direct-open": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            291,
+            112,
+            48,
+            48,
+            169,
+            504,
+            354
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            231,
+            352,
+            44,
+            44,
+            166,
+            250
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            291,
+            112,
+            48,
+            48,
+            169,
+            504,
+            354
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            231,
+            352,
+            44,
+            44,
+            166,
+            250
+          ]
+        }
+      }
+    },
+    "direct-udp-blocked": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            291,
+            112,
+            503,
+            48,
+            168,
+            48,
+            353
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            231,
+            351,
+            165,
+            44,
+            44,
+            250
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            291,
+            112,
+            503,
+            48,
+            168,
+            48,
+            353
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            231,
+            351,
+            165,
+            44,
+            44,
+            250
+          ]
+        }
+      }
+    },
+    "direct-udp-blocked-loss": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            290,
+            111,
+            500,
+            48,
+            169,
+            48,
+            351
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            230,
+            352,
+            165,
+            249,
+            44,
+            44
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            74,
+            183,
+            76,
+            290,
+            111,
+            500,
+            48,
+            169,
+            48,
+            351
+          ],
+          "server_to_client": [
+            127,
+            6,
+            1212,
+            184,
+            151,
+            136,
+            230,
+            352,
+            165,
+            249,
+            44,
+            44
+          ]
+        }
+      }
+    },
+    "edge-open": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            290,
+            111,
+            502,
+            48,
+            168,
+            48,
+            353
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            230,
+            352,
+            187,
+            249,
+            44,
+            350,
+            165,
+            128,
+            512
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            290,
+            111,
+            502,
+            48,
+            168,
+            48,
+            353
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            230,
+            352,
+            187,
+            249,
+            44,
+            350,
+            165,
+            128,
+            512
+          ]
+        }
+      }
+    },
+    "edge-udp-blocked": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            291,
+            112,
+            48,
+            503,
+            169,
+            48,
+            353
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            231,
+            352,
+            44,
+            166,
+            24,
+            42,
+            250,
+            166,
+            26
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            291,
+            112,
+            48,
+            503,
+            169,
+            48,
+            353
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            231,
+            352,
+            44,
+            166,
+            24,
+            42,
+            250,
+            166,
+            26
+          ]
+        }
+      }
+    },
+    "edge-udp-blocked-loss": {
+      "a": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            291,
+            111,
+            169,
+            355,
+            48,
+            169,
+            48
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            230,
+            495,
+            66,
+            249,
+            350,
+            128,
+            24,
+            216,
+            120
+          ]
+        }
+      },
+      "b": {
+        "negotiated_version": "TLS1.3",
+        "offered_alpn": [],
+        "offered_versions": [
+          "TLS1.3",
+          "TLS1.2"
+        ],
+        "sni": [
+          "dpi-edge.test"
+        ],
+        "tcp_first_payload_lengths": {
+          "client_to_server": [
+            240,
+            6,
+            58,
+            183,
+            76,
+            291,
+            111,
+            169,
+            355,
+            48,
+            169,
+            48
+          ],
+          "server_to_client": [
+            1535,
+            151,
+            136,
+            230,
+            495,
+            66,
+            249,
+            350,
+            128,
+            24,
+            216,
+            120
+          ]
+        }
+      }
+    }
+  }
+}
