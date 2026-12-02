@@ -1,0 +1,569 @@
+{
+  "before_revision": "bea3953925fd95514145e9fa158b595e20655b87",
+  "after_revision": "d608509fb8610a198061ee447609f295906a8037",
+  "tcp_frames_before": 90,
+  "tcp_frames_after": 90,
+  "visible_peer_id_fields_before": 159,
+  "visible_peer_id_fields_after": 0,
+  "all_serialized_frame_sizes_equal": false,
+  "trials": [
+    {
+      "trial": 1,
+      "scenario": "secure-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          181,
+          87
+        ],
+        "server_to_client": [
+          116,
+          211
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          182,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "total_tcp_byte_delta": 3
+    },
+    {
+      "trial": 1,
+      "scenario": "secure-repeat",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          184,
+          88
+        ],
+        "server_to_client": [
+          116,
+          176
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          184,
+          88
+        ],
+        "server_to_client": [
+          116,
+          176
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 1,
+      "scenario": "basic-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 1,
+      "scenario": "secure-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 1,
+      "scenario": "basic-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 1,
+      "scenario": "credential-trusted",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          87
+        ],
+        "server_to_client": [
+          116,
+          211
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "total_tcp_byte_delta": 2
+    },
+    {
+      "trial": 1,
+      "scenario": "credential-untrusted",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "secure-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          182,
+          87
+        ],
+        "server_to_client": [
+          116,
+          211
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          182,
+          87
+        ],
+        "server_to_client": [
+          116,
+          211
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "secure-repeat",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          183,
+          86
+        ],
+        "server_to_client": [
+          116,
+          174
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          184,
+          87
+        ],
+        "server_to_client": [
+          116,
+          175
+        ]
+      },
+      "total_tcp_byte_delta": 3
+    },
+    {
+      "trial": 2,
+      "scenario": "basic-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "secure-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "basic-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "credential-trusted",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 2,
+      "scenario": "credential-untrusted",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          147
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 1
+    },
+    {
+      "trial": 3,
+      "scenario": "secure-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          182,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          182,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "secure-repeat",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          184,
+          88
+        ],
+        "server_to_client": [
+          116,
+          176
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          84,
+          184,
+          88
+        ],
+        "server_to_client": [
+          116,
+          176
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "basic-fresh",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68,
+          68
+        ],
+        "server_to_client": [
+          68,
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "secure-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "basic-wrong-secret",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          68
+        ],
+        "server_to_client": [
+          68
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "credential-trusted",
+      "admitted": true,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148,
+          88
+        ],
+        "server_to_client": [
+          116,
+          212
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    },
+    {
+      "trial": 3,
+      "scenario": "credential-untrusted",
+      "admitted": false,
+      "before_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "after_tcp_frame_bytes": {
+        "client_to_server": [
+          52,
+          84,
+          148
+        ],
+        "server_to_client": [
+          116
+        ]
+      },
+      "total_tcp_byte_delta": 0
+    }
+  ]
+}

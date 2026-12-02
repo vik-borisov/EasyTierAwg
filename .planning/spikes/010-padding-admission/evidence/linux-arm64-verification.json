@@ -1,0 +1,1342 @@
+{
+  "ok": true,
+  "pairs": 12,
+  "transport": {
+    "tcp": {
+      "capture_pair_1": {
+        "off": {
+          "a": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                90,
+                289,
+                110,
+                356,
+                168,
+                46,
+                46,
+                354,
+                169
+              ],
+              "server_to_client": [
+                127,
+                6,
+                499,
+                184,
+                138,
+                235,
+                357,
+                169,
+                46,
+                46,
+                355,
+                169
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 85,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 284,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 105,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 351,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 163,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 349,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 494,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 133,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 230,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 352,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 350,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                }
+              ]
+            }
+          },
+          "b": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                90,
+                289,
+                110,
+                356,
+                168,
+                46,
+                46,
+                354,
+                169
+              ],
+              "server_to_client": [
+                127,
+                6,
+                499,
+                184,
+                138,
+                235,
+                357,
+                169,
+                46,
+                46,
+                355,
+                169
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 85,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 284,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 105,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 351,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 163,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 349,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 494,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 133,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 230,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 352,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 41,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 350,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                }
+              ]
+            }
+          }
+        },
+        "on": {
+          "a": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                150,
+                342,
+                150,
+                406,
+                214,
+                86,
+                86,
+                406,
+                214
+              ],
+              "server_to_client": [
+                127,
+                6,
+                500,
+                184,
+                150,
+                278,
+                406,
+                214,
+                86,
+                86,
+                406,
+                214
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 337,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 495,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 273,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                }
+              ]
+            }
+          },
+          "b": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                150,
+                342,
+                150,
+                406,
+                214,
+                86,
+                86,
+                406,
+                214
+              ],
+              "server_to_client": [
+                127,
+                6,
+                500,
+                184,
+                150,
+                278,
+                406,
+                214,
+                86,
+                86,
+                406,
+                214
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 337,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 495,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 145,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 273,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 81,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 401,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 209,
+                  "content_type": 23
+                }
+              ]
+            }
+          }
+        }
+      },
+      "delivered": 24,
+      "same_parsed_client_hello_by_side": {
+        "a": true,
+        "b": true
+      },
+      "tx_bytes": {
+        "delivery_stage_tx_bytes": {
+          "off_median": 622321.0,
+          "on_median": 644205.0,
+          "paired_delta_median": 21256.0,
+          "paired_delta_on_minus_off": [
+            26102,
+            21910,
+            38160,
+            25254,
+            20602,
+            20468,
+            7634,
+            16232,
+            34050,
+            12768,
+            20286,
+            26886
+          ],
+          "paired_delta_range": [
+            7634,
+            38160
+          ]
+        },
+        "startup_through_admission_tx_bytes": {
+          "off_median": 7109.5,
+          "on_median": 7906.5,
+          "paired_delta_median": 746.0,
+          "paired_delta_on_minus_off": [
+            732,
+            1205,
+            733,
+            905,
+            1037,
+            754,
+            755,
+            707,
+            600,
+            863,
+            595,
+            738
+          ],
+          "paired_delta_range": [
+            595,
+            1205
+          ]
+        },
+        "total_tx_bytes": {
+          "off_median": 629275.5,
+          "on_median": 652225.5,
+          "paired_delta_median": 22377.0,
+          "paired_delta_on_minus_off": [
+            26834,
+            23115,
+            38893,
+            26159,
+            21639,
+            21222,
+            8389,
+            16939,
+            34650,
+            13631,
+            20881,
+            27624
+          ],
+          "paired_delta_range": [
+            8389,
+            38893
+          ]
+        }
+      }
+    },
+    "wss": {
+      "capture_pair_1": {
+        "off": {
+          "a": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                176,
+                92,
+                294,
+                111,
+                361,
+                172,
+                48,
+                48,
+                359
+              ],
+              "server_to_client": [
+                127,
+                6,
+                498,
+                184,
+                151,
+                136,
+                234,
+                356,
+                169,
+                44,
+                44,
+                354
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 171,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 289,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 106,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 356,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 167,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 43,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 43,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 354,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 493,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 146,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 131,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 229,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 351,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 39,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 39,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 349,
+                  "content_type": 23
+                }
+              ]
+            }
+          },
+          "b": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                176,
+                92,
+                294,
+                111,
+                361,
+                172,
+                48,
+                48,
+                359
+              ],
+              "server_to_client": [
+                127,
+                6,
+                498,
+                184,
+                151,
+                136,
+                234,
+                356,
+                169,
+                44,
+                44,
+                354
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 171,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 289,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 106,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 356,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 167,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 43,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 43,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 354,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 493,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 146,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 131,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 229,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 351,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 164,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 39,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 39,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 349,
+                  "content_type": 23
+                }
+              ]
+            }
+          }
+        },
+        "on": {
+          "a": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                176,
+                158,
+                358,
+                158,
+                414,
+                222,
+                92,
+                92,
+                414
+              ],
+              "server_to_client": [
+                127,
+                6,
+                500,
+                184,
+                151,
+                154,
+                282,
+                410,
+                218,
+                88,
+                88,
+                410
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 171,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 153,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 353,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 153,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 409,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 217,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 409,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 495,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 146,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 149,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 277,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 405,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 213,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 83,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 83,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 405,
+                  "content_type": 23
+                }
+              ]
+            }
+          },
+          "b": {
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "first_tcp_payloads": {
+              "client_to_server": [
+                210,
+                6,
+                74,
+                176,
+                158,
+                358,
+                158,
+                414,
+                222,
+                92,
+                92,
+                414
+              ],
+              "server_to_client": [
+                127,
+                6,
+                500,
+                184,
+                151,
+                154,
+                282,
+                410,
+                218,
+                88,
+                88,
+                410
+              ]
+            },
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            },
+            "visible_tls_record_headers": {
+              "client_to_server": [
+                {
+                  "body_bytes": 205,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 69,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 171,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 153,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 353,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 153,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 409,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 217,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 87,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 409,
+                  "content_type": 23
+                }
+              ],
+              "server_to_client": [
+                {
+                  "body_bytes": 122,
+                  "content_type": 22
+                },
+                {
+                  "body_bytes": 1,
+                  "content_type": 20
+                },
+                {
+                  "body_bytes": 495,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 179,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 146,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 149,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 277,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 405,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 213,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 83,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 83,
+                  "content_type": 23
+                },
+                {
+                  "body_bytes": 405,
+                  "content_type": 23
+                }
+              ]
+            }
+          }
+        }
+      },
+      "delivered": 24,
+      "same_parsed_client_hello_by_side": {
+        "a": true,
+        "b": true
+      },
+      "tx_bytes": {
+        "delivery_stage_tx_bytes": {
+          "off_median": 626238.0,
+          "on_median": 659083.0,
+          "paired_delta_median": 33475.0,
+          "paired_delta_on_minus_off": [
+            25306,
+            47254,
+            26478,
+            39022,
+            37974,
+            34690,
+            32260,
+            27928,
+            44916,
+            21760,
+            29322,
+            35968
+          ],
+          "paired_delta_range": [
+            21760,
+            47254
+          ]
+        },
+        "startup_through_admission_tx_bytes": {
+          "off_median": 7677.0,
+          "on_median": 8527.5,
+          "paired_delta_median": 850.0,
+          "paired_delta_on_minus_off": [
+            727,
+            995,
+            822,
+            960,
+            900,
+            767,
+            810,
+            878,
+            1036,
+            1053,
+            676,
+            682
+          ],
+          "paired_delta_range": [
+            676,
+            1053
+          ]
+        },
+        "total_tx_bytes": {
+          "off_median": 633997.5,
+          "on_median": 667631.5,
+          "paired_delta_median": 34263.5,
+          "paired_delta_on_minus_off": [
+            26033,
+            48249,
+            27300,
+            39982,
+            38874,
+            35457,
+            33070,
+            28806,
+            45952,
+            22813,
+            29998,
+            36650
+          ],
+          "paired_delta_range": [
+            22813,
+            48249
+          ]
+        }
+      }
+    }
+  }
+}

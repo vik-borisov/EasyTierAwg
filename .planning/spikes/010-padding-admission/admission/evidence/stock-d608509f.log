@@ -1,0 +1,33 @@
+running 17 tests
+test peers::conn::peer_conn::security_tests::secure_network_identifiers_are_separate_from_legacy_digests_and_bind_name_and_secret ... ok
+test peers::conn::peer_conn::security_tests::rejected_identity_preserves_existing_responder_root_and_generation ... ok
+test peers::conn::peer_conn::security_tests::credential_without_secret_stays_zero_tag_with_legacy_hmac_digest ... ok
+test peers::conn::peer_conn::security_tests::foreign_network_admission_preserves_anonymized_reply ... ok
+test peers::conn::peer_conn::security_tests::initial_noise_frames_contain_no_application_identity ... ok
+test peers::conn::peer_conn::security_tests::trusted_static_key_cannot_override_a_presented_wrong_network_secret ... ok
+test peers::conn::peer_conn::security_tests::pinned_admin_and_trusted_credential_authenticate_both_sides ... ok
+test peers::conn::peer_conn::security_tests::denied_cross_network_admission_never_allocates_a_root ... ok
+test peers::conn::peer_conn::security_tests::rejected_identity_cannot_bind_an_unbound_cached_static_key ... ok
+test peers::conn::peer_conn::security_tests::conflicting_responder_hint_cannot_install_a_root ... ok
+test peers::conn::peer_conn::security_tests::pin_mismatch_stops_before_sending_identity_or_allocating_sessions ... ok
+test peers::conn::peer_conn::security_tests::basic_handshake_keeps_ids_inside_authenticated_identity ... ok
+test peers::conn::peer_conn::security_tests::credential_reconnection_rechecks_the_cached_static_key_before_identity ... ok
+
+thread 'peers::conn::peer_conn::security_tests::unverified_responder_receives_no_identity' (15394422) panicked at easytier-core/src/peers/conn/peer_conn_security_tests.rs:616:9:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test peers::conn::peer_conn::security_tests::untrusted_credential_and_wrong_secret_never_create_a_responder_root ... ok
+test peers::conn::peer_conn::security_tests::unverified_responder_receives_no_identity ... FAILED
+test peers::conn::peer_conn::security_tests::same_network_admins_join_existing_root_and_refresh_on_restart ... ok
+test peers::conn::peer_conn::security_tests::invalid_authenticated_initiator_ids_cannot_allocate_a_root ... ok
+
+failures:
+
+failures:
+    peers::conn::peer_conn::security_tests::unverified_responder_receives_no_identity
+
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 1033 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p easytier-core --lib`

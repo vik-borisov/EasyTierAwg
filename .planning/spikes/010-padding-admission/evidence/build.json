@@ -1,0 +1,23 @@
+{
+  "revision": "97754601fd4dab63c8f1d338a7a116cbcc266c12",
+  "git_tree": "561a3876fc9f86c8b4ebbd227cb936a79b0beb54",
+  "cargo_lock_sha256": "ad314e64223a8eb8eda676f6589911d1c35bf803b6e9f8b9abb9bab45e1864a2",
+  "patch": "../padding-switch.patch",
+  "patch_sha256": "821d7a1b460fbc58ba239582935992f9d93d6028fd31132300885611df30f224",
+  "patched_module_sha256": "a1d72cf4d4bf8dda96a94328f4182ba80085aecd84ae9ae12e0b316ca095556e",
+  "target": "aarch64-unknown-linux-musl",
+  "profile": "release",
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg"
+  ],
+  "rustc": "1.95.0 (59807616e 2026-04-14)",
+  "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+  "zig": "0.14.1",
+  "core_sha256": "603b7b4117edfa8d0c61e98285e4ff9c025dcc24d3ec3854c876e8931ce23a83",
+  "cli_sha256": "8e180eb33644110441963f8c427499052e992b41dab426cefdf08ccc29f13e30",
+  "build_log_sha256": "425c0193d2ed113a2226dab6dbba2e4faad816ef71622a83acf402b2f648810e",
+  "build_command": "env CARGO_HOME=/private/tmp/easytier-dpi010-20261203/cargo RUSTC=/Users/viborisov/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/rustc ZIG_GLOBAL_CACHE_DIR=/private/tmp/easytier-dpi010-20261203/zig-global ZIG_LOCAL_CACHE_DIR=/private/tmp/easytier-dpi010-20261203/zig-local CC_aarch64_unknown_linux_musl=/private/tmp/wsslabbld-1201-0909/zigcc CXX_aarch64_unknown_linux_musl=/private/tmp/wsslabbld-1201-0909/zigcxx AR_aarch64_unknown_linux_musl=/private/tmp/wsslabbld-1201-0909/zigar KCP_SYS_EXTRA_HEADER_PATH=/private/tmp/wsslabbld-1201-0909/zig-aarch64-macos-0.14.1/lib/libc/include/aarch64-linux-musl:/private/tmp/wsslabbld-1201-0909/zig-aarch64-macos-0.14.1/lib/libc/include/generic-musl:/private/tmp/wsslabbld-1201-0909/zig-aarch64-macos-0.14.1/lib/libc/include/any-linux-any CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=/private/tmp/wsslabbld-1201-0909/zigcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='--sysroot /private/tmp/wsslabbld-1201-0909/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl -C target-feature=+crt-static' /Users/viborisov/.rustup/toolchains/1.95-aarch64-apple-darwin/bin/cargo build --offline --locked --jobs 4 --release --target aarch64-unknown-linux-musl --target-dir /private/tmp/easytier-dpi010-20261203/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+  "note": "Both experimental modes use the same two binary files. The patch was applied only to a detached temporary checkout."
+}

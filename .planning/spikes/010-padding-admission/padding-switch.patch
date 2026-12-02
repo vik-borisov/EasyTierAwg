@@ -1,0 +1,49 @@
+diff --git a/easytier/src/tunnel/protected_padding.rs b/easytier/src/tunnel/protected_padding.rs
+--- a/easytier/src/tunnel/protected_padding.rs
++++ b/easytier/src/tunnel/protected_padding.rs
+@@ -1,4 +1,4 @@
+-use std::any::Any;
++use std::{any::Any, sync::LazyLock};
+ 
+ use bytes::{Bytes, BytesMut};
+ use easytier_core::{
+@@ -18,21 +18,37 @@ pub(super) const fn bucket_size(record_len: usize) -> usize {
+ }
+ 
+ const PADDING_MARKER: u8 = 0x80;
++static PADDING_ENABLED: LazyLock<bool> = LazyLock::new(|| {
++    let enabled = std::env::var_os("EASYTIER_DPI010_PADDING").as_deref()
++        != Some(std::ffi::OsStr::new("off"));
++    eprintln!("DPI010 codec padding={}", if enabled { "on" } else { "off" });
++    enabled
++});
+ 
+-pub(super) const fn encoded_size(record_len: usize) -> usize {
+-    bucket_size(record_len + 1)
++pub(super) fn encoded_size(record_len: usize) -> usize {
++    if *PADDING_ENABLED {
++        bucket_size(record_len + 1)
++    } else {
++        record_len
++    }
+ }
+ 
+ /// Called only before passing the record to an encrypted transport. The last
+ /// byte holds the format marker and the number of zero bytes preceding it.
+ pub(super) fn pad_record(bytes: &mut BytesMut) {
++    if !*PADDING_ENABLED {
++        return;
++    }
+     let padded_len = encoded_size(bytes.len());
+     let padding = padded_len - bytes.len() - 1;
+     bytes.resize(padded_len, 0);
+     bytes[padded_len - 1] = PADDING_MARKER | padding as u8;
+ }
+ 
+ pub(super) fn unpadded_size(bytes: &[u8], prefix_len: usize) -> Option<usize> {
++    if !*PADDING_ENABLED {
++        return Some(bytes.len());
++    }
+     let (&marker, body) = bytes.split_last()?;
+     if marker & 0xc0 != PADDING_MARKER || !(bytes.len() + prefix_len).is_multiple_of(BUCKET_SIZE) {
+         return None;
