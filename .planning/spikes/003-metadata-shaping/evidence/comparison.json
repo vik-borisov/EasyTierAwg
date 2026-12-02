@@ -1,0 +1,790 @@
+{
+  "builds": {
+    "main": {
+      "cli_sha256": "83af61a5b456ab5f6479da499e5b266d5f48eb0903ab0b2f2d764573c9bf59f5",
+      "core_sha256": "6835afa6dedce505f1ea65ff30c1db8e8b32a57419355e48b80710fe7f917434",
+      "kernel": "6.8.0-147-generic",
+      "mtu": 1280,
+      "payload_per_direction": 262144,
+      "port": 31123,
+      "secure_mode": true,
+      "seed": 20261202,
+      "trials": 12,
+      "underlay": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ]
+    },
+    "privacy": {
+      "cli_sha256": "d43e7d9fe415a2a13290813cf5f58abc5af0929ed6e233b4431075747a48e562",
+      "core_sha256": "614186c2952cd2d3bfd76f3a00a114244ac7f44893a0866afd0519a5868492be",
+      "kernel": "6.8.0-147-generic",
+      "mtu": 1280,
+      "payload_per_direction": 262144,
+      "port": 31123,
+      "secure_mode": true,
+      "seed": 20261202,
+      "trials": 12,
+      "underlay": [
+        "192.0.2.1",
+        "192.0.2.2"
+      ]
+    }
+  },
+  "matrices": {
+    "main": {
+      "tcp": {
+        "attempted": 12,
+        "captures": {
+          "a": {
+            "captured_client_tcp_payloads": [
+              52,
+              267,
+              87,
+              481,
+              24,
+              148,
+              24,
+              148,
+              108,
+              100,
+              6140,
+              4260
+            ],
+            "captured_server_tcp_payloads": [
+              116,
+              212,
+              334,
+              147,
+              24,
+              24,
+              227,
+              332,
+              108,
+              200,
+              800,
+              800
+            ],
+            "clear_frames": [
+              [
+                {
+                  "destination_id_visible": false,
+                  "length": 48,
+                  "source_id_visible": true,
+                  "type": 13
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 80,
+                  "source_id_visible": true,
+                  "type": 15
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 179,
+                  "source_id_visible": true,
+                  "type": 13
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 83,
+                  "source_id_visible": true,
+                  "type": 15
+                }
+              ],
+              [
+                {
+                  "destination_id_visible": true,
+                  "length": 112,
+                  "source_id_visible": true,
+                  "type": 14
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 208,
+                  "source_id_visible": true,
+                  "type": 14
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 330,
+                  "source_id_visible": true,
+                  "type": 8
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 143,
+                  "source_id_visible": true,
+                  "type": 9
+                }
+              ]
+            ]
+          },
+          "b": {
+            "captured_client_tcp_payloads": [
+              52,
+              267,
+              87,
+              481,
+              24,
+              148,
+              24,
+              148,
+              108,
+              100,
+              6140,
+              4260
+            ],
+            "captured_server_tcp_payloads": [
+              116,
+              212,
+              334,
+              147,
+              24,
+              24,
+              227,
+              332,
+              108,
+              200,
+              800,
+              800
+            ],
+            "clear_frames": [
+              [
+                {
+                  "destination_id_visible": false,
+                  "length": 48,
+                  "source_id_visible": true,
+                  "type": 13
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 80,
+                  "source_id_visible": true,
+                  "type": 15
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 179,
+                  "source_id_visible": true,
+                  "type": 13
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 83,
+                  "source_id_visible": true,
+                  "type": 15
+                }
+              ],
+              [
+                {
+                  "destination_id_visible": true,
+                  "length": 112,
+                  "source_id_visible": true,
+                  "type": 14
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 208,
+                  "source_id_visible": true,
+                  "type": 14
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 330,
+                  "source_id_visible": true,
+                  "type": 8
+                },
+                {
+                  "destination_id_visible": true,
+                  "length": 143,
+                  "source_id_visible": true,
+                  "type": 9
+                }
+              ]
+            ]
+          }
+        },
+        "client_cpu_ms_p50": 280.0,
+        "client_rss_kib_p50": 52324.0,
+        "delivered": 12,
+        "first_useful_ms_p50": 557.2047084999999,
+        "goodput_mbit_s_p50": 990.5759420814891,
+        "server_cpu_ms_p50": 280.0,
+        "server_rss_kib_p50": 51276.0,
+        "wire_tx_bytes_p50": 616430.0
+      },
+      "wss": {
+        "attempted": 12,
+        "captures": {
+          "a": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              176,
+              76,
+              294,
+              112,
+              355,
+              48,
+              172,
+              173,
+              48
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              497,
+              184,
+              151,
+              136,
+              235,
+              44,
+              500,
+              249,
+              44,
+              352
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              171,
+              71,
+              289,
+              107,
+              350,
+              43,
+              167,
+              168,
+              43,
+              168,
+              127,
+              119,
+              9145,
+              1321,
+              2625,
+              9145,
+              1321,
+              9145,
+              1321
+            ],
+            "encrypted_server_record_lengths": [
+              492,
+              179,
+              146,
+              131,
+              230,
+              39,
+              495,
+              244,
+              39,
+              347,
+              123,
+              801,
+              115,
+              801,
+              115,
+              213,
+              801,
+              801,
+              801,
+              801
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          },
+          "b": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              176,
+              76,
+              294,
+              112,
+              355,
+              48,
+              172,
+              173,
+              48
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              497,
+              184,
+              151,
+              136,
+              235,
+              44,
+              500,
+              249,
+              44,
+              352
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              171,
+              71,
+              289,
+              107,
+              350,
+              43,
+              167,
+              168,
+              43,
+              168,
+              127,
+              119,
+              9145,
+              1321,
+              2625,
+              9145,
+              1321,
+              9145,
+              1321
+            ],
+            "encrypted_server_record_lengths": [
+              492,
+              179,
+              146,
+              131,
+              230,
+              39,
+              495,
+              244,
+              39,
+              347,
+              123,
+              801,
+              115,
+              801,
+              115,
+              213,
+              801,
+              801,
+              801,
+              801
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          }
+        },
+        "client_cpu_ms_p50": 285.0,
+        "client_rss_kib_p50": 52336.0,
+        "delivered": 12,
+        "first_useful_ms_p50": 554.8862085000001,
+        "goodput_mbit_s_p50": 685.2535896914129,
+        "server_cpu_ms_p50": 280.0,
+        "server_rss_kib_p50": 52316.0,
+        "wire_tx_bytes_p50": 626254.5
+      }
+    },
+    "privacy": {
+      "tcp": {
+        "attempted": 12,
+        "captures": {
+          "a": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              150,
+              342,
+              150,
+              86,
+              406,
+              214,
+              86,
+              406,
+              214
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              499,
+              184,
+              150,
+              278,
+              86,
+              406,
+              214,
+              86,
+              406,
+              214
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              145,
+              337,
+              145,
+              81,
+              401,
+              209,
+              81,
+              401,
+              209,
+              145,
+              145,
+              10769,
+              2705,
+              10769,
+              10769,
+              5393,
+              10769,
+              10769,
+              10769
+            ],
+            "encrypted_server_record_lengths": [
+              494,
+              179,
+              145,
+              273,
+              81,
+              401,
+              209,
+              81,
+              401,
+              209,
+              145,
+              1041,
+              273,
+              1041,
+              145,
+              145,
+              145,
+              145,
+              145,
+              1041
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          },
+          "b": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              150,
+              342,
+              150,
+              86,
+              406,
+              214,
+              86,
+              406,
+              214
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              499,
+              184,
+              150,
+              278,
+              86,
+              406,
+              214,
+              86,
+              406,
+              214
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              145,
+              337,
+              145,
+              81,
+              401,
+              209,
+              81,
+              401,
+              209,
+              145,
+              145,
+              10769,
+              2705,
+              10769,
+              10769,
+              5393,
+              10769,
+              10769,
+              10769
+            ],
+            "encrypted_server_record_lengths": [
+              494,
+              179,
+              145,
+              273,
+              81,
+              401,
+              209,
+              81,
+              401,
+              209,
+              145,
+              1041,
+              273,
+              1041,
+              145,
+              145,
+              145,
+              145,
+              145,
+              1041
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          }
+        },
+        "client_cpu_ms_p50": 0.0,
+        "client_rss_kib_p50": 45552.0,
+        "delivered": 12,
+        "first_useful_ms_p50": 259.01387550000004,
+        "goodput_mbit_s_p50": 810.3114440556737,
+        "server_cpu_ms_p50": 0.0,
+        "server_rss_kib_p50": 45460.0,
+        "wire_tx_bytes_p50": 643477.5
+      },
+      "wss": {
+        "attempted": 12,
+        "captures": {
+          "a": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              176,
+              158,
+              358,
+              158,
+              92,
+              414,
+              222,
+              92,
+              414
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              500,
+              184,
+              151,
+              154,
+              282,
+              88,
+              410,
+              88,
+              218,
+              410
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              171,
+              153,
+              353,
+              153,
+              87,
+              409,
+              217,
+              87,
+              409,
+              217,
+              153,
+              153,
+              9481,
+              1369,
+              2721,
+              9481,
+              1369,
+              2721,
+              1369
+            ],
+            "encrypted_server_record_lengths": [
+              495,
+              179,
+              146,
+              149,
+              277,
+              83,
+              405,
+              83,
+              213,
+              405,
+              213,
+              149,
+              677,
+              677,
+              1073,
+              149,
+              149,
+              149,
+              1073,
+              149
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          },
+          "b": {
+            "captured_client_tcp_payloads": [
+              210,
+              6,
+              74,
+              176,
+              158,
+              358,
+              158,
+              92,
+              414,
+              222,
+              92,
+              414
+            ],
+            "captured_server_tcp_payloads": [
+              127,
+              6,
+              500,
+              184,
+              151,
+              154,
+              282,
+              88,
+              410,
+              88,
+              218,
+              410
+            ],
+            "client_hello": {
+              "legacy_version": "TLS1.2",
+              "offered_alpn": [],
+              "offered_versions": [
+                "TLS1.3"
+              ],
+              "sni": []
+            },
+            "encrypted_client_record_lengths": [
+              69,
+              171,
+              153,
+              353,
+              153,
+              87,
+              409,
+              217,
+              87,
+              409,
+              217,
+              153,
+              153,
+              9481,
+              1369,
+              2721,
+              9481,
+              1369,
+              2721,
+              1369
+            ],
+            "encrypted_server_record_lengths": [
+              495,
+              179,
+              146,
+              149,
+              277,
+              83,
+              405,
+              83,
+              213,
+              405,
+              213,
+              149,
+              677,
+              677,
+              1073,
+              149,
+              149,
+              149,
+              1073,
+              149
+            ],
+            "server_hello": {
+              "hello_retry_request": false,
+              "negotiated_version": "TLS1.3"
+            }
+          }
+        },
+        "client_cpu_ms_p50": 0.0,
+        "client_rss_kib_p50": 45570.0,
+        "delivered": 12,
+        "first_useful_ms_p50": 257.8789795,
+        "goodput_mbit_s_p50": 634.1254041453267,
+        "server_cpu_ms_p50": 0.0,
+        "server_rss_kib_p50": 45462.0,
+        "wire_tx_bytes_p50": 658864.5
+      }
+    }
+  },
+  "ok": true,
+  "privacy_over_main": {
+    "tcp": {
+      "first_useful_ms_p50": 0.46484509471800356,
+      "goodput_mbit_s_p50": 0.81802051678438,
+      "wire_tx_bytes_p50": 1.0438776503414824
+    },
+    "wss": {
+      "first_useful_ms_p50": 0.4647420958562173,
+      "goodput_mbit_s_p50": 0.9253879347511181,
+      "wire_tx_bytes_p50": 1.0520714821210866
+    }
+  },
+  "problems": []
+}

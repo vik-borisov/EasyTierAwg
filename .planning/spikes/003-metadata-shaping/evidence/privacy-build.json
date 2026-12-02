@@ -1,0 +1,24 @@
+{
+  "source": "97754601fd4dab63c8f1d338a7a116cbcc266c12",
+  "git_tree": "561a3876fc9f86c8b4ebbd227cb936a79b0beb54",
+  "cargo_lock_sha256": "ad314e64223a8eb8eda676f6589911d1c35bf803b6e9f8b9abb9bab45e1864a2",
+  "target": "aarch64-unknown-linux-musl",
+  "profile": "release",
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg"
+  ],
+  "rustc": "1.95.0 (59807616e 2026-04-14)",
+  "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+  "zig": "0.14.1",
+  "offline": true,
+  "locked": true,
+  "version_string_prefix": "2.7.1-97754601",
+  "executables": {
+    "easytier-core": "614186c2952cd2d3bfd76f3a00a114244ac7f44893a0866afd0519a5868492be",
+    "easytier-cli": "d43e7d9fe415a2a13290813cf5f58abc5af0929ed6e233b4431075747a48e562"
+  },
+  "build_log_sha256": "f4ddedd4889cb2ad42666df1fea4f57400ffcadf860a0b50b86b4e2ebdb590c2",
+  "build_command": "env CARGO_HOME=$BUILD_DIR/cargo RUSTC=$RUST_TOOLCHAIN_DIR/bin/rustc ZIG_GLOBAL_CACHE_DIR=$BUILD_DIR/zig-global ZIG_LOCAL_CACHE_DIR=$BUILD_DIR/zig-local CC_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigcc CXX_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigcxx AR_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigar KCP_SYS_EXTRA_HEADER_PATH=$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/aarch64-linux-musl:$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/generic-musl:$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/any-linux-any CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$LAB_TOOLCHAIN/zigcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='--sysroot $LAB_TOOLCHAIN/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl -C target-feature=+crt-static' $RUST_TOOLCHAIN_DIR/bin/cargo build --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir $BUILD_DIR/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli"
+}
