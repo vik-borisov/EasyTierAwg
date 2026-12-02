@@ -217,7 +217,7 @@ class Android:
         self.tap("Save")
         self.tap("Run Network", scroll=True, timeout=45)
 
-    def wait_vpn(self, lab, second=False, allow_consent=False):
+    def wait_vpn(self, lab, second=False, allow_consent=False, full_ipv4=False):
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
             foreground = self.foreground()
@@ -229,11 +229,11 @@ class Android:
             if vpn:
                 addresses = {value.split("/")[0] for value in vpn["addresses"]}
                 expected = {lab.client_ip, lab.second_ip} if second else {lab.client_ip}
-                if expected <= addresses:
+                if expected <= addresses and ("0.0.0.0/0" in vpn["routes"]) == full_ipv4:
                     check_routes(vpn, lab, second)
                     return vpn
             time.sleep(0.7)
-        raise TestFailure("The VPN did not publish the expected local profile addresses")
+        raise TestFailure(f"The VPN did not publish the expected profile addresses and IPv4 routes: {self.last_vpn}")
 
     def wait_no_vpn(self):
         deadline = time.monotonic() + 45
@@ -243,7 +243,7 @@ class Android:
             time.sleep(0.7)
         raise TestFailure("The Android VPN stayed active after its last allowed app was removed")
 
-    def app_dialog(self, action, report):
+    def app_dialog(self, action, report, previous_mode):
         if action == "recover":
             require(self.vpn() is None, "A stale VPN survived removal of its last allowed app")
         else:
@@ -258,11 +258,12 @@ class Android:
         report.setdefault("appDialog", {})[action] = result
         require(result.get("ok") is True,
                 f"VPN apps could not {result.get('stage')}: {result.get('error')}")
+        require(result["before"]["mode"] == previous_mode,
+                f"Reopened dialog showed {result['before']['mode']}, expected {previous_mode}")
 
 
 def check_routes(vpn, lab, second=False):
     routes = set(vpn["routes"])
-    require("0.0.0.0/0" not in routes, "The split-CIDR fixture unexpectedly installed an IPv4 default route")
     require("10.0.2.2/32" in routes, "The Android VPN lacks the AWG endpoint /32")
     require(lab.client_cidr in routes, "The Android VPN lacks the exact primary overlay route")
     require(DNS_SERVER in vpn["dns"] and f"{DNS_SERVER}/32" in routes,
@@ -341,8 +342,8 @@ def run_matrix(android, lab, apk, probe_dir, report):
     report["awg"] = {"initial": first_peer}
     require(android.vpn() == original, "The TUN changed during the initial direct AWG handshake")
 
-    def check_mode(name, alpha, beta, second=False):
-        before = android.wait_vpn(lab, second=second)
+    def check_mode(name, alpha, beta, second=False, full_ipv4=False):
+        before = android.wait_vpn(lab, second=second, full_ipv4=full_ipv4)
         case = {"vpn": before, "probes": {}}
         report["modes"][name] = case
         for probe, selected in (("alpha", alpha), ("beta", beta)):
@@ -358,15 +359,18 @@ def run_matrix(android, lab, apk, probe_dir, report):
     stage("Check the default standard policy")
     check_mode("standard", True, True)
     stage("Check that an empty include draft cannot be saved")
-    android.app_dialog("empty", report)
+    android.app_dialog("empty", report, "standard")
     require(android.vpn() == original, "Canceling an empty include draft changed the Android VPN")
     report["emptyIncludeDraft"] = "Save disabled and Cancel preserved the active VPN"
+    stage("Apply the IPv4 default route for all apps")
+    android.app_dialog("all", report, "standard")
+    check_mode("all", True, True, full_ipv4=True)
     stage("Apply the exclude policy to the running VPN")
-    android.app_dialog("exclude", report)
-    check_mode("excludeBeta", True, False)
+    android.app_dialog("exclude", report, "all")
+    check_mode("excludeBeta", True, False, full_ipv4=True)
     stage("Apply the include policy to the running VPN and force a fresh AWG handshake")
-    android.app_dialog("include", report)
-    before_reconnect = android.wait_vpn(lab)
+    android.app_dialog("include", report, "exclude")
+    before_reconnect = android.wait_vpn(lab, full_ipv4=True)
     lab.stop()
     require(android.vpn() == before_reconnect, "The Android VPN stopped when the AWG peer went away")
     lab.start()
@@ -376,7 +380,7 @@ def run_matrix(android, lab, apk, probe_dir, report):
     require(new_peer["connection_id"] != first_peer["connection_id"],
             "The AWG reconnect did not produce a new connection")
     require(android.vpn() == before_reconnect, "The Android VPN changed during AWG reconnection")
-    check_mode("includeBeta", False, True)
+    check_mode("includeBeta", False, True, full_ipv4=True)
     after_data = wait_direct(lab, previous=new_peer)
     require(android.vpn() == before_reconnect, "The Android VPN changed while measuring AWG traffic")
     report["awg"]["afterData"] = after_data
@@ -384,7 +388,7 @@ def run_matrix(android, lab, apk, probe_dir, report):
     stage("Verify two active profiles share one Android VPN and app policy")
     android.open()
     android.start_profile(lab.second_profile, "Create New Network")
-    check_mode("twoProfilesIncludeBeta", False, True, second=True)
+    check_mode("twoProfilesIncludeBeta", False, True, second=True, full_ipv4=True)
 
     stage("Remove the disposable beta probe while it is the only allowed app")
     android.call("Background EasyTier", "shell", "input", "keyevent", "KEYCODE_HOME")
@@ -399,20 +403,25 @@ def run_matrix(android, lab, apk, probe_dir, report):
     stage("Reinstall the disposable beta probe and resume the saved include policy")
     android.call("Reinstall the disposable beta probe", "install", probe_dir / "beta.apk", timeout=45)
     android.open()
-    check_mode("afterBetaReinstall", False, True, second=True)
+    check_mode("afterBetaReinstall", False, True, second=True, full_ipv4=True)
 
     stage("Repair the stopped VPN by saving an empty exclude list with both profiles still running")
     android.open()
     removed = android.call("Remove the sole allowed probe again", "uninstall", f"{PROBE_PACKAGE}.beta")
     require(removed.strip() == "Success", "Android did not remove the sole allowed probe")
     android.wait_no_vpn()
-    android.app_dialog("recover", report)
-    repaired = android.wait_vpn(lab, second=True)
+    android.app_dialog("recover", report, "include")
+    repaired = android.wait_vpn(lab, second=True, full_ipv4=True)
     alpha = run_probe(android, lab, "alpha")
     check_probe("alpha", alpha, True)
     require(alpha["interface"] == repaired["interface"] and android.vpn() == repaired,
             "The surviving probe did not use the repaired two-profile VPN")
     report["afterEmptyExcludeRepair"] = {"vpn": repaired, "alpha": alpha}
+
+    stage("Return both active profiles to EasyTier networks only")
+    android.call("Restore the beta probe", "install", probe_dir / "beta.apk", timeout=45)
+    android.app_dialog("standard", report, "exclude")
+    check_mode("twoProfilesStandard", True, True, second=True)
 
 
 def main():

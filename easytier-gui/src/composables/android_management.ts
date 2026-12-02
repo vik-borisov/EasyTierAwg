@@ -4,7 +4,7 @@ import { NetworkTypes } from 'easytier-frontend-lib'
 import { parseStoredConfigs } from './backend'
 
 export interface AndroidVpnAppSettings {
-  mode: 'standard' | 'exclude' | 'include'
+  mode: 'standard' | 'all' | 'exclude' | 'include'
   packages: string[]
 }
 

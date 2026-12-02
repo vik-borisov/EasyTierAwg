@@ -121,11 +121,13 @@ logging_copy_dir: 复制日志路径
 vpn_tile_no_network: 没有已配置的网络
 android_vpn_apps:
   title: VPN 应用
-  scope: 此设置适用于此设备上的所有本地 EasyTier 网络。每个网络提供自己的路由。
-  mode: 应用路由
-  standard: 标准
-  exclude: 排除所选应用
-  include: 仅所选应用
+  scope: 此设置适用于此设备上的所有本地 EasyTier 网络。
+  mode: 通过 VPN 的流量
+  standard: 仅 EasyTier 网络
+  all: 所有应用的全部 IPv4 流量
+  include: 所选应用的全部 IPv4 流量
+  exclude: 除所选应用外的全部 IPv4 流量
+  full_ipv4_help: 此模式会添加默认 IPv4 路由（0.0.0.0/0）。通过 EasyTier 访问互联网需要出口节点。
   search: 搜索应用或软件包名称
   visible_packages: 列表显示 Android 允许 EasyTier 查看且已安装的应用。
   shared_uid: Android 会为这些应用使用相同的路由规则。

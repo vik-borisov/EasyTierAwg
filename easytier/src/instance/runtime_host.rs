@@ -35,6 +35,12 @@ use event_journal::EventJournal;
 use magic_dns::MagicDnsRuntime;
 use tun_runtime::NativeTunRuntime;
 
+#[cfg(all(feature = "tun", mobile))]
+pub(crate) struct MobileTunClaims {
+    pub(crate) ifconfig: super::shared_virtual_nic::SharedIfConfigClaims,
+    pub(crate) pin_ipv4_default: bool,
+}
+
 pub(crate) struct NativeInstanceRuntimeHost {
     global_ctx: ArcGlobalCtx,
     operation: Arc<Mutex<()>>,
@@ -151,6 +157,13 @@ impl NativeInstanceRuntimeHost {
         !self.global_ctx.get_flags().no_tun
     }
 
+    #[cfg(all(feature = "tun", mobile))]
+    pub(crate) fn has_ipv4_exit_config(&self) -> bool {
+        let nodes = self.global_ctx.config.get_exit_nodes();
+        nodes.iter().any(std::net::IpAddr::is_ipv4)
+            || (nodes.is_empty() && !self.global_ctx.get_flags().auto_exit_node_group.is_empty())
+    }
+
     fn attach_runtime_tun_fd(&self, fd: i32) -> anyhow::Result<()> {
         self.tun.attach_fd(fd)
     }
@@ -160,7 +173,7 @@ impl NativeInstanceRuntimeHost {
         &self,
         fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
-        claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
+        claims: Option<MobileTunClaims>,
     ) -> anyhow::Result<()> {
         self.tun.attach_mobile_fd(fd, replace_tun_fd, claims).await
     }

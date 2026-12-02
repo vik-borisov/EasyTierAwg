@@ -43,6 +43,8 @@ impl SharedIpv6Route {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SharedIfConfigClaims {
+    /// The Android app-routing mode assigned this member the IPv4 fallback route.
+    pub android_ipv4_default: bool,
     pub ipv4_addresses: BTreeSet<Ipv4Inet>,
     pub ipv6_addresses: BTreeSet<Ipv6Inet>,
     pub ipv4_routes: BTreeSet<SharedIpv4Route>,
@@ -129,6 +131,16 @@ impl SharedIfConfig {
                     other
                         .ipv4_destinations()
                         .find(|(existing, existing_is_route)| {
+                            if requested != *existing
+                                && ((claims.android_ipv4_default
+                                    && requested_is_route
+                                    && requested.network_length() == 0)
+                                    || (other.android_ipv4_default
+                                        && *existing_is_route
+                                        && existing.network_length() == 0))
+                            {
+                                return false;
+                            }
                             !(requested_is_route
                                 && *existing_is_route
                                 && requested == magic_dns
@@ -216,6 +228,10 @@ impl SharedIfConfig {
                 .flat_map(|claims| claims.ipv6_routes.iter().cloned())
                 .collect(),
             mtu: self.effective_mtu(),
+            android_ipv4_default: self
+                .member_claims
+                .values()
+                .any(|claims| claims.android_ipv4_default),
         }
     }
 

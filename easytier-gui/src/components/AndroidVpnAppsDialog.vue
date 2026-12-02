@@ -7,7 +7,7 @@ import { vpnAppErrorMessage } from '~/composables/mobile_vpn_app_policy'
 
 const visible = defineModel<boolean>({ required: true })
 const { t } = useI18n()
-const modes = ['standard', 'exclude', 'include'] as const
+const modes = ['standard', 'all', 'include', 'exclude'] as const
 const draft = ref<AndroidVpnAppSettings>({ mode: 'standard', packages: [] })
 const apps = shallowRef<VpnApp[]>([])
 const search = ref('')
@@ -177,7 +177,9 @@ async function retry() {
         </label>
       </fieldset>
 
-      <template v-if="draft.mode !== 'standard'">
+      <small v-if="draft.mode !== 'standard'" class="p-text-secondary">{{ t('android_vpn_apps.full_ipv4_help') }}</small>
+
+      <template v-if="draft.mode === 'include' || draft.mode === 'exclude'">
         <InputText v-model="search" :placeholder="t('android_vpn_apps.search')" :aria-label="t('android_vpn_apps.search')" />
         <small class="p-text-secondary">{{ t('android_vpn_apps.visible_packages') }}</small>
         <Message v-if="listError" severity="error" :closable="false">{{ listError }}</Message>

@@ -33,7 +33,7 @@ class MarkerHandler(socketserver.StreamRequestHandler):
 
 
 def profile(path, *, name, hostname, instance_id, ip, secret, listeners,
-            routes=None, peer=None, banner_port=None, dns=False):
+            routes=None, peer=None, exit_node=None, banner_port=None, dns=False):
     lines = [
         f'instance_name = "{name}"',
         f'instance_id = "{instance_id}"',
@@ -46,6 +46,8 @@ def profile(path, *, name, hostname, instance_id, ip, secret, listeners,
     ]
     if routes is not None:
         lines.append(f'routes = {json.dumps(routes)}')
+    if exit_node:
+        lines.append(f'exit_nodes = {json.dumps([exit_node])}')
     if banner_port is not None:
         lines.append(f'tcp_whitelist = ["{banner_port}"]')
     if peer:
@@ -150,7 +152,7 @@ class RoutingFixture:
                     banner_port=self.probe_port)
             profile(self.android_profile, name=self.client_name, hostname=self.client_hostname,
                     instance_id=self.client_id, ip=self.client_ip, secret=secret, listeners=[],
-                    routes=[self.client_cidr, "10.0.2.2/32"], peer=self.awg_target, dns=True)
+                    routes=[self.client_cidr, "10.0.2.2/32"], peer=self.awg_target, exit_node=self.ip, dns=True)
             profile(self.second_profile, name=self.second_name, hostname=self.second_hostname,
                     instance_id=self.second_id, ip=self.second_ip, secret=secrets.token_urlsafe(32),
                     listeners=[], routes=[self.second_cidr])

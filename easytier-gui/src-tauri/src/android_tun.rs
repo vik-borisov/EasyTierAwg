@@ -7,7 +7,8 @@ use std::{
 
 use easytier::instance::{
     factory::{
-        MobileTunConfig, NativeInstanceManager, attach_mobile_tun_fd, attach_mobile_tun_source,
+        MobileTunConfig, NativeInstanceManager, attach_mobile_tun_fd,
+        attach_mobile_tun_source_with_ipv4_policy,
     },
     mobile_tun_source::AndroidTunRegistry,
 };
@@ -73,6 +74,7 @@ pub(super) async fn set_fd(
     fd: i32,
     manager: Arc<NativeInstanceManager>,
     members: Option<&[Uuid]>,
+    route_all_ipv4: bool,
 ) -> anyhow::Result<MobileTunConfig> {
     let id = id.ok_or_else(|| anyhow::anyhow!("Android VPN interface ID is required"))?;
     let mut attached = ATTACHMENT.lock().await;
@@ -88,7 +90,13 @@ pub(super) async fn set_fd(
         detach(&mut attached).await?;
     }
     *attached = Some((id, manager.clone()));
-    let result = attach_mobile_tun_source(manager.as_ref(), source, members).await?;
+    let result = attach_mobile_tun_source_with_ipv4_policy(
+        manager.as_ref(),
+        source,
+        members,
+        Some(route_all_ipv4),
+    )
+    .await?;
     REGISTRY.acquire(id, fd)?; // Check for a concurrent service stop during the attach.
     Ok(result)
 }

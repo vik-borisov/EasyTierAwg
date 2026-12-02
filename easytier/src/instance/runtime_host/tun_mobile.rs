@@ -21,7 +21,7 @@ struct MobileTunAttachment {
     fd: MobileTunSource,
     replace_tun_fd: bool,
     completion: Option<oneshot::Sender<anyhow::Result<()>>>,
-    claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
+    claims: Option<super::MobileTunClaims>,
 }
 
 pub(super) struct NativeTunRuntime {
@@ -66,7 +66,7 @@ impl NativeTunRuntime {
         fd: MobileTunSource,
         replace_tun_fd: bool,
         shared_virtual_nic_registry: ArcSharedVirtualNicRegistry,
-        claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
+        claims: Option<super::MobileTunClaims>,
     ) -> anyhow::Result<()> {
         nic_state.drain().await;
         if fd.is_detach() {
@@ -81,11 +81,14 @@ impl NativeTunRuntime {
             shared_virtual_nic_registry,
         )
         .await;
-        let claims = match claims {
-            Some(claims) => claims,
-            None => NicCtx::mobile_tun_claims(&global_ctx, &packet_plane).await,
+        let (claims, pin_ipv4_default) = match claims {
+            Some(claims) => (claims.ifconfig, claims.pin_ipv4_default),
+            None => (
+                NicCtx::mobile_tun_claims(&global_ctx, &packet_plane).await,
+                false,
+            ),
         };
-        nic.run_for_mobile(fd, replace_tun_fd, claims)
+        nic.run_for_mobile_with_ipv4_policy(fd, replace_tun_fd, claims, pin_ipv4_default)
             .await
             .context("attach mobile TUN failed")?;
         let magic_dns = if let Some(ip) = global_ctx.get_ipv4() {
@@ -160,7 +163,7 @@ impl NativeTunRuntime {
         &self,
         fd: MobileTunSource,
         replace_tun_fd: bool,
-        claims: Option<crate::instance::shared_virtual_nic::SharedIfConfigClaims>,
+        claims: Option<super::MobileTunClaims>,
     ) -> anyhow::Result<()> {
         if self.task.lock().await.is_none() {
             anyhow::bail!("mobile TUN runtime is not running");

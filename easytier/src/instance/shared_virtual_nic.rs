@@ -452,6 +452,7 @@ fn dispatcher_claims_for_ifcfg_transition(
         ipv6_addresses: merged_items(&old_claims.ipv6_addresses, &next_claims.ipv6_addresses),
         ipv4_routes: merged_items(&old_claims.ipv4_routes, &next_claims.ipv4_routes),
         ipv6_routes: merged_items(&old_claims.ipv6_routes, &next_claims.ipv6_routes),
+        android_ipv4_default: old_claims.android_ipv4_default || next_claims.android_ipv4_default,
         mtu: None,
     }
 }

@@ -102,6 +102,34 @@ fn only_magic_dns_routes_can_overlap_between_members() {
 }
 
 #[test]
+fn only_the_android_default_route_may_overlap_a_more_specific_network() {
+    let default = SharedIfConfigClaims {
+        ipv4_routes: BTreeSet::from([route("0.0.0.0/0")]),
+        android_ipv4_default: true,
+        ..Default::default()
+    };
+    let subnet = SharedIfConfigClaims {
+        ipv4_addresses: BTreeSet::from(["192.0.2.1/24".parse().unwrap()]),
+        ..Default::default()
+    };
+    let ordinary_default = SharedIfConfigClaims {
+        android_ipv4_default: false,
+        ..default.clone()
+    };
+    for (first, second, allowed) in [
+        (&default, &subnet, true),
+        (&subnet, &default, true),
+        (&ordinary_default, &subnet, false),
+        (&default, &ordinary_default, false),
+        (&default, &default, false),
+    ] {
+        let mut ifcfg = SharedIfConfig::default();
+        ifcfg.apply_member_claims(member_id(1), first.clone());
+        assert_eq!(ifcfg.ensure_disjoint(member_id(2), second).is_ok(), allowed);
+    }
+}
+
+#[test]
 fn route_source_hint_prefers_an_owner_address_inside_the_route() {
     let route = route("10.90.1.0/24");
     let mut ifcfg = SharedIfConfig::default();
