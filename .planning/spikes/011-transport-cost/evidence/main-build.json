@@ -1,0 +1,21 @@
+{
+  "source": "dd29164cd92f31c0fdf62c3040a2c27459397327",
+  "git_tree": "82392a41df65981fd0af8168485faf9087a1b96f",
+  "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+  "target": "aarch64-unknown-linux-musl",
+  "profile": "release",
+  "features": ["default", "mimalloc", "amneziawg"],
+  "rustc": "1.95.0 (59807616e 2026-04-14)",
+  "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+  "zig": "0.14.1",
+  "offline": true,
+  "locked": true,
+  "version_string_prefix": "2.7.1-dd29164c",
+  "executables": {
+    "easytier-core": "986191c0ba8e4fb8a22872bd22e264ddc23919ea4434c6a546970bcc4190b3b2",
+    "easytier-cli": "7ab1899b9fa1a9e5d01dc1a7ec7948cb2b0a0ebf172029128a8c4bc6af4bf2e8"
+  },
+  "build_log_sha256": "f22fa32173551bca23b0c4e25e3311bb636002381e460af6cacaffaf9503f691",
+  "build_command": "cargo build --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir $BUILD_DIR/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+  "cross_toolchain": "The original 97754601 build's Zig compiler wrappers, static MUSL sysroot, and KCP headers."
+}

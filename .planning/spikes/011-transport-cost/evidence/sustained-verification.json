@@ -1,0 +1,770 @@
+{
+  "budget_limits": {
+    "first_useful_ms_p95": 1.25,
+    "goodput_mbit_s_p50": 0.85,
+    "wire_tx_bytes_p50": 1.2
+  },
+  "budgets": null,
+  "evidence_ok": true,
+  "manifest": {
+    "architecture": "aarch64",
+    "binaries": {
+      "main": {
+        "build_command": "cargo build --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir $BUILD_DIR/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+        "build_log_sha256": "f22fa32173551bca23b0c4e25e3311bb636002381e460af6cacaffaf9503f691",
+        "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+        "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+        "cli_sha256": "7ab1899b9fa1a9e5d01dc1a7ec7948cb2b0a0ebf172029128a8c4bc6af4bf2e8",
+        "core_sha256": "986191c0ba8e4fb8a22872bd22e264ddc23919ea4434c6a546970bcc4190b3b2",
+        "cross_toolchain": "The original 97754601 build's Zig compiler wrappers, static MUSL sysroot, and KCP headers.",
+        "features": [
+          "default",
+          "mimalloc",
+          "amneziawg"
+        ],
+        "git_tree": "82392a41df65981fd0af8168485faf9087a1b96f",
+        "locked": true,
+        "offline": true,
+        "profile": "release",
+        "rustc": "1.95.0 (59807616e 2026-04-14)",
+        "source": "dd29164cd92f31c0fdf62c3040a2c27459397327",
+        "target": "aarch64-unknown-linux-musl",
+        "version_string_prefix": "2.7.1-dd29164c",
+        "zig": "0.14.1"
+      },
+      "privacy": {
+        "build_command": "env CARGO_HOME=$BUILD_DIR/cargo RUSTC=$RUST_TOOLCHAIN_DIR/bin/rustc ZIG_GLOBAL_CACHE_DIR=$BUILD_DIR/zig-global ZIG_LOCAL_CACHE_DIR=$BUILD_DIR/zig-local CC_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigcc CXX_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigcxx AR_aarch64_unknown_linux_musl=$LAB_TOOLCHAIN/zigar KCP_SYS_EXTRA_HEADER_PATH=$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/aarch64-linux-musl:$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/generic-musl:$LAB_TOOLCHAIN/zig-aarch64-macos-0.14.1/lib/libc/include/any-linux-any CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$LAB_TOOLCHAIN/zigcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='--sysroot $LAB_TOOLCHAIN/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl -C target-feature=+crt-static' $RUST_TOOLCHAIN_DIR/bin/cargo build --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir $BUILD_DIR/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+        "build_log_sha256": "f4ddedd4889cb2ad42666df1fea4f57400ffcadf860a0b50b86b4e2ebdb590c2",
+        "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+        "cargo_lock_sha256": "ad314e64223a8eb8eda676f6589911d1c35bf803b6e9f8b9abb9bab45e1864a2",
+        "cli_sha256": "d43e7d9fe415a2a13290813cf5f58abc5af0929ed6e233b4431075747a48e562",
+        "core_sha256": "614186c2952cd2d3bfd76f3a00a114244ac7f44893a0866afd0519a5868492be",
+        "features": [
+          "default",
+          "mimalloc",
+          "amneziawg"
+        ],
+        "git_tree": "561a3876fc9f86c8b4ebbd227cb936a79b0beb54",
+        "locked": true,
+        "offline": true,
+        "profile": "release",
+        "rustc": "1.95.0 (59807616e 2026-04-14)",
+        "source": "97754601fd4dab63c8f1d338a7a116cbcc266c12",
+        "target": "aarch64-unknown-linux-musl",
+        "version_string_prefix": "2.7.1-97754601",
+        "zig": "0.14.1"
+      }
+    },
+    "bulk_trials": 1,
+    "kernel": "6.8.0-147-generic",
+    "mtu": 1280,
+    "overlay": [
+      "10.203.42.1",
+      "10.203.42.2"
+    ],
+    "payload_sha256": {
+      "short": {
+        "client": "968ee9cc2b47ab2efe5cb10ca55e5df3df0feee9688bb48d440ad38722ac3453",
+        "server": "57572e1cddee454d41394cd06d747825b3c8f5ad7aa4f5ec948fcf22df937558"
+      },
+      "sustained": {
+        "client": "023e5f6ce04d94cb6292b8de699390e93a6aa60560f9ce3b784cef2bc15a2fa6",
+        "server": "cf5fae0579b04a692a344cbc4f1aaa816d2a14fea0e17b861472b3a732553e97"
+      }
+    },
+    "port": 31123,
+    "schema": 1,
+    "secure_mode": true,
+    "seed": 20261205,
+    "sizes": {
+      "short": 262144,
+      "sustained": 4294967296
+    },
+    "trials": 1,
+    "underlay": [
+      "192.0.2.1",
+      "192.0.2.2"
+    ],
+    "workers": 1
+  },
+  "matched_build_toolchain": true,
+  "matrix": {
+    "main-tcp-preflight": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "first_useful_ms_p50": 142.821708,
+      "first_useful_ms_p95": 142.821708,
+      "goodput_mbit_s_p50": 1030.4675929884145,
+      "payload_seconds_p50": 0.004070292,
+      "wire_tx_bytes_p50": 626637
+    },
+    "main-tcp-sustained": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "goodput_mbit_s": 2652.634434728937,
+      "initial_data_ms": 143.012209,
+      "payload_seconds": 25.906124054,
+      "wire_tx_bytes": 9530901508
+    },
+    "main-wss-preflight": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "first_useful_ms_p50": 137.314917,
+      "first_useful_ms_p95": 137.314917,
+      "goodput_mbit_s_p50": 1099.5085338117622,
+      "payload_seconds_p50": 0.003814708,
+      "wire_tx_bytes_p50": 638945
+    },
+    "main-wss-sustained": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "goodput_mbit_s": 2525.075550734707,
+      "initial_data_ms": 145.010209,
+      "payload_seconds": 27.214820054,
+      "wire_tx_bytes": 9660678371
+    },
+    "privacy-tcp-preflight": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "first_useful_ms_p50": 138.540792,
+      "first_useful_ms_p95": 138.540792,
+      "goodput_mbit_s_p50": 945.5504749615236,
+      "payload_seconds_p50": 0.004435833,
+      "wire_tx_bytes_p50": 665146
+    },
+    "privacy-tcp-sustained": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "goodput_mbit_s": 2582.531354004906,
+      "initial_data_ms": 142.116042,
+      "payload_seconds": 26.609348471,
+      "wire_tx_bytes": 9894370713
+    },
+    "privacy-wss-preflight": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "first_useful_ms_p50": 145.005708,
+      "first_useful_ms_p95": 145.005708,
+      "goodput_mbit_s_p50": 843.0055209442746,
+      "payload_seconds_p50": 0.004975417,
+      "wire_tx_bytes_p50": 665927
+    },
+    "privacy-wss-sustained": {
+      "attempted": 1,
+      "delivered": 1,
+      "failed": [],
+      "goodput_mbit_s": 2433.125273700972,
+      "initial_data_ms": 132.998041,
+      "payload_seconds": 28.243295764,
+      "wire_tx_bytes": 10032005017
+    }
+  },
+  "preflight_captures": {
+    "main-tcp-preflight": {
+      "a": {
+        "captured_client_tcp_payloads": [
+          52,
+          266,
+          87,
+          479,
+          146,
+          24,
+          24,
+          330,
+          146,
+          108,
+          100,
+          6140
+        ],
+        "captured_server_tcp_payloads": [
+          116,
+          212,
+          331,
+          146,
+          227,
+          24,
+          24,
+          329,
+          146,
+          108,
+          200,
+          800
+        ],
+        "clear_frames": [
+          [
+            {
+              "destination_id_visible": false,
+              "length": 48,
+              "source_id_visible": true,
+              "type": 13
+            },
+            {
+              "destination_id_visible": true,
+              "length": 80,
+              "source_id_visible": true,
+              "type": 15
+            },
+            {
+              "destination_id_visible": true,
+              "length": 178,
+              "source_id_visible": true,
+              "type": 13
+            },
+            {
+              "destination_id_visible": true,
+              "length": 83,
+              "source_id_visible": true,
+              "type": 15
+            }
+          ],
+          [
+            {
+              "destination_id_visible": true,
+              "length": 112,
+              "source_id_visible": true,
+              "type": 14
+            },
+            {
+              "destination_id_visible": true,
+              "length": 208,
+              "source_id_visible": true,
+              "type": 14
+            },
+            {
+              "destination_id_visible": true,
+              "length": 327,
+              "source_id_visible": true,
+              "type": 8
+            },
+            {
+              "destination_id_visible": true,
+              "length": 142,
+              "source_id_visible": true,
+              "type": 9
+            }
+          ]
+        ]
+      },
+      "b": {
+        "captured_client_tcp_payloads": [
+          52,
+          266,
+          87,
+          479,
+          146,
+          24,
+          24,
+          330,
+          146,
+          108,
+          100,
+          6140
+        ],
+        "captured_server_tcp_payloads": [
+          116,
+          212,
+          331,
+          146,
+          227,
+          24,
+          24,
+          329,
+          146,
+          108,
+          200,
+          800
+        ],
+        "clear_frames": [
+          [
+            {
+              "destination_id_visible": false,
+              "length": 48,
+              "source_id_visible": true,
+              "type": 13
+            },
+            {
+              "destination_id_visible": true,
+              "length": 80,
+              "source_id_visible": true,
+              "type": 15
+            },
+            {
+              "destination_id_visible": true,
+              "length": 178,
+              "source_id_visible": true,
+              "type": 13
+            },
+            {
+              "destination_id_visible": true,
+              "length": 83,
+              "source_id_visible": true,
+              "type": 15
+            }
+          ],
+          [
+            {
+              "destination_id_visible": true,
+              "length": 112,
+              "source_id_visible": true,
+              "type": 14
+            },
+            {
+              "destination_id_visible": true,
+              "length": 208,
+              "source_id_visible": true,
+              "type": 14
+            },
+            {
+              "destination_id_visible": true,
+              "length": 327,
+              "source_id_visible": true,
+              "type": 8
+            },
+            {
+              "destination_id_visible": true,
+              "length": 142,
+              "source_id_visible": true,
+              "type": 9
+            }
+          ]
+        ]
+      }
+    },
+    "main-wss-preflight": {
+      "a": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          176,
+          76,
+          295,
+          112,
+          173,
+          358,
+          172,
+          48,
+          48
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          500,
+          184,
+          151,
+          136,
+          235,
+          354,
+          169,
+          250,
+          44,
+          44
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          171,
+          71,
+          290,
+          107,
+          168,
+          353,
+          167,
+          43,
+          43,
+          351,
+          167,
+          127
+        ],
+        "encrypted_server_record_lengths": [
+          495,
+          179,
+          146,
+          131,
+          230,
+          349,
+          164,
+          245,
+          39,
+          39,
+          347,
+          164,
+          123
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      },
+      "b": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          176,
+          76,
+          295,
+          112,
+          173,
+          358,
+          172,
+          48,
+          48
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          500,
+          184,
+          151,
+          136,
+          235,
+          354,
+          169,
+          250,
+          44,
+          44
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          171,
+          71,
+          290,
+          107,
+          168,
+          353,
+          167,
+          43,
+          43,
+          351,
+          167,
+          127
+        ],
+        "encrypted_server_record_lengths": [
+          495,
+          179,
+          146,
+          131,
+          230,
+          349,
+          164,
+          245,
+          39,
+          39,
+          347,
+          164,
+          123
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      }
+    },
+    "privacy-tcp-preflight": {
+      "a": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          150,
+          342,
+          150,
+          406,
+          214,
+          86,
+          86,
+          406,
+          214
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          499,
+          184,
+          150,
+          278,
+          406,
+          278,
+          86,
+          406,
+          214,
+          150
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          145,
+          337,
+          145,
+          401,
+          209,
+          81,
+          81,
+          401,
+          209,
+          145,
+          145
+        ],
+        "encrypted_server_record_lengths": [
+          494,
+          179,
+          145,
+          273,
+          401,
+          273,
+          81,
+          401,
+          209,
+          145
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      },
+      "b": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          150,
+          342,
+          150,
+          406,
+          214,
+          86,
+          86,
+          406,
+          214
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          499,
+          184,
+          150,
+          278,
+          406,
+          278,
+          86,
+          406,
+          214,
+          150
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          145,
+          337,
+          145,
+          401,
+          209,
+          81,
+          81,
+          401,
+          209,
+          145,
+          145
+        ],
+        "encrypted_server_record_lengths": [
+          494,
+          179,
+          145,
+          273,
+          401,
+          273,
+          81,
+          401,
+          209,
+          145
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      }
+    },
+    "privacy-wss-preflight": {
+      "a": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          176,
+          158,
+          358,
+          158,
+          414,
+          222,
+          92,
+          92,
+          414
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          501,
+          184,
+          151,
+          154,
+          282,
+          410,
+          218,
+          88,
+          88,
+          410
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          171,
+          153,
+          353,
+          153,
+          409,
+          217,
+          87,
+          87,
+          409,
+          217,
+          153,
+          153
+        ],
+        "encrypted_server_record_lengths": [
+          496,
+          179,
+          146,
+          149,
+          277,
+          405,
+          213,
+          83,
+          83,
+          405,
+          213,
+          149
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      },
+      "b": {
+        "captured_client_tcp_payloads": [
+          210,
+          6,
+          74,
+          176,
+          158,
+          358,
+          158,
+          414,
+          222,
+          92,
+          92,
+          414
+        ],
+        "captured_server_tcp_payloads": [
+          127,
+          6,
+          501,
+          184,
+          151,
+          154,
+          282,
+          410,
+          218,
+          88,
+          88,
+          410
+        ],
+        "client_hello": {
+          "legacy_version": "TLS1.2",
+          "offered_alpn": [],
+          "offered_versions": [
+            "TLS1.3"
+          ],
+          "sni": []
+        },
+        "encrypted_client_record_lengths": [
+          69,
+          171,
+          153,
+          353,
+          153,
+          409,
+          217,
+          87,
+          87,
+          409,
+          217,
+          153,
+          153
+        ],
+        "encrypted_server_record_lengths": [
+          496,
+          179,
+          146,
+          149,
+          277,
+          405,
+          213,
+          83,
+          83,
+          405,
+          213,
+          149
+        ],
+        "server_hello": {
+          "hello_retry_request": false,
+          "negotiated_version": "TLS1.3"
+        }
+      }
+    }
+  },
+  "problems": []
+}
