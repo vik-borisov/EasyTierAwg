@@ -1,0 +1,168 @@
+{
+  "arms": {
+    "open-awg": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 639
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 738
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 639
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 738
+          }
+        }
+      },
+      "verified": 100
+    },
+    "open-quic": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 375
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 412
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 376
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 412
+          }
+        }
+      },
+      "verified": 100
+    },
+    "open-wss": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 185,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 197,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 185,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 197,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 100
+    },
+    "udp-blocked-awg": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 100
+    },
+    "udp-blocked-quic": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 100
+    },
+    "udp-blocked-wss": {
+      "attempted": 100,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 170,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 175,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 170,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 175,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 100
+    }
+  },
+  "problems": [],
+  "transport_evidence_ok": true,
+  "web_controls": {
+    "open-h3": 3,
+    "open-https": 3,
+    "udp-blocked-h3": 3,
+    "udp-blocked-https": 3
+  }
+}

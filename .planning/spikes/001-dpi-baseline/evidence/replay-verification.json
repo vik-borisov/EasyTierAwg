@@ -1,0 +1,168 @@
+{
+  "arms": {
+    "open-awg": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 639
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 666
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 639
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 666
+          }
+        }
+      },
+      "verified": 6
+    },
+    "open-quic": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 419
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 434
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 420
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 434
+          }
+        }
+      },
+      "verified": 6
+    },
+    "open-wss": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 186,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 208,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 186,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 208,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 6
+    },
+    "udp-blocked-awg": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 6
+    },
+    "udp-blocked-quic": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 0,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 0,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 6
+    },
+    "udp-blocked-wss": {
+      "attempted": 6,
+      "outer_packets": {
+        "a": {
+          "a_to_b": {
+            "tcp": 179,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 190,
+            "udp": 0
+          }
+        },
+        "b": {
+          "a_to_b": {
+            "tcp": 179,
+            "udp": 0
+          },
+          "b_to_a": {
+            "tcp": 190,
+            "udp": 0
+          }
+        }
+      },
+      "verified": 6
+    }
+  },
+  "problems": [],
+  "transport_evidence_ok": true,
+  "web_controls": {
+    "open-h3": 3,
+    "open-https": 3,
+    "udp-blocked-h3": 3,
+    "udp-blocked-https": 3
+  }
+}

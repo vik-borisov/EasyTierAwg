@@ -1,0 +1,86 @@
+{
+  "arms": {
+    "open-awg": {
+      "attempted": 100,
+      "expected": "connected",
+      "first_useful_ms": {
+        "p50": 1281.540251,
+        "p95": 1712.073834
+      },
+      "ok": true,
+      "round_trip_payload_ms": {
+        "p50": 19.8672915,
+        "p95": 223.066166
+      },
+      "verified": 100
+    },
+    "open-quic": {
+      "attempted": 100,
+      "expected": "connected",
+      "first_useful_ms": {
+        "p50": 1163.2886885,
+        "p95": 1506.896334
+      },
+      "ok": true,
+      "round_trip_payload_ms": {
+        "p50": 15.037166500000001,
+        "p95": 30.535167
+      },
+      "verified": 100
+    },
+    "open-wss": {
+      "attempted": 100,
+      "expected": "connected",
+      "first_useful_ms": {
+        "p50": 1224.5666875,
+        "p95": 1536.576917
+      },
+      "ok": true,
+      "round_trip_payload_ms": {
+        "p50": 11.005187,
+        "p95": 20.736042
+      },
+      "verified": 100
+    },
+    "udp-blocked-awg": {
+      "attempted": 100,
+      "expected": "blocked",
+      "ok": true,
+      "verified": 100
+    },
+    "udp-blocked-quic": {
+      "attempted": 100,
+      "expected": "blocked",
+      "ok": true,
+      "verified": 100
+    },
+    "udp-blocked-wss": {
+      "attempted": 100,
+      "expected": "connected",
+      "first_useful_ms": {
+        "p50": 1219.7071045,
+        "p95": 1528.320167
+      },
+      "ok": true,
+      "round_trip_payload_ms": {
+        "p50": 10.6292085,
+        "p95": 19.373875
+      },
+      "verified": 100
+    }
+  },
+  "controls": {
+    "open": {
+      "attempted": 6,
+      "ok": true,
+      "verified": 6
+    },
+    "udp-blocked": {
+      "attempted": 6,
+      "ok": true,
+      "verified": 6
+    }
+  },
+  "job_errors": [],
+  "ok": true
+}
