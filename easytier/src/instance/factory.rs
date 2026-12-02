@@ -29,6 +29,10 @@ mod mobile_tun;
 pub use mobile_tun::MobileTunConfig;
 #[cfg(all(feature = "management-rpc", feature = "tun", mobile))]
 pub use mobile_tun::{attach_mobile_tun_fd, attach_mobile_tun_source, get_mobile_tun_config};
+#[cfg(all(feature = "management-rpc", feature = "tun", target_os = "android"))]
+pub use mobile_tun::{
+    attach_mobile_tun_source_with_ipv4_policy, get_mobile_tun_config_with_ipv4_policy,
+};
 #[cfg(feature = "management-rpc")]
 pub type NativeInstanceManager = InstanceManager<NativeInstanceFactory>;
 #[cfg(feature = "management")]

@@ -15,7 +15,7 @@ pub mod macos_export;
 mod mcp;
 
 use anyhow::Context;
-#[cfg(any(target_os = "android", target_os = "ios"))]
+#[cfg(target_os = "ios")]
 use easytier::instance::factory::get_mobile_tun_config as native_mobile_tun_config;
 #[cfg(target_os = "android")]
 use easytier::instance::factory::subscribe_native_instance_event;
@@ -261,18 +261,25 @@ async fn set_tun_fd(
     fd: i32,
     instance_ids: Option<Vec<Uuid>>,
     interface_id: Option<Uuid>,
+    route_all_ipv4: Option<bool>,
 ) -> Result<MobileTunConfig, String> {
     let Some(instance_manager) = INSTANCE_MANAGER.read().await.clone() else {
         return Err("set_tun_fd is not supported in remote mode".to_string());
     };
 
     #[cfg(target_os = "android")]
-    return android_tun::set_fd(interface_id, fd, instance_manager, instance_ids.as_deref())
-        .await
-        .map_err(|error| error.to_string());
+    return android_tun::set_fd(
+        interface_id,
+        fd,
+        instance_manager,
+        instance_ids.as_deref(),
+        route_all_ipv4.unwrap_or_default(),
+    )
+    .await
+    .map_err(|error| error.to_string());
 
     #[cfg(not(target_os = "android"))]
-    let _ = interface_id;
+    let _ = (interface_id, route_all_ipv4);
     #[cfg(target_os = "ios")]
     return easytier::instance::factory::attach_mobile_tun_fd(
         instance_manager.as_ref(),
@@ -298,13 +305,28 @@ async fn set_tun_fd(
 }
 
 #[tauri::command]
-async fn get_mobile_tun_config(instance_ids: Vec<Uuid>) -> Result<MobileTunConfig, String> {
+async fn get_mobile_tun_config(
+    instance_ids: Vec<Uuid>,
+    route_all_ipv4: Option<bool>,
+) -> Result<MobileTunConfig, String> {
+    #[cfg(not(target_os = "android"))]
+    let _ = route_all_ipv4;
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let Some(manager) = INSTANCE_MANAGER.read().await.clone() else {
             return Err("mobile TUN configuration is not supported in remote mode".to_owned());
         };
-        Ok(native_mobile_tun_config(manager.as_ref(), &instance_ids).await)
+        #[cfg(target_os = "ios")]
+        return Ok(native_mobile_tun_config(manager.as_ref(), &instance_ids).await);
+        #[cfg(target_os = "android")]
+        return Ok(
+            easytier::instance::factory::get_mobile_tun_config_with_ipv4_policy(
+                manager.as_ref(),
+                &instance_ids,
+                Some(route_all_ipv4.unwrap_or_default()),
+            )
+            .await,
+        );
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {

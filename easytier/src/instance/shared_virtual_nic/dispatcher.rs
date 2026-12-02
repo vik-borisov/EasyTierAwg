@@ -1426,17 +1426,19 @@ impl SharedVirtualNicSourceTable {
     ) -> Option<SharedVirtualNicMemberId> {
         let (_, dst) = SharedVirtualNicFlowAddr::packet_addrs(packet)?;
 
-        let mut first = None;
+        let mut best = None;
         for (member_id, sources) in &self.member_sources {
-            if !active_members.contains_key(member_id) || !sources.has_destination(dst) {
+            if !active_members.contains_key(member_id) {
                 continue;
             }
-            if Some(*member_id) == preferred_member {
-                return Some(*member_id);
+            if let Some(prefix) = sources.destination_prefix(dst) {
+                let rank = (prefix, Some(*member_id) == preferred_member);
+                if best.is_none_or(|(best_rank, _)| rank > best_rank) {
+                    best = Some((rank, *member_id));
+                }
             }
-            first.get_or_insert(*member_id);
         }
-        first
+        best.map(|(_, member_id)| member_id)
     }
 
     fn source_for_member_destination(
@@ -1463,17 +1465,25 @@ impl SharedVirtualNicSourceTable {
 }
 
 impl SharedVirtualNicMemberSources {
-    fn has_destination(&self, dst: SharedVirtualNicFlowAddr) -> bool {
+    fn destination_prefix(&self, dst: SharedVirtualNicFlowAddr) -> Option<u8> {
         match dst {
             SharedVirtualNicFlowAddr::V4(dst) => {
                 let dst = std::net::Ipv4Addr::from(dst);
-                self.ipv4_addresses.iter().any(|addr| addr.contains(&dst))
-                    || self.ipv4_routes.iter().any(|route| route.contains(&dst))
+                self.ipv4_addresses
+                    .iter()
+                    .chain(&self.ipv4_routes)
+                    .filter(|net| net.contains(&dst))
+                    .map(Inet::network_length)
+                    .max()
             }
             SharedVirtualNicFlowAddr::V6(dst) => {
                 let dst = std::net::Ipv6Addr::from(dst);
-                self.ipv6_addresses.iter().any(|addr| addr.contains(&dst))
-                    || self.ipv6_routes.iter().any(|route| route.contains(&dst))
+                self.ipv6_addresses
+                    .iter()
+                    .chain(&self.ipv6_routes)
+                    .filter(|net| net.contains(&dst))
+                    .map(Inet::network_length)
+                    .max()
             }
         }
     }
@@ -1865,7 +1875,7 @@ mod tests {
                     SharedIpv6Route::new(inet.address(), inet.network_length(), None)
                 })
                 .collect(),
-            mtu: None,
+            ..Default::default()
         }
     }
 
@@ -2415,6 +2425,26 @@ mod tests {
             ));
             assert_eq!(packet.payload(), original);
         }
+    }
+
+    #[test]
+    fn ipv4_default_yields_to_another_members_subnet_even_for_its_own_source() {
+        let exit = uuid::Uuid::from_u128(1);
+        let subnet = uuid::Uuid::from_u128(2);
+        let (mut state, [mut exit_rx, mut subnet_rx]) = test_state([
+            (
+                exit,
+                member_sources_with_ipv4_routes(&["10.1.0.2/24"], &["0.0.0.0/0"]),
+            ),
+            (subnet, member_sources(&["10.2.0.2/24"])),
+        ]);
+        let source = Ipv4Addr::new(10, 1, 0, 2);
+        state.forward_tun_packet_to_member(ipv4_udp_packet(source, Ipv4Addr::new(10, 2, 0, 1)));
+        assert!(subnet_rx.try_recv().is_ok());
+        assert!(exit_rx.try_recv().is_err());
+        state.forward_tun_packet_to_member(ipv4_udp_packet(source, Ipv4Addr::new(203, 0, 113, 1)));
+        assert!(exit_rx.try_recv().is_ok());
+        assert!(subnet_rx.try_recv().is_err());
     }
 
     #[test]

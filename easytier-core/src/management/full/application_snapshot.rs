@@ -9,6 +9,7 @@ use super::application_client::{ConfigRepository, StoredConfig};
 pub enum AndroidVpnAppMode {
     #[default]
     Standard,
+    All,
     Exclude,
     Include,
 }
@@ -372,6 +373,24 @@ mod tests {
         assert_eq!(reopened.profile["mode"], "remote");
         assert_eq!(reopened.selected_network.as_deref(), Some(id.as_str()));
         assert_eq!(reopened.desired_enabled, [id]);
+    }
+
+    #[test]
+    fn all_apps_mode_survives_reopen_with_the_saved_package_selection() {
+        let backend = MemoryBackend::default();
+        let repo = SnapshotRepository::open(backend.clone(), snapshot()).unwrap();
+        let settings = AndroidVpnAppSettings {
+            mode: AndroidVpnAppMode::All,
+            packages: vec!["org.selected".into()],
+        };
+        repo.save_android_vpn_app_settings(settings.clone())
+            .unwrap();
+        let reopened = SnapshotRepository::open(backend, snapshot()).unwrap();
+        assert_eq!(
+            reopened.snapshot().unwrap().android_vpn_app_settings,
+            settings
+        );
+        assert_eq!(serde_json::to_value(settings).unwrap()["mode"], "all");
     }
 
     #[test]

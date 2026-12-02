@@ -1348,6 +1348,7 @@ impl NicCtx {
         cur_proxy_cidrs: &mut BTreeSet<cidr::Ipv4Cidr>,
         added: Vec<cidr::Ipv4Cidr>,
         removed: Vec<cidr::Ipv4Cidr>,
+        pin_ipv4_default: bool,
     ) -> Result<(), Error> {
         tracing::debug!(?added, ?removed, "applying proxy_cidrs route changes");
 
@@ -1373,7 +1374,9 @@ impl NicCtx {
         // Add routes
         let mut first_error = None;
         for cidr in added {
-            if cur_proxy_cidrs.contains(&cidr) {
+            // Android's VPN configuration owns /0 for the lifetime of the fd.
+            // An untracked route is also excluded from the removal loop above.
+            if (pin_ipv4_default && cidr.network_length() == 0) || cur_proxy_cidrs.contains(&cidr) {
                 continue;
             }
             match backend
@@ -1428,7 +1431,7 @@ impl NicCtx {
         }
     }
 
-    async fn run_proxy_cidrs_route_updater(&mut self) -> Result<(), Error> {
+    async fn run_proxy_cidrs_route_updater(&mut self, pin_ipv4_default: bool) -> Result<(), Error> {
         let packet_plane = self.packet_plane.clone();
         let global_ctx = self.global_ctx.clone();
         let backend = self.backend.clone();
@@ -1441,9 +1444,14 @@ impl NicCtx {
             tracing::error!("proxy CIDR monitor host is unavailable");
             return Ok(());
         };
-        if let Err(err) =
-            Self::apply_route_changes(&backend, &mut cur_proxy_cidrs, diff.added, diff.removed)
-                .await
+        if let Err(err) = Self::apply_route_changes(
+            &backend,
+            &mut cur_proxy_cidrs,
+            diff.added,
+            diff.removed,
+            pin_ipv4_default,
+        )
+        .await
             && matches!(&backend, NicBackend::Shared(_))
         {
             return Err(err);
@@ -1481,6 +1489,7 @@ impl NicCtx {
                     &mut cur_proxy_cidrs,
                     diff.added,
                     diff.removed,
+                    pin_ipv4_default,
                 )
                 .await
                 {
@@ -1649,7 +1658,7 @@ impl NicCtx {
             self.assign_ipv6_to_tun_device(ipv6_addr).await?;
         }
 
-        self.run_proxy_cidrs_route_updater().await?;
+        self.run_proxy_cidrs_route_updater(false).await?;
         self.run_public_ipv6_route_updater().await?;
         // Keep the updater running so runtime config patches can enable auto mode
         // without recreating the NIC.
@@ -1719,7 +1728,7 @@ impl NicCtx {
     async fn configure_mobile_tun(&mut self) -> Result<(), Error> {
         let claims = Self::mobile_tun_claims(&self.global_ctx, &self.packet_plane).await;
         self.apply_mobile_tun_claims(claims).await?;
-        self.run_proxy_cidrs_route_updater().await?;
+        self.run_proxy_cidrs_route_updater(false).await?;
         self.run_public_ipv6_route_updater().await?;
         self.run_public_ipv6_addr_updater().await?;
         Ok(())
@@ -1731,6 +1740,18 @@ impl NicCtx {
         tun_fd: super::mobile_tun_source::MobileTunSource,
         replace_tun_fd: bool,
         claims: super::shared_virtual_nic::SharedIfConfigClaims,
+    ) -> Result<(), Error> {
+        self.run_for_mobile_with_ipv4_policy(tun_fd, replace_tun_fd, claims, false)
+            .await
+    }
+
+    #[cfg(mobile)]
+    pub(crate) async fn run_for_mobile_with_ipv4_policy(
+        &mut self,
+        tun_fd: super::mobile_tun_source::MobileTunSource,
+        replace_tun_fd: bool,
+        claims: super::shared_virtual_nic::SharedIfConfigClaims,
+        pin_ipv4_default: bool,
     ) -> Result<(), Error> {
         // Reject the entire member configuration before touching the shared fd.
         self.apply_mobile_tun_claims(claims).await?;
@@ -1749,7 +1770,7 @@ impl NicCtx {
             }
         };
 
-        self.run_proxy_cidrs_route_updater().await?;
+        self.run_proxy_cidrs_route_updater(pin_ipv4_default).await?;
         self.run_public_ipv6_route_updater().await?;
         self.run_public_ipv6_addr_updater().await?;
 
@@ -1766,6 +1787,63 @@ mod tests {
     use crate::common::{error::Error, global_ctx::tests::get_mock_global_ctx};
 
     use super::{NicCtx, VirtualNic};
+
+    #[cfg(mobile)]
+    #[tokio::test]
+    async fn route_monitor_preserves_android_default_across_peer_updates() {
+        use super::{NicBackend, VirtualNicConfig};
+        use crate::common::netns::NetNS;
+        use crate::instance::shared_virtual_nic::{
+            SharedIfConfigClaims, SharedIpv4Route, SharedVirtualNicRegistry,
+        };
+        use std::{collections::BTreeSet, net::Ipv4Addr, sync::Arc};
+
+        let default_route = "0.0.0.0/0".parse().unwrap();
+        let subnet = "192.0.2.0/24".parse().unwrap();
+        let route = SharedIpv4Route::new(Ipv4Addr::UNSPECIFIED, 0, None);
+        for full in [false, true] {
+            let member = SharedVirtualNicRegistry::new().create_member(
+                "mobile".to_owned(),
+                VirtualNicConfig::new("mobile".to_owned(), 1500, NetNS::new(None)),
+                uuid::Uuid::new_v4(),
+                Arc::new(tokio::sync::Notify::new()),
+            );
+            let mut initial = SharedIfConfigClaims {
+                android_ipv4_default: full,
+                ..Default::default()
+            };
+            if full {
+                initial.ipv4_routes.insert(route.clone());
+            }
+            member.replace_claims(initial).await.unwrap();
+            let backend = NicBackend::Shared(member.clone());
+            let mut tracked = BTreeSet::new();
+            NicCtx::apply_route_changes(
+                &backend,
+                &mut tracked,
+                vec![default_route, subnet],
+                vec![],
+                true,
+            )
+            .await
+            .unwrap();
+            assert_eq!(tracked, BTreeSet::from([subnet]));
+            assert_eq!(member.claims().await.ipv4_routes.contains(&route), full);
+            NicCtx::apply_route_changes(
+                &backend,
+                &mut tracked,
+                vec![],
+                vec![default_route, subnet],
+                true,
+            )
+            .await
+            .unwrap();
+            assert!(tracked.is_empty());
+            let claims = member.claims().await;
+            assert_eq!(claims.ipv4_routes.contains(&route), full);
+            assert_eq!(claims.ipv4_routes.len(), usize::from(full));
+        }
+    }
 
     #[test]
     fn udp_fec_mtu_reserves_overhead_once() {

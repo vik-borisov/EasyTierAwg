@@ -96,18 +96,19 @@ export async function setLoggingLevel(level: string) {
 
 export interface MobileTunConfig {
   instance_ids: string[]
+  ipv4_default_instance_id?: string | null
   addresses: string[]
   routes: string[]
   dns?: string | null
   rejected: { instance_id: string, error: string }[]
 }
 
-export async function getMobileTunConfig(instanceIds: string[]) {
-  return await invoke<MobileTunConfig>('get_mobile_tun_config', { instanceIds })
+export async function getMobileTunConfig(instanceIds: string[], routeAllIpv4?: boolean) {
+  return await invoke<MobileTunConfig>('get_mobile_tun_config', { instanceIds, routeAllIpv4 })
 }
 
-export async function setTunFd(fd: number, instanceIds?: string[], interfaceId?: string) {
-  return await invoke<MobileTunConfig>('set_tun_fd', { fd, instanceIds, interfaceId })
+export async function setTunFd(fd: number, instanceIds?: string[], interfaceId?: string, routeAllIpv4?: boolean) {
+  return await invoke<MobileTunConfig>('set_tun_fd', { fd, instanceIds, interfaceId, routeAllIpv4 })
 }
 
 export async function getEasytierVersion() {

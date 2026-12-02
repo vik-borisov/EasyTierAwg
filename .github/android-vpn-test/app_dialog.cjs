@@ -4,10 +4,12 @@
 const allowedOrigins = new Set(['http://tauri.localhost', 'https://tauri.localhost']);
 const beta = 'org.easytier.tools.uidprobe.beta';
 const modeLabels = {
-  empty: 'Only selected apps',
-  exclude: 'Exclude selected apps',
-  include: 'Only selected apps',
-  recover: 'Exclude selected apps',
+  standard: 'EasyTier networks only',
+  all: 'All IPv4 traffic from all apps',
+  empty: 'All IPv4 traffic from selected apps',
+  exclude: 'All IPv4 traffic except from selected apps',
+  include: 'All IPv4 traffic from selected apps',
+  recover: 'All IPv4 traffic except from selected apps',
 };
 
 class DialogFailure extends Error {}
@@ -56,7 +58,7 @@ async function observe(dialog) {
         .replace(/[A-Za-z0-9+/_=-]{32,}/g, '[redacted]')
         .trim().slice(0, 200));
     return {
-      mode: ['standard', 'exclude', 'include'].includes(mode) ? mode : null,
+      mode: ['standard', 'all', 'exclude', 'include'].includes(mode) ? mode : null,
       visibleTextboxes: textboxes.filter(visible).length,
       rows: rows.length,
       visibleRows: rows.filter(visible).length,
@@ -124,6 +126,9 @@ async function run(serial, apkPackage, action, report) {
     if (action === 'empty') {
       report.stage = 'verify that an empty include draft disables Save';
       await save.and(dialog.locator('button:disabled')).waitFor();
+    } else if (action === 'standard' || action === 'all') {
+      requireState(report.selected.visibleTextboxes === 0 && report.selected.visibleRows === 0,
+        'The app picker was visible for an all-apps mode');
     } else if (action === 'recover') {
       report.stage = 'remove the uninstalled beta package from the exclude draft';
       const missingPackage = dialog.getByText(beta, { exact: true });

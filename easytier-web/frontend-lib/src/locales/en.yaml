@@ -121,11 +121,13 @@ logging_copy_dir: Copy Log Path
 vpn_tile_no_network: No configured network
 android_vpn_apps:
   title: VPN apps
-  scope: This setting applies to all local EasyTier networks on this device. Each network supplies its own routes.
-  mode: App routing
-  standard: Standard
-  exclude: Exclude selected apps
-  include: Only selected apps
+  scope: This setting applies to all local EasyTier networks on this device.
+  mode: Traffic to route through the VPN
+  standard: EasyTier networks only
+  all: All IPv4 traffic from all apps
+  include: All IPv4 traffic from selected apps
+  exclude: All IPv4 traffic except from selected apps
+  full_ipv4_help: This mode adds the default IPv4 route (0.0.0.0/0). Internet access through EasyTier requires an exit node.
   search: Search apps or package names
   visible_packages: This list shows the installed apps Android makes visible to EasyTier.
   shared_uid: Android routes these apps together.

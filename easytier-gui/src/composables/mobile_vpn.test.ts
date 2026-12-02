@@ -30,10 +30,8 @@ const mocks = vi.hoisted(() => {
     getVpnStatus: vi.fn<() => Promise<VpnStatusResponse>>(async () => native.status),
     listNetworkInstanceIds: vi.fn<() => Promise<{ running_inst_ids: unknown[] }>>(async () => ({ running_inst_ids: [] })),
     prepareVpn: vi.fn(async () => ({ granted: true })),
-    getMobileTunConfig: vi.fn(async (instanceIds: string[]) => makeMobileTunConfig(instanceIds)),
-    setTunFd: vi.fn(async (fd: number, instanceIds?: string[]) => fd > 0
-      ? makeMobileTunConfig(instanceIds ?? [...configs.keys()])
-      : { instance_ids: [], addresses: [], routes: [], rejected: [] }),
+    getMobileTunConfig: vi.fn<typeof import('./backend').getMobileTunConfig>(),
+    setTunFd: vi.fn<typeof import('./backend').setTunFd>(),
     resolveVpnAppPolicy: vi.fn<(request: VpnAppPolicyRequest) => Promise<VpnAppPolicy>>(),
     saveAndroidVpnAppSettings: vi.fn<(settings: AndroidVpnAppSettings) => Promise<void>>(),
     startVpn: vi.fn<(request: StartVpnRequest) => Promise<InvokeResponse>>(),
@@ -105,10 +103,11 @@ async function publishNativeStop(interfaceId = mocks.native.status.interfaceId) 
   await mocks.listeners.get('vpn_service_stop')?.({ interfaceId })
 }
 
-function makeMobileTunConfig(instanceIds: string[]): MobileTunConfig {
+function makeMobileTunConfig(instanceIds: string[], routeAllIpv4 = false): MobileTunConfig {
   const addresses: string[] = []
   const routes = new Set<string>()
   let dns: string | undefined
+  let defaultOwner: string | undefined
   for (const id of instanceIds) {
     const config = mocks.configs.get(id)!
     const info = mocks.networkInfo.get(id) as any
@@ -121,6 +120,11 @@ function makeMobileTunConfig(instanceIds: string[]): MobileTunConfig {
       addresses.push(address)
       const range = IPv4CidrRange.fromCidr(address)
       routes.add(`${range.getFirst()}/${range.getPrefix()}`)
+      if (routeAllIpv4) {
+        routes.add('0.0.0.0/0')
+        if (!defaultOwner || config.auto_exit_node_group)
+          defaultOwner = id
+      }
     }
     if (ipv6?.address?.addr) {
       const address = `${ipv6.address.addr}/${ipv6.network_length || 64}`
@@ -137,7 +141,10 @@ function makeMobileTunConfig(instanceIds: string[]): MobileTunConfig {
       dns = '100.100.100.101'
     }
   }
-  return { instance_ids: [...instanceIds].sort(), addresses: addresses.sort(), routes: [...routes].sort(), dns, rejected: [] }
+  return {
+    instance_ids: [...instanceIds].sort(), ipv4_default_instance_id: defaultOwner,
+    addresses: addresses.sort(), routes: [...routes].sort(), dns, rejected: [],
+  }
 }
 
 function setConfig(instanceId: string, noTun = false, devName?: string) {
@@ -211,11 +218,11 @@ beforeEach(() => {
   mocks.prepareVpn.mockReset()
   mocks.prepareVpn.mockResolvedValue({ granted: true })
   mocks.setTunFd.mockClear()
-  mocks.setTunFd.mockImplementation(async (fd: number, instanceIds?: string[]) => fd > 0
-    ? makeMobileTunConfig(instanceIds ?? [...mocks.configs.keys()])
+  mocks.setTunFd.mockImplementation(async (fd, instanceIds, _interfaceId, routeAllIpv4) => fd > 0
+    ? makeMobileTunConfig(instanceIds ?? [...mocks.configs.keys()], routeAllIpv4)
     : { instance_ids: [], addresses: [], routes: [], rejected: [] })
   mocks.getMobileTunConfig.mockReset()
-  mocks.getMobileTunConfig.mockImplementation(async instanceIds => makeMobileTunConfig(instanceIds))
+  mocks.getMobileTunConfig.mockImplementation(async (instanceIds, routeAllIpv4) => makeMobileTunConfig(instanceIds, routeAllIpv4))
   mocks.resolveVpnAppPolicy.mockReset()
   mocks.resolveVpnAppPolicy.mockImplementation(async request => resolveAppPolicy(request))
   mocks.saveAndroidVpnAppSettings.mockReset()
@@ -260,7 +267,7 @@ describe('mobile VPN reconciliation', () => {
       excludeOwnApplication: true,
       dns: undefined,
     }))
-    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], mocks.native.status.interfaceId)
+    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], mocks.native.status.interfaceId, false)
   })
 
   it('preserves IPv4 when the DHCPv6 address changes or is withdrawn', async () => {
@@ -302,7 +309,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['fd12::7/64'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'], expect.any(String), false)
 
     mocks.networkInfo.set('A', { my_node_info: {}, routes: [] })
     await vpn.onNetworkInstanceUpdate('A')
@@ -326,7 +333,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24', 'fd12::7/64'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String), false)
   })
 
   it('preserves healthy members and reports a rejected bootstrap member', async () => {
@@ -386,7 +393,7 @@ describe('mobile VPN reconciliation', () => {
     const vpn = await loadVpnModule()
     let completed = false
     const start = vpn.onNetworkInstanceChange('A').then(() => { completed = true })
-    await vi.waitFor(() => expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], expect.any(String)))
+    await vi.waitFor(() => expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A'], expect.any(String), false))
     expect(completed).toBe(false)
     expect(mocks.confirmVpnAttachment).not.toHaveBeenCalled()
     resolve(makeMobileTunConfig(['A']))
@@ -475,7 +482,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24', '10.0.1.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A', 'B'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenCalledWith(1, ['A', 'B'], expect.any(String), false)
 
     mocks.startVpn.mockClear()
     mocks.stopVpn.mockClear()
@@ -486,7 +493,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.1.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['B'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['B'], expect.any(String), false)
   })
 
   it.each(['A', 'B'])('reattaches a replacement member %s with the same VPN configuration', async (replacementId) => {
@@ -504,7 +511,7 @@ describe('mobile VPN reconciliation', () => {
     const startReplacement = vpn.onNetworkInstanceChange(replacementId)
     await Promise.all([stopA, startReplacement])
 
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, [replacementId], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, [replacementId], expect.any(String), false)
     expect(mocks.startVpn).toHaveBeenCalledTimes(2)
     expect(mocks.stopVpn).toHaveBeenCalledTimes(1)
 
@@ -600,7 +607,7 @@ describe('mobile VPN reconciliation', () => {
     expect(mocks.startVpn).toHaveBeenLastCalledWith(expect.objectContaining({
       ipv4Addrs: ['10.0.0.1/24'],
     }))
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String), false)
   })
 
   it('uses manual routes instead of peer proxy routes', async () => {
@@ -878,6 +885,7 @@ describe('Android app policy', () => {
     setReady('A', '10.0.0.1')
     setReady('B', '10.0.1.1')
     mocks.configs.get('A')!.enable_magic_dns = true
+    mocks.configs.get('A')!.auto_exit_node_group = 'exits'
     mocks.installedPackages.set('org.selected', 1001)
     const vpn = await loadVpnModule()
     await vpn.onNetworkInstanceChange('A')
@@ -888,12 +896,12 @@ describe('Android app policy', () => {
     expect(include).toMatchObject({
       allowedApplications: ['org.selected'],
       ipv4Addrs: ['10.0.0.1/24', '10.0.1.1/24'],
-      routes: ['10.0.0.0/24', '10.0.1.0/24', '100.100.100.101/32'],
+      routes: ['0.0.0.0/0', '10.0.0.0/24', '10.0.1.0/24', '100.100.100.101/32'],
       dns: '100.100.100.101',
     })
     expect(include).not.toHaveProperty('disallowedApplications')
     expect(include).not.toHaveProperty('excludeOwnApplication')
-    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String))
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], expect.any(String), true)
 
     const excluded = { mode: 'exclude', packages: ['org.missing', 'org.selected'] } satisfies AndroidVpnAppSettings
     await expect(vpn.applyMobileVpnAppSettings(excluded))
@@ -902,23 +910,127 @@ describe('Android app policy', () => {
     expect(exclude).toMatchObject({
       disallowedApplications: excluded.packages,
       excludeOwnApplication: true,
+      routes: include!.routes,
     })
     expect(exclude).not.toHaveProperty('allowedApplications')
     expect(mocks.vpnSettings.committed).toEqual(excluded)
     expect(mocks.stopVpn).toHaveBeenCalledTimes(2)
   })
 
-  it('saves an equivalent empty exclude policy without restarting standard mode', async () => {
+  it('switches between overlay-only and full IPv4 while keeping the EasyTier UID excluded', async () => {
     setConfig('A')
     setReady('A', '10.0.0.1')
     const vpn = await loadVpnModule()
     await vpn.onNetworkInstanceChange('A')
+    const overlayPolicy = mocks.native.status.appPolicy
+    expect(mocks.native.status.routes).toEqual(['10.0.0.0/24'])
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'all', packages: [] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.getMobileTunConfig).toHaveBeenLastCalledWith(['A'], true)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'], mocks.native.status.interfaceId, true)
+    expect(mocks.native.status.routes).toEqual(['0.0.0.0/0', '10.0.0.0/24'])
+    expect(mocks.native.status.appPolicy).toEqual(overlayPolicy)
 
     await expect(vpn.applyMobileVpnAppSettings({ mode: 'exclude', packages: [] }))
       .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
     expect(mocks.vpnSettings.committed).toEqual({ mode: 'exclude', packages: [] })
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+    expect(mocks.stopVpn).toHaveBeenCalledOnce()
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'standard', packages: [] }))
+      .resolves.toEqual({ status: 'applied', unavailablePackages: [] })
+    expect(mocks.getMobileTunConfig).toHaveBeenLastCalledWith(['A'], false)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A'], mocks.native.status.interfaceId, false)
+    expect(mocks.native.status.routes).toEqual(['10.0.0.0/24'])
+    expect(mocks.native.status.appPolicy).toEqual(overlayPolicy)
+  })
+
+  it('reports a route-only change as pending while the existing VPN has incomplete network information', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    mocks.networkInfo.delete('A')
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'all', packages: [] }))
+      .resolves.toEqual({ status: 'pending', unavailablePackages: [] })
+    expect(mocks.native.status.routes).toEqual(['10.0.0.0/24'])
+
+    setReady('A', '10.0.0.1')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mocks.native.status.routes).toContain('0.0.0.0/0')
+  })
+
+  it('reattaches the shared TUN when only the default route owner changes', async () => {
+    setConfig('A')
+    setConfig('B')
+    setReady('A', '10.0.0.1')
+    setReady('B', '10.0.1.1')
+    mocks.configs.get('A')!.auto_exit_node_group = 'exits'
+    mocks.vpnSettings.committed = { mode: 'all', packages: [] }
+    const vpn = await loadVpnModule()
+    await vpn.syncMobileVpnService('running')
+    const previous = mocks.native.status
+
+    delete mocks.configs.get('A')!.auto_exit_node_group
+    mocks.configs.get('B')!.auto_exit_node_group = 'exits'
+    await vpn.onNetworkInstanceUpdate('B')
+    expect(mocks.stopVpn).toHaveBeenCalledWith(previous.interfaceId)
+    expect(mocks.native.status.interfaceId).not.toBe(previous.interfaceId)
+    expect(mocks.native.status.routes).toEqual(previous.routes)
+    expect(mocks.native.status.ipv4Addrs).toEqual(previous.ipv4Addrs)
+    expect(mocks.setTunFd).toHaveBeenLastCalledWith(1, ['A', 'B'], mocks.native.status.interfaceId, true)
+    await vpn.onNetworkInstanceUpdate('B')
+    expect(mocks.startVpn).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['A', 'B'])('rechecks the actual default owner after a get/attach race with next owner %s', async (nextOwner) => {
+    setConfig('A')
+    setConfig('B')
+    setReady('A', '10.0.0.1')
+    setReady('B', '10.0.1.1')
+    mocks.configs.get('A')!.auto_exit_node_group = 'exits'
+    mocks.vpnSettings.committed = { mode: 'all', packages: [] }
+    const actual = { ...makeMobileTunConfig(['A', 'B'], true), ipv4_default_instance_id: 'B' }
+    mocks.setTunFd.mockResolvedValueOnce(actual)
+    const vpn = await loadVpnModule()
+    await vpn.syncMobileVpnService('running')
     expect(mocks.startVpn).toHaveBeenCalledOnce()
+
+    delete mocks.configs.get('A')!.auto_exit_node_group
+    mocks.configs.get(nextOwner)!.auto_exit_node_group = 'exits'
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mocks.getMobileTunConfig).toHaveBeenCalledTimes(2)
+    expect(mocks.startVpn).toHaveBeenCalledTimes(nextOwner === 'A' ? 2 : 1)
+  })
+
+  it('keeps the previous interface and reports the native full-routing conflict', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.onNetworkInstanceChange('A')
+    mocks.getMobileTunConfig.mockResolvedValueOnce({
+      instance_ids: [], addresses: [], routes: [],
+      rejected: [{ instance_id: 'A', error: 'ambiguous default route' }],
+    })
+
+    await expect(vpn.applyMobileVpnAppSettings({ mode: 'all', packages: [] }))
+      .resolves.toEqual({ status: 'failed', error: 'A: ambiguous default route', unavailablePackages: [] })
     expect(mocks.stopVpn).not.toHaveBeenCalled()
+    expect(mocks.native.status.routes).toEqual(['10.0.0.0/24'])
+  })
+
+  it('does not confirm a full VPN whose default route disappeared during attachment', async () => {
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    mocks.vpnSettings.committed = { mode: 'all', packages: [] }
+    mocks.setTunFd.mockResolvedValueOnce(makeMobileTunConfig(['A']))
+    const vpn = await loadVpnModule()
+
+    await expect(vpn.syncMobileVpnService('running')).rejects.toThrow('default VPN route')
+    expect(mocks.confirmVpnAttachment).not.toHaveBeenCalled()
+    expect(mocks.stopVpn).toHaveBeenCalledOnce()
   })
 
   it('leaves the current interface and committed preference intact on invalid or unapproved changes', async () => {
@@ -1005,6 +1117,10 @@ describe('Android app policy', () => {
       .resolves.toEqual({ status: 'saved', unavailablePackages: [] })
     expect(mocks.vpnSettings.committed).toEqual(settings)
     expect(mocks.startVpn).not.toHaveBeenCalled()
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    await vpn.syncMobileVpnService('running')
+    expect(mocks.native.status.routes).toContain('0.0.0.0/0')
   })
 
   it('waits for the matching native stop and ignores an old stop or start after replacement', async () => {
@@ -1051,7 +1167,7 @@ describe('Android app policy', () => {
     expect(mocks.stopVpn).toHaveBeenCalledWith(interfaceId)
 
     await mocks.listeners.get('vpn_service_start')?.({ fd: 90, interfaceId })
-    expect(mocks.setTunFd).not.toHaveBeenCalledWith(90, expect.anything(), expect.anything())
+    expect(mocks.setTunFd.mock.calls.some(([fd]) => fd === 90)).toBe(false)
   })
 
   it('applies the saved policy on retry after the previous native interface stops', async () => {
