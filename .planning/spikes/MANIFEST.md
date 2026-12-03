@@ -14,6 +14,7 @@
 - Сравнивать чистый путь и полный запрет UDP с контрольными HTTPS и HTTP/3.
 - Для DPI-3 проверить Chromium и EasyTier на общем WSS-входе, сопоставить TLS и обмен после Upgrade на отложенных сессиях.
 - Измерить вклад padding и изменения заголовка допуска по отдельности. Для TCP и WSS проверить бюджеты по p95 старта, полезной скорости и внешним байтам на коротких и объёмных передачах.
+- Для решения о поочерёдном обновлении сравнить обе смешанные WSS-пары с однородными контролями. Зафиксировать HTTP 101, допуск у обоих узлов и целостность двусторонней передачи через TUN.
 
 ## Spikes
 
@@ -30,3 +31,4 @@
 | 009 | dpi-transport-resilience | [browser-wss](009-browser-wss/README.md) | comparison | В 80 WSS-соединениях EasyTier и 500 браузерных сессиях результат зависел от ревизии и размеров сообщений приложения. Перенос на сети операторов открыт. | PARTIAL | dpi, wss, chromium, metadata |
 | 010 | dpi-transport-resilience | [padding-admission](010-padding-admission/README.md) | standard | Padding добавил по медиане 3,6% байтов TCP и 5,4% WSS. На 90 кадрах допуска число ненулевых полей peer ID снизилось со 159 до 0. | VALIDATED | dpi, padding, transport, metadata |
 | 011 | dpi-transport-resilience | [transport-cost](011-transport-cost/README.md) | comparison | Все 508 измерений TCP и WSS завершились успешно, обе серии уложились в бюджет. Дополнительно прошли 4 передачи по 4 ГиБ в каждую сторону. | VALIDATED | dpi, cost, tcp, wss |
+| 012 | dpi-transport-resilience | [wss-version-compat](012-wss-version-compat/README.md) | comparison | Поочерёдное обновление WSS с `33aa1cec` на `97754601` прерывает связь. Обе смешанные пары прошли HTTP 101 в 5/5 попыток и образовали туннель в 0/5. Обе однородные пары доставили данные в 5/5. | INVALIDATED | wss, admission, interop, upgrade |

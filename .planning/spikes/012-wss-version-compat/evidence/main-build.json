@@ -1,0 +1,26 @@
+{
+  "source": "33aa1cecb4b62fd90fee953bc4a23c4bc97b05f4",
+  "git_tree": "5ee4ab7053e3229bf4a2b3a32f03dc60ce722de4",
+  "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+  "target": "aarch64-unknown-linux-musl",
+  "profile": "release",
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg"
+  ],
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "zig": "0.14.1",
+  "offline": true,
+  "locked": true,
+  "version_string_prefix": "2.7.1-33aa1cec",
+  "executables": {
+    "easytier-core": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac",
+    "easytier-cli": "201137c54bc4ae9d13d2b8bcf5a94f673781c79c39734f8ab6f0de3fc23bf6d1"
+  },
+  "build_log_sha256": "b955b573121de7e3142758b5cbbabf8ad29ae665cabe45f599a8ed0e9005a377",
+  "build_command": "cargo --config $BUILD_DIR/offline.toml build --manifest-path $BUILD_DIR/src/Cargo.toml --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir $BUILD_DIR/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+  "cross_toolchain": "Same Zig compiler wrappers, static MUSL sysroot, and KCP headers as spikes 003 and 011.",
+  "registry": "Cargo local-registry prepared from the offline cache. Cached registry archive SHA-256 values were checked against the unchanged Cargo.lock. Git dependencies were resolved from the existing offline cache."
+}
