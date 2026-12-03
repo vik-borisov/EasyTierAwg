@@ -1,6 +1,7 @@
 pub mod discovery;
 mod group;
 mod history;
+mod wss_dial;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -430,9 +431,14 @@ impl ManualConnectorOptions {
 struct RetryBackoff {
     retry_at: time::Instant,
     delay: Duration,
+    consecutive_failures: usize,
 }
 
 impl RetryBackoff {
+    fn failure_count(previous: Option<&Self>) -> usize {
+        previous.map_or(0, |previous| previous.consecutive_failures)
+    }
+
     fn after_failure(previous: Option<&Self>, interval: Duration) -> Self {
         let delay = previous
             .map_or(interval, |previous| previous.delay.saturating_mul(2))
@@ -440,6 +446,7 @@ impl RetryBackoff {
         Self {
             retry_at: time::Instant::now() + delay,
             delay,
+            consecutive_failures: Self::failure_count(previous).wrapping_add(1),
         }
     }
 }
@@ -455,6 +462,10 @@ pub(crate) struct ManualConnectorState {
 }
 
 impl ManualConnectorState {
+    fn retry_failure_count(&self, url: &Url) -> usize {
+        RetryBackoff::failure_count(self.state_lock.lock().unwrap().get(url))
+    }
+
     pub(super) fn manages_peer(&self, peer: crate::config::PeerId) -> bool {
         self.groups
             .lock()
@@ -828,7 +839,9 @@ where
                     let reservation = ReconnectReservation::new(data.state.clone(), url.clone());
                     reconnect_tasks.spawn(async move {
                         let interval = task_data.options.reconnect_interval;
-                        reservation.record_result(reconnect(task_data, url, None).await, interval);
+                        let failures = task_data.state.retry_failure_count(&url);
+                        let result = reconnect(task_data, url, None, failures).await;
+                        reservation.record_result(result, interval);
                     });
                 }
             }
@@ -1018,6 +1031,7 @@ async fn reconnect<H>(
     data: Arc<ManualConnectorData<H>>,
     url: Url,
     attempt: Option<(&group::PeerGroup, u64)>,
+    consecutive_failures: usize,
 ) -> anyhow::Result<()>
 where
     H: ManualConnectorHost,
@@ -1069,6 +1083,7 @@ where
             started_at,
             connect_timeout,
             attempt,
+            consecutive_failures,
         )
         .await
         {
@@ -1089,6 +1104,7 @@ async fn reconnect_with_ip_version<H>(
     started_at: Instant,
     connect_timeout: Duration,
     attempt: Option<(&group::PeerGroup, u64)>,
+    consecutive_failures: usize,
 ) -> anyhow::Result<()>
 where
     H: ManualConnectorHost,
@@ -1117,6 +1133,8 @@ where
     let transport = (endpoint.url.scheme() != "ring" && !uses_external_tunnel)
         .then(|| ManualTransport::from_url(&endpoint.url))
         .transpose()?;
+    let recover_wss_address = requested_url.scheme() == "wss"
+        && matches!(endpoint.url.host(), Some(url::Host::Domain(_)));
     let resolved = match transport {
         None | Some(ManualTransport::ByteStream) => None,
         Some(transport) => Some(
@@ -1124,15 +1142,38 @@ where
                 let peer_manager = data.peer_manager.upgrade().ok_or_else(|| {
                     anyhow::anyhow!("peer manager is gone, cannot resolve connector")
                 })?;
-                let remote_addr = resolve_remote_addr(
-                    peer_manager.as_ref(),
-                    data.host.as_ref(),
-                    data.dns.as_ref(),
-                    &endpoint.url,
-                    manual_default_port(&endpoint.url),
-                    data.options.socket_context(transport, ip_version),
-                )
-                .await?;
+                let context = data.options.socket_context(transport, ip_version);
+                let default_port = manual_default_port(&endpoint.url);
+                let check_target = |addr| {
+                    if let Some(group) = group {
+                        group.check_target(&requested_url, addr)?;
+                    }
+                    Ok(())
+                };
+                let (remote_addr, fallback_addrs) = if recover_wss_address {
+                    let addrs = resolve_remote_addrs(
+                        peer_manager.as_ref(),
+                        data.host.as_ref(),
+                        data.dns.as_ref(),
+                        &endpoint.url,
+                        default_port,
+                        context,
+                        true,
+                    )
+                    .await?;
+                    wss_dial::select_targets(addrs, consecutive_failures, check_target)?
+                } else {
+                    let addr = resolve_remote_addr(
+                        peer_manager.as_ref(),
+                        data.host.as_ref(),
+                        data.dns.as_ref(),
+                        &endpoint.url,
+                        default_port,
+                        context,
+                    )
+                    .await?;
+                    (addr, Vec::new())
+                };
                 let bind_addrs = if data.options.bind_device
                     && data.options.allow_interface_bind
                     && transport.supports_interface_bind()
@@ -1147,10 +1188,10 @@ where
                 } else {
                     Vec::new()
                 };
-                if let Some(group) = group {
-                    group.check_target(&requested_url, remote_addr)?;
+                if !recover_wss_address {
+                    check_target(remote_addr)?;
                 }
-                Ok((remote_addr, bind_addrs))
+                Ok((remote_addr, fallback_addrs, bind_addrs))
             })
             .await?,
         ),
@@ -1199,17 +1240,28 @@ where
         }
         let transport = transport.expect("non-Ring endpoint should have a transport");
         let connected = match resolved {
-            Some((remote_addr, bind_addrs)) => {
+            Some((remote_addr, fallback_addrs, bind_addrs)) => {
                 interface_connect_pending = !bind_addrs.is_empty();
-                let result = connect_resolved(
-                    data.host.clone(),
-                    transport,
-                    remote_addr,
-                    bind_addrs,
-                    data.options.tcp_bind.clone(),
-                    data.options.udp_bind.clone(),
-                )
-                .await;
+                let dial = |addr, bind_addrs| {
+                    connect_resolved(
+                        data.host.clone(),
+                        transport,
+                        addr,
+                        bind_addrs,
+                        data.options.tcp_bind.clone(),
+                        data.options.udp_bind.clone(),
+                    )
+                };
+                let result = if fallback_addrs.is_empty() {
+                    dial(remote_addr, bind_addrs).await
+                } else {
+                    // This races TCP connects only. The existing upgrade below
+                    // uses the original URL and runs once on the selected socket.
+                    wss_dial::connect(remote_addr, fallback_addrs, |addr| {
+                        dial(addr, bind_addrs.clone())
+                    })
+                    .await
+                };
                 interface_connect_pending = false;
                 result?
             }
@@ -1292,9 +1344,30 @@ where
     H: ManualConnectorHost,
 {
     let ip_version = context.ip_version;
+    resolve_remote_addrs(peer_manager, host, dns, url, default_port, context, false)
+        .await?
+        .choose(&mut rand::thread_rng())
+        .copied()
+        .ok_or_else(|| TunnelError::NoDnsRecordFound(ip_version).into())
+}
+
+async fn resolve_remote_addrs<H>(
+    peer_manager: &PeerManagerCore,
+    host: &H,
+    dns: &dyn DnsResolver,
+    url: &Url,
+    default_port: u16,
+    context: SocketContext,
+    allow_address_recovery: bool,
+) -> anyhow::Result<Vec<SocketAddr>>
+where
+    H: ManualConnectorHost,
+{
+    let ip_version = context.ip_version;
     let addrs = resolve_url_addrs(url, default_port, context.clone(), dns).await?;
     let mut usable = Vec::new();
     let mut rejected_reason = None;
+    let mut source_error = None;
     for addr in addrs {
         let SocketAddr::V6(v6_addr) = addr else {
             usable.push(addr);
@@ -1317,6 +1390,7 @@ where
                 ));
             }
             Ok(_) => usable.push(addr),
+            Err(error) if allow_address_recovery => source_error = Some(error),
             Err(error) => return Err(error),
         }
     }
@@ -1325,12 +1399,12 @@ where
         if let Some(reason) = rejected_reason {
             anyhow::bail!("{reason}, refusing overlay-backed underlay connection");
         }
+        if let Some(error) = source_error {
+            return Err(error);
+        }
         return Err(TunnelError::NoDnsRecordFound(ip_version).into());
     }
-    usable
-        .choose(&mut rand::thread_rng())
-        .copied()
-        .ok_or_else(|| TunnelError::NoDnsRecordFound(ip_version).into())
+    Ok(usable)
 }
 
 pub(crate) async fn collect_bind_addrs<H>(
@@ -1485,13 +1559,17 @@ mod tests {
         let finish = |url: &Url, result| {
             ReconnectReservation::new(state.clone(), url.clone()).record_result(result, tick);
         };
+        let failures = |url: &Url| state.retry_failure_count(url);
         state.connectors.insert(peer.clone());
         assert_eq!(due(), BTreeSet::from([peer.clone()]));
-        for seconds in [1, 2, 4, 8, 16, 32, 60, 60] {
+        assert_eq!(failures(&peer), 0);
+        for (index, seconds) in [1, 2, 4, 8, 16, 32, 60, 60].into_iter().enumerate() {
             finish(&peer, Err(anyhow::anyhow!("offline")));
+            assert_eq!(failures(&peer), index + 1);
             if seconds == 8 {
                 state.connectors.insert(other.clone());
                 assert_eq!(due(), BTreeSet::from([other.clone()]));
+                assert_eq!(failures(&other), 0);
                 finish(&other, Ok(()));
             }
             let due_peer = || take_dead_connectors_for_reconnect(&state, |url| url == &other);
@@ -1501,9 +1579,11 @@ mod tests {
             assert_eq!(due_peer(), BTreeSet::from([peer.clone()]));
         }
         finish(&peer, Ok(()));
+        assert_eq!(failures(&peer), 0);
         let due_peer = || take_dead_connectors_for_reconnect(&state, |url| url == &other);
         assert_eq!(due_peer(), BTreeSet::from([peer.clone()]));
         finish(&peer, Err(anyhow::anyhow!("offline again")));
+        assert_eq!(failures(&peer), 1);
         tokio::time::advance(tick).await;
         assert_eq!(due_peer(), BTreeSet::from([peer]));
     }

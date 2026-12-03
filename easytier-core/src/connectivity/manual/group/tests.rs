@@ -39,6 +39,7 @@ fn caps_pending_dials_and_prefers_distinct_transports() {
         RetryBackoff {
             retry_at: now + MAX_RECONNECT_DELAY,
             delay: MAX_RECONNECT_DELAY,
+            consecutive_failures: 1,
         },
     );
     assert_eq!(
@@ -87,6 +88,40 @@ fn network_change_keeps_slots_reserved_until_old_dials_stop() {
     let state = group.state.lock().unwrap();
     assert_eq!(state.pending.len(), 1);
     assert!(state.retries.is_empty());
+}
+
+#[test]
+fn address_retry_counts_follow_group_endpoint_backoff() {
+    let primary = url("wss://primary.test:443/peer");
+    let other = url("wss://other.test:443/peer");
+    let group = Arc::new(PeerGroup::new(
+        primary.clone(),
+        vec![other.clone()],
+        &Default::default(),
+    ));
+    let failures = |url| RetryBackoff::failure_count(group.state.lock().unwrap().retries.get(url));
+    let first = "192.0.2.1:443".parse().unwrap();
+    let second = "192.0.2.2:443".parse().unwrap();
+    let targets = || {
+        super::super::wss_dial::select_targets(vec![first, second], failures(&primary), |_| Ok(()))
+            .unwrap()
+    };
+    assert_eq!(targets(), (first, vec![second]));
+    for expected in 1..=4 {
+        drop(DialReservation {
+            group: group.clone(),
+            url: primary.clone(),
+            failure: Some(MAX_RECONNECT_DELAY),
+            epoch: 0,
+        });
+        assert_eq!(failures(&primary), expected);
+        assert_eq!(failures(&other), 0);
+        assert_eq!(targets(), ([first, second][expected % 2], Vec::new()));
+    }
+
+    group.network_path_changed();
+    assert_eq!(failures(&primary), 0);
+    assert_eq!(targets(), (first, vec![second]));
 }
 
 #[test]
@@ -486,6 +521,9 @@ async fn unreachable_unpinned_legacy_seed_can_restart_with_a_new_peer_id() {
         state.peer_id = Some(previous.my_peer_id());
         state.advertised = vec![withdrawn.clone()];
         state.confirmed = vec![withdrawn];
+        state
+            .retries
+            .insert(primary.clone(), RetryBackoff::after_failure(None, STAGGER));
     }
     let (incoming, outgoing) = create_ring_tunnel_pair();
     let (_, result) = tokio::join!(
@@ -493,6 +531,7 @@ async fn unreachable_unpinned_legacy_seed_can_restart_with_a_new_peer_id() {
         group.admit(&client, associate(outgoing, primary.clone()), &primary, 0)
     );
     assert_eq!(result.unwrap().0, restarted.my_peer_id());
+    assert!(group.state.lock().unwrap().retries.is_empty());
     assert_eq!(group.confirmed(), vec![primary]);
     client.clear_resources().await;
     previous.clear_resources().await;

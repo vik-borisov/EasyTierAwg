@@ -314,6 +314,7 @@ impl PeerGroup {
             return;
         };
         state.path_needs_probe = false;
+        let failures = RetryBackoff::failure_count(state.retries.get(&url));
         let mut reservation = DialReservation {
             group: self.clone(),
             url: url.clone(),
@@ -329,7 +330,7 @@ impl PeerGroup {
                 biased;
                 _ = group.cancel.cancelled() => (),
                 _ = path_cancel.cancelled() => (),
-                result = reconnect(data, url, Some((&group, reservation.epoch))) => {
+                result = reconnect(data, url, Some((&group, reservation.epoch)), failures) => {
                     if let Err(error) = result {
                         tracing::debug!(primary = %group.primary, endpoint = %reservation.url, %error, "peer endpoint unavailable");
                         reservation.failure = Some(interval);
