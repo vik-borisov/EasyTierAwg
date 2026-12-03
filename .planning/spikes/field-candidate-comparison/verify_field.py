@@ -83,6 +83,36 @@ def validate_arms(arms):
             "arms have the same build and configuration")
 
 
+def spike_013_mismatch(arms, addresses):
+    spikes = Path(__file__).resolve().parents[1]
+    experiment = spikes / "013-wss-address-recovery"
+    manifests = {
+        "main": spikes / "012-wss-version-compat/evidence/main-build.json",
+        "candidate": experiment / "evidence/candidate-build.json",
+    }
+    pins = {}
+    for role, path in manifests.items():
+        build = json.loads(path.read_text())
+        pins[role] = {"revision": build["source"], "patch_sha256": build.get("patch_sha256"),
+                      "core_sha256": build["executables"]["easytier-core"],
+                      "cli_sha256": build["executables"]["easytier-cli"]}
+    require(pins["candidate"]["patch_sha256"] == hashlib.sha256((experiment / "candidate.patch").read_bytes()).hexdigest(),
+            "GSD 013 manifest disagrees with candidate.patch")
+    if not any(n >= 2 for n in Counter(addr.version for addr in addresses).values()):
+        return "no_same_family_address_alternative"
+    if arms["main"]["config_sha256"] != arms["candidate"]["config_sha256"]:
+        return "different_field_configurations"
+    for role, arm in arms.items():
+        if set(arm["transports"]) != {"wss"}:
+            return "unexpected_field_transport"
+        for side, node in arm["nodes"].items():
+            observed = {key: node.get(key) for key in pins[role]}
+            allowed = (pins[role], pins["main"]) if side == "ingress" else (pins[role],)
+            if observed not in allowed:
+                return f"{role}/{side}/build_differs_from_gsd_013"
+    return None
+
+
 def order_for_window(seed, count):
     ranked = sorted(range(count), key=lambda index: hashlib.sha256(f"{seed}/{index}".encode()).digest())
     main_first = set(ranked[: (count + 1) // 2])
@@ -117,8 +147,9 @@ def artifact_span(record):
 
 
 class Evidence:
-    def __init__(self, root, windows):
+    def __init__(self, root, windows, *, check_binaries=False):
         self.root = root.resolve()
+        self.check_binaries = check_binaries
         self.references = defaultdict(list)
         self.shared = {}
         self.conflicts = set()
@@ -153,7 +184,7 @@ class Evidence:
             self.shared[path] = artifact
         return artifact
 
-    def issue(self, proofs, attempt_id):
+    def issue(self, proofs, attempt_id, nodes):
         if not isinstance(proofs, dict) or set(proofs) != set(SIDES):
             return "missing_or_corrupt_endpoint_evidence"
         for side, record in proofs.items():
@@ -173,6 +204,12 @@ class Evidence:
             markers = [line for line in lines if line.startswith(b"attempt_id=")]
             if markers != [f"attempt_id={attempt_id} side={side}".encode()]:
                 return "evidence_not_bound_to_attempt"
+            if self.check_binaries:
+                for key in ("core_sha256", "cli_sha256"):
+                    prefix = f"{key}=".encode()
+                    recorded = [line[len(prefix):] for line in lines if line.startswith(prefix)]
+                    if recorded != [nodes[side][key].encode()]:
+                        return f"{side}/{key}_differs_from_binary_evidence"
         return None
 
 
@@ -218,7 +255,7 @@ def attempt_outcome(record, arm, scope, expected_scope, addresses, evidence, win
         return "ineligible", "different_or_unconfirmed_build"
     if any(record.get(key) is not True for key in ("cold_session", "listener_ready", "explicit_peer_checked")):
         return "ineligible", "unconfirmed_fresh_session_listener_or_peer"
-    if issue := evidence.issue(record.get("artifacts"), record["id"]):
+    if issue := evidence.issue(record.get("artifacts"), record["id"], arm["nodes"]):
         return "ineligible", issue
 
     observed = record.get("outcome")
@@ -317,7 +354,8 @@ def inspect_window(window, arms, scope, evidence, seen_pairs, seen_attempts):
     }
 
 
-def evaluate(document, evidence):
+def evaluate(document, evidence, *, spike=None):
+    require(spike in (None, "013"), "unknown spike profile")
     kind, windows = document["kind"], document["windows"]
     require(type(document["schema"]) is int and document["schema"] == 1 and kind in ("field", "fixture", "offline"),
             "expected schema 1 and a field, fixture, or offline kind")
@@ -326,11 +364,14 @@ def evaluate(document, evidence):
     result = {"kind": kind, "windows": [], "operator_attribution": "unestablished",
               "pairs_recorded": sum(len(window["pairs"]) for window in windows),
               "minimum_gain_pp_per_window": MIN_GAIN_PP, "maximum_pair_start_gap_seconds": MAX_PAIR_SECONDS}
+    if spike:
+        result["spike"] = spike
     if not any(window["pairs"] for window in windows):
         return dict(result, verdict="NO_DATA", reason="no_observed_pairs")
 
     scope, arms = document["scope"], document["arms"]
-    require(bool(address_set(scope["owned_ips"])) and valid(scope["authenticated_peer"], SHA),
+    addresses = address_set(scope["owned_ips"])
+    require(bool(addresses) and valid(scope["authenticated_peer"], SHA),
             "declare the owned IP set and authenticated peer fingerprint")
     require(set(scope["tun"]) == set(SIDES), "declare both TUN addresses and devices")
     for tun in scope["tun"].values():
@@ -338,7 +379,11 @@ def evaluate(document, evidence):
         require(valid(tun["device"], LABEL), "invalid TUN interface")
     require(scope["tun"]["client"]["ip"] != scope["tun"]["ingress"]["ip"], "TUN addresses must differ")
     validate_arms(arms)
-    evidence = Evidence(evidence, windows)
+    if spike == "013":
+        mismatch = spike_013_mismatch(arms, addresses)
+        if mismatch:
+            return dict(result, verdict="INELIGIBLE", reason=mismatch)
+    evidence = Evidence(evidence, windows, check_binaries=spike == "013")
     seen_pairs, seen_attempts = set(), set()
     times = []
     for window in windows:
@@ -370,11 +415,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", nargs="?", type=Path)
     parser.add_argument("--evidence-dir", type=Path, help="directory of referenced evidence files, defaults to observations directory")
+    parser.add_argument("--spike", choices=("013",), help="bind observations to the measured spike builds and configuration conditions")
     parser.add_argument("--plan", nargs=2, type=int, metavar=("PAIRS", "SEED"), help="print a predeclared balanced trial order")
     args = parser.parse_args()
     if args.plan is not None:
         count, seed = args.plan
-        if args.observations or args.evidence_dir or count < MIN_PAIRS:
+        if args.observations or args.evidence_dir or args.spike or count < MIN_PAIRS:
             parser.error("--plan requires at least 20 trials and no input or evidence directory")
         print(json.dumps(order_for_window(seed, count)))
         return 0
@@ -382,7 +428,7 @@ def main():
         parser.error("provide observations or --plan PAIRS SEED")
     try:
         doc = json.loads(args.observations.read_text(encoding="utf-8"))
-        result = evaluate(doc, (args.evidence_dir or args.observations.parent).resolve())
+        result = evaluate(doc, (args.evidence_dir or args.observations.parent).resolve(), spike=args.spike)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(3, f"Invalid field observations: {error}\n")
     print(json.dumps(result, indent=2, sort_keys=True))

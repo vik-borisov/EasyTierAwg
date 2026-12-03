@@ -1,5 +1,7 @@
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
+import json
 from pathlib import Path
 import runpy
 import tempfile
@@ -71,6 +73,48 @@ def example(root, *, wins=(4, 4), main_failed=4, kind="fixture", count=20, timeo
         windows.append({"id": window_id, "seed": seed, "planned_pairs": count, "pairs": pairs,
                         "starts_at": start.isoformat(), "ends_at": (start + timedelta(seconds=count * 12 + 60)).isoformat()})
     return {"schema": 1, "kind": kind, "scope": scope, "arms": builds, "windows": windows}
+
+
+def sync_013_build_evidence(root, document):
+    for window in document["windows"]:
+        for pair in window["pairs"]:
+            for arm, attempt in pair["attempts"].items():
+                build = document["arms"][arm]
+                attempt["build"] = deepcopy({key: build[key] for key in ("nodes", "config_sha256")})
+                for side, artifact in attempt["artifacts"].items():
+                    node = build["nodes"][side]
+                    data = (
+                        f"attempt_id={attempt['id']} side={side}\n"
+                        f"core_sha256={node['core_sha256']}\n"
+                        f"cli_sha256={node['cli_sha256']}\n"
+                        "synthetic observation\n"
+                    ).encode()
+                    (root / artifact["path"]).write_bytes(data)
+                    artifact["sha256"] = hashlib.sha256(data).hexdigest()
+
+
+def example_013(root):
+    spikes = Path(__file__).resolve().parents[1]
+    filenames = {
+        "main": spikes / "012-wss-version-compat/evidence/main-build.json",
+        "candidate": spikes / "013-wss-address-recovery/evidence/candidate-build.json",
+    }
+    pins = {}
+    for arm, path in filenames.items():
+        manifest = json.loads(path.read_text())
+        pins[arm] = {
+            "revision": manifest["source"],
+            "core_sha256": manifest["executables"]["easytier-core"],
+            "cli_sha256": manifest["executables"]["easytier-cli"],
+        }
+        if arm == "candidate":
+            pins[arm]["patch_sha256"] = manifest["patch_sha256"]
+
+    document = example(root, kind="field")
+    for arm in ARMS:
+        document["arms"][arm]["nodes"] = {"client": dict(pins[arm]), "ingress": dict(pins["main"])}
+    sync_013_build_evidence(root, document)
+    return document
 
 
 class FieldComparisonTests(unittest.TestCase):
@@ -210,6 +254,115 @@ class FieldComparisonTests(unittest.TestCase):
         self.assertIn(reason, evaluate(document, self.root)["windows"][0]["excluded_observations_by_reason"])
         second["artifacts"]["client"] = identity
         self.assertIn(reason, evaluate(document, self.root)["windows"][0]["excluded_observations_by_reason"])
+
+    def test_spike_013_accepts_manifest_builds_with_either_pinned_ingress(self):
+        known = example_013(self.root)
+        for ingress_build in ARMS:
+            with self.subTest(ingress_build=ingress_build):
+                document = deepcopy(known)
+                arm = document["arms"]["candidate"]
+                arm["nodes"]["ingress"] = dict(document["arms"][ingress_build]["nodes"]["client"])
+                sync_013_build_evidence(self.root, document)
+                result = evaluate(document, self.root, spike="013")
+                self.assertEqual(result["verdict"], "PASS")
+                self.assertEqual([window["gain_pp"] for window in result["windows"]], [20, 20])
+
+    def test_spike_013_no_data_does_not_require_builds(self):
+        document = {"schema": 1, "kind": "offline", "windows": []}
+        self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "NO_DATA")
+
+    def test_spike_013_rejects_consistently_substituted_candidate_pins(self):
+        known = example_013(self.root)
+        replacements = {
+            "revision": "1" * 40,
+            "core_sha256": "2" * 64,
+            "cli_sha256": "3" * 64,
+            "patch_sha256": "4" * 64,
+        }
+        for pin, value in replacements.items():
+            with self.subTest(pin=pin):
+                document = deepcopy(known)
+                document["arms"]["candidate"]["nodes"]["client"][pin] = value
+                sync_013_build_evidence(self.root, document)
+                self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+                self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
+
+    def test_spike_013_rejects_consistently_substituted_main_and_ingress(self):
+        known = example_013(self.root)
+        for wrong_role in ("main", "ingress"):
+            with self.subTest(wrong_role=wrong_role):
+                document = deepcopy(known)
+                arms = document["arms"]
+                if wrong_role == "main":
+                    for node in arms["main"]["nodes"].values():
+                        node["core_sha256"] = "2" * 64
+                else:
+                    arms["candidate"]["nodes"]["ingress"]["core_sha256"] = "2" * 64
+                sync_013_build_evidence(self.root, document)
+                self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+                self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
+
+    def test_spike_013_requires_identical_configuration_and_only_wss(self):
+        known = example_013(self.root)
+        cases = (
+            ("candidate", "config_sha256", "7" * 64),
+            ("main", "transports", ["wss", "quic"]),
+            ("candidate", "transports", ["wss", "quic"]),
+        )
+        for arm, field, value in cases:
+            with self.subTest(arm=arm, field=field):
+                document = deepcopy(known)
+                document["arms"][arm][field] = value
+                sync_013_build_evidence(self.root, document)
+                self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+                self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
+
+    def test_spike_013_rejects_wrong_binary_sha_in_attempt_log(self):
+        document = example_013(self.root)
+        trial = document["windows"][0]["pairs"][0]["attempts"]["candidate"]
+        artifact = trial["artifacts"]["client"]
+        path = self.root / artifact["path"]
+        original = path.read_bytes()
+        node = trial["build"]["nodes"]["client"]
+        for field in ("core_sha256", "cli_sha256"):
+            with self.subTest(field=field):
+                edited = original.replace(f"{field}={node[field]}\n".encode(),
+                                          f"{field}={'f' * 64}\n".encode())
+                self.assertNotEqual(edited, original)
+                path.write_bytes(edited)
+                artifact["sha256"] = hashlib.sha256(edited).hexdigest()
+                self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+                self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
+
+    def test_spike_013_requires_one_marker_for_each_binary_in_attempt_log(self):
+        document = example_013(self.root)
+        trial = document["windows"][0]["pairs"][0]["attempts"]["candidate"]
+        artifact = trial["artifacts"]["ingress"]
+        path = self.root / artifact["path"]
+        original = path.read_bytes()
+        marker = f"cli_sha256={trial['build']['nodes']['ingress']['cli_sha256']}\n".encode()
+        cases = {"absent": original.replace(marker, b""), "duplicate": original + marker}
+        for case, edited in cases.items():
+            with self.subTest(case=case):
+                self.assertNotEqual(edited, original)
+                path.write_bytes(edited)
+                artifact["sha256"] = hashlib.sha256(edited).hexdigest()
+                self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+                self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
+
+    def test_spike_013_requires_two_owned_addresses_even_with_consistent_observations(self):
+        document = example_013(self.root)
+        address = document["scope"]["owned_ips"][0]
+        document["scope"]["owned_ips"] = [address]
+        for window in document["windows"]:
+            for pair in window["pairs"]:
+                for attempt in pair["attempts"].values():
+                    attempt["resolved_ips"] = [address]
+                    attempt["attempted_ips"] = [address]
+                    if "selected" in attempt:
+                        attempt["selected"]["destination_ip"] = address
+        self.assertEqual(evaluate(document, self.root)["verdict"], "PASS")
+        self.assertEqual(evaluate(document, self.root, spike="013")["verdict"], "INELIGIBLE")
 
 
 if __name__ == "__main__":
