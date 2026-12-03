@@ -33,13 +33,13 @@
 
 ## Traceability
 
-Привязка требований v1 к фазам заполняется при создании дорожной карты GSD.
+У каждого требования одна основная фаза. В фазе 1 проверяется методика расчёта COST-01. Каждый кандидат в фазах 2–4 проходит проверку бюджетов на собственных результатах. [Дорожная карта](ROADMAP.md)
 
 | Requirement | Phase | Status |
 | --- | --- | --- |
-| LAB-01 | — | Pending |
-| LAB-02 | — | Pending |
-| WSS-01 | — | Pending |
-| AWG-01 | — | Pending |
-| QUIC-01 | — | Pending |
-| COST-01 | — | Pending |
+| LAB-01 | Phase 1 | Pending |
+| LAB-02 | Phase 1 | Pending |
+| WSS-01 | Phase 2 | Pending |
+| AWG-01 | Phase 3 | Pending |
+| QUIC-01 | Phase 4 | Pending |
+| COST-01 | Phase 1 | Pending |
