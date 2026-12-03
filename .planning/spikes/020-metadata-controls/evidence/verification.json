@@ -1,0 +1,198 @@
+{
+  "application_messages": 408,
+  "cohorts": {
+    "b1208-boundary-sweep": {
+      "browser_sha256": "a46b3b1e63163fa2d2437fb6ae967cb5a73b50050bca32f1964e6129b6228244",
+      "first_client_record_lengths": {
+        "23": 1,
+        "24": 1,
+        "39": 1,
+        "55": 1,
+        "71": 1,
+        "87": 1,
+        "103": 1,
+        "119": 1,
+        "148": 1,
+        "151": 1,
+        "152": 1,
+        "153": 1
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 1,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 1,
+          "hello": 0
+        }
+      },
+      "pattern": "boundary-sweep",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1208-bulk": {
+      "browser_sha256": "a46b3b1e63163fa2d2437fb6ae967cb5a73b50050bca32f1964e6129b6228244",
+      "first_client_record_lengths": {
+        "4121": 12
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 0,
+          "hello": 0
+        }
+      },
+      "pattern": "bulk",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1208-header64": {
+      "browser_sha256": "a46b3b1e63163fa2d2437fb6ae967cb5a73b50050bca32f1964e6129b6228244",
+      "first_client_record_lengths": {
+        "87": 12
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 12,
+          "hello": 0
+        }
+      },
+      "pattern": "header64",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1208-small-events": {
+      "browser_sha256": "a46b3b1e63163fa2d2437fb6ae967cb5a73b50050bca32f1964e6129b6228244",
+      "first_client_record_lengths": {
+        "31": 3,
+        "35": 3,
+        "39": 3,
+        "47": 3
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 0,
+          "hello": 0
+        }
+      },
+      "pattern": "small-events",
+      "sessions": 12,
+      "verified_application_messages": 60
+    },
+    "b1248-boundary-sweep": {
+      "browser_sha256": "77d8278b1ac9d0687fad4e817ea83023ede09b1deef36e1864b49ba194ac9634",
+      "first_client_record_lengths": {
+        "23": 1,
+        "24": 1,
+        "39": 1,
+        "55": 1,
+        "71": 1,
+        "87": 1,
+        "103": 1,
+        "119": 1,
+        "148": 1,
+        "151": 1,
+        "152": 1,
+        "153": 1
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 1,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 1,
+          "hello": 0
+        }
+      },
+      "pattern": "boundary-sweep",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1248-bulk": {
+      "browser_sha256": "77d8278b1ac9d0687fad4e817ea83023ede09b1deef36e1864b49ba194ac9634",
+      "first_client_record_lengths": {
+        "4121": 12
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 0,
+          "hello": 0
+        }
+      },
+      "pattern": "bulk",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1248-header64": {
+      "browser_sha256": "77d8278b1ac9d0687fad4e817ea83023ede09b1deef36e1864b49ba194ac9634",
+      "first_client_record_lengths": {
+        "87": 12
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 12,
+          "hello": 0
+        }
+      },
+      "pattern": "header64",
+      "sessions": 12,
+      "verified_application_messages": 48
+    },
+    "b1248-small-events": {
+      "browser_sha256": "77d8278b1ac9d0687fad4e817ea83023ede09b1deef36e1864b49ba194ac9634",
+      "first_client_record_lengths": {
+        "31": 3,
+        "35": 3,
+        "39": 3,
+        "47": 3
+      },
+      "fixed_rule_false_positives": {
+        "baseline": {
+          "after_upgrade": 0,
+          "hello": 0
+        },
+        "variant": {
+          "after_upgrade": 0,
+          "hello": 0
+        }
+      },
+      "pattern": "small-events",
+      "sessions": 12,
+      "verified_application_messages": 60
+    }
+  },
+  "distinct_tls_socket_endpoints": 96,
+  "errors": [],
+  "evidence_sha256": {
+    "browsers.json": "2c034df84fd7774c4beb4480b751a862bfd4420ec82613fb8b6ff8db23b6467f",
+    "fixed-rules.json": "93e2abdf907ccbdfc5081369e0df1434242eae450ce859ba895ccaa528f09c03",
+    "manifest.json": "c405c880814fcd1c3ab310e0ae5ea42f019467046ec91c2d0847a22a17054d16",
+    "plan.json": "e11ed2efe5bd2151c7427c0c11c7ccb2a10aeeae0027930f5ee9992815274859",
+    "sessions.jsonl": "c276dd90018027656598aaa1e4b3f7e18d716d02e49b79d334d3894007a20687"
+  },
+  "new_easytier_or_shaping_candidate_measured": false,
+  "ok": true,
+  "scope": "two browser binaries, four synthetic applications, one loopback host and date",
+  "sessions": 96
+}

@@ -1,0 +1,16 @@
+{
+  "final_attempt": "r3",
+  "historical_rules": "fixed-rules.json",
+  "kind": "local-browser-control-corpus",
+  "measurement_manifest": "manifest.json",
+  "new_easytier_or_shaping_candidate_measured": false,
+  "operator_or_cross_date_inference": false,
+  "raw_archive_sha256": "d846015ed6c6ea5fc882c7ed47298c769888f435607dba2c3189d9dd2ddc3a19",
+  "schema": 1,
+  "source_sha256": {
+    "corpus.py": "9f7796c5a7380b8d2d368cd7d2bef5b67cfb56089a4ac8100a931019667f28e1",
+    "run_local.py": "3cdad42e0198a0fa99e323e8b1df3c4fcd170709f843e8eb8aa180bd9c2e500b",
+    "test_control_frames.py": "9c1b23802c627f0e3a09150101e2a0bb42fcf7d06df9c5990681453d59edfa81",
+    "verify.py": "4178fa20afda3c076f77845ed3d57dc2b5aaa80638e04e194c5be8658c62383a"
+  }
+}

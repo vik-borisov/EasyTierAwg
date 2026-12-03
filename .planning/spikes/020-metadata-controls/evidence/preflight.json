@@ -1,0 +1,16 @@
+{
+  "excluded_from_final_corpus": [
+    {
+      "attempt": "r1",
+      "browser_sessions_started": 0,
+      "reason": "system Python lacks TLS 1.3"
+    },
+    {
+      "attempt": "r2",
+      "completed_sessions": 34,
+      "reason": "new frame parser confused decoded payload length 127 with the 64-bit length marker",
+      "resolution": "separate sentinel with elif; run full fresh r3 cohort",
+      "saved_sessions": 35
+    }
+  ]
+}

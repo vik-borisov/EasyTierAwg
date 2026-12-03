@@ -1,0 +1,41 @@
+{
+  "kind": "prior-fixed-rules",
+  "rules": {
+    "baseline": {
+      "after_upgrade": [
+        71
+      ],
+      "hello": [
+        [
+          240,
+          [],
+          [
+            "TLS1.3",
+            "TLS1.2"
+          ]
+        ]
+      ]
+    },
+    "variant": {
+      "after_upgrade": [
+        87
+      ],
+      "hello": [
+        [
+          232,
+          [],
+          [
+            "TLS1.3"
+          ]
+        ]
+      ]
+    }
+  },
+  "source_sha256": {
+    "009-browser-wss/baseline/evidence/sessions.jsonl": "374d21859d2b157f0a66b6e784aa9c4ae803435bb7b0b2857926c83d848f4804",
+    "009-browser-wss/comparison.json": "910de807f1df59fc10a3fbbcd3f1c7e8e10b2e5ed9e822d734a976f6c2f54cfe",
+    "009-browser-wss/variant/evidence/sessions.jsonl": "187349e4259b2bc03fa824d79eb2eb82999390260008a00f861bac7541572df2",
+    "009-browser-wss/verify.py": "2596c925326973e27bc3ba0d76e05b3d96165b9151c8c79405b930d96249b0b7"
+  },
+  "training": "GSD 009 historical train cohorts"
+}

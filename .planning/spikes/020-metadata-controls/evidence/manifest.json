@@ -1,0 +1,21 @@
+{
+  "cert_sha256": "81f975ebc861b886b1f16dab624b6ab4188696dffe29787573dd0643926cacdb",
+  "certificate_spki_pin": "4e5flLuUnAD6VVZitBMTYmNPJHWYvstkk4ISUpYDq+U=",
+  "cohorts": 8,
+  "corpus_sha256": "9f7796c5a7380b8d2d368cd7d2bef5b67cfb56089a4ac8100a931019667f28e1",
+  "edge009_sha256": "88e55e89f63b0af006cbeb19d96c5150cacb33b21f176637c4d210a4662cc7ff",
+  "hostname": "dpi-edge.localhost",
+  "kind": "loopback-control-corpus",
+  "plan_sha256": "e11ed2efe5bd2151c7427c0c11c7ccb2a10aeeae0027930f5ee9992815274859",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "port": 4433,
+  "python": "3.12.12",
+  "rules_sha256": "93e2abdf907ccbdfc5081369e0df1434242eae450ce859ba895ccaa528f09c03",
+  "runner_sha256": "3cdad42e0198a0fa99e323e8b1df3c4fcd170709f843e8eb8aa180bd9c2e500b",
+  "schema": 1,
+  "session_tickets": 0,
+  "sessions_per_cohort": 12,
+  "ssl": "OpenSSL 3.5.4 30 Sep 2025",
+  "started_at": "2026-12-03T12:44:23.175840+00:00",
+  "tls_capture_sha256": "641719cdcd43ac8ab455d99ab6786559d0b442e083e51ec7d223f752a9377ea4"
+}

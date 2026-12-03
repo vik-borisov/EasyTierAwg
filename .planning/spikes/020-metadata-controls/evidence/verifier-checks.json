@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "duplicate_mutation_rejected": true,
+    "frame_regression_tests_passed": true,
+    "payload_mutation_rejected": true,
+    "rules_mutation_rejected": true
+  },
+  "ok": true
+}
