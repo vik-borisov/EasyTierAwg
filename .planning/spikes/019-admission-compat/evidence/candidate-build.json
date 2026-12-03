@@ -1,0 +1,21 @@
+{
+  "base_git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "build_log_sha256": "89bef4c6fe0dd14233abc3cf43da040bc3ced1df3a0d44e7bf7deaef08fbd201",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+  "cli_source": "../014-merged-wss/evidence/merged-build.json",
+  "executables": {
+    "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "easytier-core": "163fad1f116d90d0e849d8290171c51a1e83bd199077ed0f32740f6098993e85"
+  },
+  "features": ["default", "mimalloc", "amneziawg"],
+  "locked": true,
+  "offline": true,
+  "patch_sha256": "8150e81319e5feef7383ede82a3c8f20bac6c7bb63207f9077f327378ab61f87",
+  "patched_peer_conn_sha256": "dfe9fedc31f9470f29c88df64c8bba0c901a85cc6631c3471e7de8cf8f81aa85",
+  "profile": "release",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "zig": "zig 0.14.1"
+}

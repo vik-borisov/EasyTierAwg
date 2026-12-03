@@ -1,0 +1,169 @@
+{
+  "base_to_anonymous_rolling_upgrade_passed": false,
+  "revision": "f3aae41ab55964847e90047597aa58452755aed6",
+  "series": {
+    "main": {
+      "wss": {
+        "arms": {
+          "main-to-main": {
+            "diagnostic_markers": {},
+            "http_101_responses": 3,
+            "ingress_tls_sessions": 3,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 3,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 0,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 3,
+            "trials_with_tls": 3,
+            "trials_with_two_cli_observations": 3
+          },
+          "main-to-privacy": {
+            "diagnostic_markers": {
+              "server/peer handshake headers must be anonymous": 3
+            },
+            "http_101_responses": 9,
+            "ingress_tls_sessions": 9,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 0,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 3,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 3,
+            "trials_with_tls": 3,
+            "trials_with_two_cli_observations": 3
+          },
+          "privacy-to-main": {
+            "diagnostic_markers": {
+              "client/peer handshake headers must be anonymous": 3
+            },
+            "http_101_responses": 9,
+            "ingress_tls_sessions": 9,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 0,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 3,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 3,
+            "trials_with_tls": 3,
+            "trials_with_two_cli_observations": 3
+          },
+          "privacy-to-privacy": {
+            "diagnostic_markers": {},
+            "http_101_responses": 3,
+            "ingress_tls_sessions": 3,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 3,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 0,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 3,
+            "trials_with_tls": 3,
+            "trials_with_two_cli_observations": 3
+          }
+        },
+        "seed": 202612031519,
+        "trials_per_arm": 3
+      }
+    },
+    "replay": {
+      "wss": {
+        "arms": {
+          "main-to-main": {
+            "diagnostic_markers": {},
+            "http_101_responses": 2,
+            "ingress_tls_sessions": 2,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 2,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 0,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 2,
+            "trials_with_tls": 2,
+            "trials_with_two_cli_observations": 2
+          },
+          "main-to-privacy": {
+            "diagnostic_markers": {
+              "server/peer handshake headers must be anonymous": 2
+            },
+            "http_101_responses": 6,
+            "ingress_tls_sessions": 6,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 0,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 2,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 2,
+            "trials_with_tls": 2,
+            "trials_with_two_cli_observations": 2
+          },
+          "privacy-to-main": {
+            "diagnostic_markers": {
+              "client/peer handshake headers must be anonymous": 2
+            },
+            "http_101_responses": 6,
+            "ingress_tls_sessions": 6,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 0,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 2,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 2,
+            "trials_with_tls": 2,
+            "trials_with_two_cli_observations": 2
+          },
+          "privacy-to-privacy": {
+            "diagnostic_markers": {},
+            "http_101_responses": 2,
+            "ingress_tls_sessions": 2,
+            "runner_errors": {},
+            "stages": {
+              "delivered": 2,
+              "http-upgrade": 0,
+              "listener": 0,
+              "overlay": 0,
+              "tls": 0,
+              "tun": 0
+            },
+            "trials_with_http_101": 2,
+            "trials_with_tls": 2,
+            "trials_with_two_cli_observations": 2
+          }
+        },
+        "seed": 202612031520,
+        "trials_per_arm": 2
+      }
+    }
+  },
+  "transports": [
+    "wss"
+  ]
+}

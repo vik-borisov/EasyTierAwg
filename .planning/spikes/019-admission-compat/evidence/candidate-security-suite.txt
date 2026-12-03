@@ -1,0 +1,3 @@
+DPI019_CANDIDATE fresh client=4 server=2 exposed_peer_id_fields=0
+DPI019_CANDIDATE reconnect client=4 server=2 exposed_peer_id_fields=0
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1071 filtered out; finished in 0.02s

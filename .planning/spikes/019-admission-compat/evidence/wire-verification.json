@@ -1,0 +1,14 @@
+{
+  "admitted_per_scenario": {
+    "stock-stock": 3,
+    "stock-zero": 0,
+    "wrong-pin": 0,
+    "wrong-secret": 0,
+    "zero-stock": 0,
+    "zero-zero": 0
+  },
+  "cases": 18,
+  "header_only_rolling_upgrade": "INVALIDATED",
+  "kind": "peerconn-ring",
+  "trials_per_scenario": 3
+}
