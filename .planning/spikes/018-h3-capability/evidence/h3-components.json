@@ -1,0 +1,97 @@
+{
+  "aioquic": "1.3.0",
+  "results": [
+    {
+      "quic_version": "0x00000001",
+      "datagram_option": false,
+      "client_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x00000001"
+      },
+      "server_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x00000001"
+      },
+      "client_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": false
+      },
+      "server_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": false
+      },
+      "extended_connect_fixture_status": 501,
+      "stream_associated_datagrams_verified_both_ways": false,
+      "udp_forwarding": "not-implemented"
+    },
+    {
+      "quic_version": "0x00000001",
+      "datagram_option": true,
+      "client_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x00000001"
+      },
+      "server_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x00000001"
+      },
+      "client_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": true
+      },
+      "server_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": true
+      },
+      "extended_connect_fixture_status": 501,
+      "stream_associated_datagrams_verified_both_ways": true,
+      "udp_forwarding": "not-implemented"
+    },
+    {
+      "quic_version": "0x6b3343cf",
+      "datagram_option": false,
+      "client_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf"
+      },
+      "server_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf"
+      },
+      "client_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": false
+      },
+      "server_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": false
+      },
+      "extended_connect_fixture_status": 501,
+      "stream_associated_datagrams_verified_both_ways": false,
+      "udp_forwarding": "not-implemented"
+    },
+    {
+      "quic_version": "0x6b3343cf",
+      "datagram_option": true,
+      "client_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf"
+      },
+      "server_negotiated": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf"
+      },
+      "client_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": true
+      },
+      "server_observed_settings": {
+        "extended_connect": true,
+        "h3_datagram": true
+      },
+      "extended_connect_fixture_status": 501,
+      "stream_associated_datagrams_verified_both_ways": true,
+      "udp_forwarding": "not-implemented"
+    }
+  ]
+}

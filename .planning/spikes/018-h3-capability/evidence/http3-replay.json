@@ -1,0 +1,939 @@
+{
+  "scope": "one offline IPv4 loopback path with a transparent UDP observer",
+  "python": "3.12.12",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "aioquic": "1.3.0",
+  "trials_per_matching_arm": 6,
+  "seed": 20261214,
+  "relay_address": [
+    "127.0.0.1",
+    58222
+  ],
+  "server_address": [
+    "127.0.0.1",
+    60634
+  ],
+  "tls_server_name": "dpi008.lab.test",
+  "tls_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+  "expected_payload_bytes": 262144,
+  "expected_payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+  "results": [
+    {
+      "attempt": 1,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 108.676,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 17,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c600000001",
+              "dcid": "4095a40c01d65340",
+              "scid": "379ad8b41a2a1d82",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c400000001",
+              "dcid": "a14c6e5582e441b2",
+              "scid": "379ad8b41a2a1d82",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c000000001",
+              "dcid": "379ad8b41a2a1d82",
+              "scid": "a14c6e5582e441b2",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 2,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 102.275,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 17,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c200000001",
+              "dcid": "59f55faff721aedd",
+              "scid": "b84bf5338c13c031",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c900000001",
+              "dcid": "e09f404683c2773b",
+              "scid": "b84bf5338c13c031",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c800000001",
+              "dcid": "b84bf5338c13c031",
+              "scid": "e09f404683c2773b",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 3,
+      "client_requested": 1,
+      "server_configured": 2,
+      "client": {
+        "termination": {
+          "error_code": 1,
+          "frame_type": 0,
+          "reason": "Could not find a common protocol version"
+        }
+      },
+      "server": {},
+      "error": {
+        "type": "ConnectionError",
+        "detail": ""
+      },
+      "elapsed_ms": 1.311,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 1,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c900000001",
+              "dcid": "fa36af4545635a7e",
+              "scid": "d6d20b0ef5f61f6f",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 1,
+          "long_headers": [
+            {
+              "version": "0x00000000",
+              "first_five_hex": "b600000000",
+              "dcid": "d6d20b0ef5f61f6f",
+              "scid": "fa36af4545635a7e",
+              "udp_bytes": 27,
+              "kind": "version_negotiation",
+              "offered_versions": [
+                "0x6b3343cf"
+              ]
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 4,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 102.754,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 18,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c300000001",
+              "dcid": "aebfdde83395b28f",
+              "scid": "0896beada100decc",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c400000001",
+              "dcid": "35425ee352b36bf9",
+              "scid": "0896beada100decc",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "ca00000001",
+              "dcid": "0896beada100decc",
+              "scid": "35425ee352b36bf9",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 5,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 102.358,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 18,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d46b3343cf",
+              "dcid": "ace62aca15b0c910",
+              "scid": "1c34d2b5e74d41ea",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "de6b3343cf",
+              "dcid": "314f8edfdf876bfc",
+              "scid": "1c34d2b5e74d41ea",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 231,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d86b3343cf",
+              "dcid": "1c34d2b5e74d41ea",
+              "scid": "314f8edfdf876bfc",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 6,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 106.661,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 17,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "dd6b3343cf",
+              "dcid": "ffa8f6f7d8fa03da",
+              "scid": "d7bc005e25d16167",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "db6b3343cf",
+              "dcid": "a460d2797a6bc1ee",
+              "scid": "d7bc005e25d16167",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "da6b3343cf",
+              "dcid": "d7bc005e25d16167",
+              "scid": "a460d2797a6bc1ee",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 7,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 106.869,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 19,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d76b3343cf",
+              "dcid": "553a11ca5b1817a8",
+              "scid": "82a667ad27703d1d",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d36b3343cf",
+              "dcid": "44ff3501c7cc0377",
+              "scid": "82a667ad27703d1d",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "de6b3343cf",
+              "dcid": "82a667ad27703d1d",
+              "scid": "44ff3501c7cc0377",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 8,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 106.169,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 17,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c000000001",
+              "dcid": "54b7ce07643b9cc0",
+              "scid": "7b263655aae0ec5b",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c300000001",
+              "dcid": "6aa0e846ed62f1d2",
+              "scid": "7b263655aae0ec5b",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c200000001",
+              "dcid": "7b263655aae0ec5b",
+              "scid": "6aa0e846ed62f1d2",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 9,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 105.039,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 18,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d96b3343cf",
+              "dcid": "ffbfad1d36a20f5e",
+              "scid": "4139aa05bd6f69e2",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d86b3343cf",
+              "dcid": "2b631d282618393f",
+              "scid": "4139aa05bd6f69e2",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "db6b3343cf",
+              "dcid": "4139aa05bd6f69e2",
+              "scid": "2b631d282618393f",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 10,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 104.148,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 17,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "cc00000001",
+              "dcid": "46b61513d3b3e097",
+              "scid": "068eb99826d509e4",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c400000001",
+              "dcid": "cd400a4f3239fc6e",
+              "scid": "068eb99826d509e4",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c100000001",
+              "dcid": "068eb99826d509e4",
+              "scid": "cd400a4f3239fc6e",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 11,
+      "client_requested": 2,
+      "server_configured": 1,
+      "client": {
+        "termination": {
+          "error_code": 1,
+          "frame_type": 0,
+          "reason": "Could not find a common protocol version"
+        }
+      },
+      "server": {},
+      "error": {
+        "type": "ConnectionError",
+        "detail": ""
+      },
+      "elapsed_ms": 1.584,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 1,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d26b3343cf",
+              "dcid": "4690083f2683b45d",
+              "scid": "5c80b204faacc58a",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 1,
+          "long_headers": [
+            {
+              "version": "0x00000000",
+              "first_five_hex": "8300000000",
+              "dcid": "5c80b204faacc58a",
+              "scid": "4690083f2683b45d",
+              "udp_bytes": 27,
+              "kind": "version_negotiation",
+              "offered_versions": [
+                "0x00000001"
+              ]
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 12,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 105.903,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 18,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "da6b3343cf",
+              "dcid": "e864dcedc68a55ff",
+              "scid": "c8647616b787c8f7",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "db6b3343cf",
+              "dcid": "d9af106aef2450f9",
+              "scid": "c8647616b787c8f7",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d56b3343cf",
+              "dcid": "c8647616b787c8f7",
+              "scid": "d9af106aef2450f9",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 13,
+      "client_requested": 1,
+      "server_configured": 1,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x00000001",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 106.67,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 19,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "c300000001",
+              "dcid": "9aa309ce6783328d",
+              "scid": "6ec7b03d93266c51",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x00000001",
+              "first_five_hex": "ca00000001",
+              "dcid": "448cde9634053b42",
+              "scid": "6ec7b03d93266c51",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 228,
+          "long_headers": [
+            {
+              "version": "0x00000001",
+              "first_five_hex": "cb00000001",
+              "dcid": "6ec7b03d93266c51",
+              "scid": "448cde9634053b42",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    {
+      "attempt": 14,
+      "client_requested": 2,
+      "server_configured": 2,
+      "client": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "verified_peer_leaf_sha256": "f8aaa1868245790e19fb5c3e50f9ef0f2a17a6559f5766effe40fc09db117fc1",
+        "http_status": 200,
+        "payload_bytes": 262144,
+        "payload_sha256": "5c34f691e37751b6f44d1c66b20fe7e3dc65f70530d6c58535aa58a5e7b1613c",
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "server": {
+        "alpn": "h3",
+        "quic_version": "0x6b3343cf",
+        "session_resumed": false,
+        "http_requests": 1,
+        "termination": {
+          "error_code": 0,
+          "frame_type": null,
+          "reason": ""
+        }
+      },
+      "elapsed_ms": 109.349,
+      "wire": {
+        "c2s": {
+          "udp_datagrams": 20,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "dd6b3343cf",
+              "dcid": "103a7abcce4b282a",
+              "scid": "52dd90077cdd3877",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            },
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d16b3343cf",
+              "dcid": "a3e37fe6c7d20432",
+              "scid": "52dd90077cdd3877",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        },
+        "s2c": {
+          "udp_datagrams": 230,
+          "long_headers": [
+            {
+              "version": "0x6b3343cf",
+              "first_five_hex": "d66b3343cf",
+              "dcid": "52dd90077cdd3877",
+              "scid": "a3e37fe6c7d20432",
+              "udp_bytes": 1200,
+              "kind": "initial"
+            }
+          ]
+        }
+      },
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

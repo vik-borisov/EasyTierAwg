@@ -1,0 +1,3 @@
+native-v1: handshake and bidirectional QUIC stream verified; ALPN absent
+native-v2: UnsupportedVersion; UDP datagrams=0
+forced-v2-endpoint: UnsupportedVersion; UDP datagrams=0
