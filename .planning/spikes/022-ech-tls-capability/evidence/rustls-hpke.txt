@@ -1,0 +1,4 @@
+pinned-main-peer ech=NotOffered outer_sni=inner.lab.test
+pinned-main-public-ca ech=NotOffered outer_sni=inner.lab.test
+pinned-main-configured-wss ech=NotOffered outer_sni=inner.lab.test
+rustls-ring-with-explicit-hpke ech=Offered outer_sni=public.lab.test

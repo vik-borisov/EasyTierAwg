@@ -1,0 +1,3 @@
+pinned-main-peer ech=NotOffered outer_sni=inner.lab.test
+pinned-main-public-ca ech=NotOffered outer_sni=inner.lab.test
+pinned-main-configured-wss ech=NotOffered outer_sni=inner.lab.test
