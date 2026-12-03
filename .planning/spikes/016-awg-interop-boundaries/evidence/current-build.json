@@ -1,0 +1,22 @@
+{
+  "build_log_sha256": "b809ac3617ede05c1d38790ed374905ec3b468648d5a3f184a426c276a66d3f2",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+  "executables": {
+    "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "easytier-core": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg"
+  ],
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "locked": true,
+  "offline": true,
+  "profile": "release",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "zig": "zig 0.14.1"
+}

@@ -1,0 +1,17 @@
+{
+  "archives": {
+    "current": {
+      "ok": true,
+      "scenarios": 8
+    },
+    "primary": {
+      "ok": true,
+      "scenarios": 22
+    },
+    "replay": {
+      "ok": true,
+      "scenarios": 22
+    }
+  },
+  "ok": true
+}

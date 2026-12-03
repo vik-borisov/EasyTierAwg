@@ -1,0 +1,7 @@
+{
+  "checks": {
+    "missing_ipv6_fragment_rejected": true,
+    "payload_hash_mutation_rejected": true
+  },
+  "ok": true
+}

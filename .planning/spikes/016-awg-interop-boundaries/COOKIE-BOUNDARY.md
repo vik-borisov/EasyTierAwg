@@ -1,0 +1,9 @@
+# Принудительный cookie-контроль на Linux TUN
+
+Проверка исходников 3 декабря 2026 г. показала, что измеренный Linux launcher 007 и используемый им `DeviceHandle` не предоставляют штатного флага для принудительного cookie challenge без нагрузки. Дополнительная VM для этого вопроса не запускалась. Runtime-результат Linux TUN cookie-контроля остаётся открытым. [Сохранённые фрагменты исходников и SHA-256](evidence/cookie-boundary.json)
+
+В `easytier/tests/amneziawg_interop.rs` параметр `force_cookie` принадлежит тестовому конструктору Rust `Tunn`. Он создаёт `Arc<RateLimiter::new(public_key, 0)>` и передаёт limiter в `Tunn::new_with_obfuscation`. Два сценария Go-first по IPv6 сравнивают `disable_cookies=false/true` и проверяют наличие challenge. Go в этом тесте использует ChannelTUN. [Конструктор теста](../../../easytier/tests/amneziawg_interop.rs#L87) · [Проверка challenge](../../../easytier/tests/amneziawg_interop.rs#L605)
+
+Измеренный launcher Linux TUN принимает `INTERFACE plain|quic` и создаёт `DeviceHandle` с `DeviceConfig`. Поля `DeviceConfig` задают потоки, сокеты, TUN/UAPI, AWG-профиль и бюджет ответа на unauthenticated probes. Настройка принудительного limiter в них отсутствует. `Device::set_key` создаёт собственный limiter с внутренней константой `HANDSHAKE_RATE_LIMIT=100`. Параметр `disable_cookies` через UAPI управляет обходом защиты. В Go `IsUnderLoad()` зависит от длины очереди handshake и сохранённого интервала нагрузки. [Launcher 007](../007-awg-linux-interop/wiresock_device.rs)
+
+Для отдельной функциональной проверки потребуется тестовая сборка Device с явной инъекцией limiter и её собственный манифест. Существующий userspace-результат 005 охватывает `Tunn` и ChannelTUN. Результаты 016 для системного TUN охватывают перечисленные в основном отчёте профили, rekey, ключи и передачу данных. [Предыдущие cookie-сценарии](../005-udp-http3-controls/interop/README.md) · [Измеренный объём 016](README.md)

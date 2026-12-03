@@ -1,0 +1,67 @@
+{
+  "base_image": {
+    "path": "/private/tmp/easytier-awg-arm-exp.M6YIrm/guest-v5.qcow2",
+    "sha256": "1b33f9ab58e447d63829b002487f40d02afc32fb34cc75cf6883c374fc89b47e"
+  },
+  "current_main": {
+    "archive": "current.tar.gz",
+    "archive_sha256": "54c72763a6276b872073a9805b40eb0595df2baefbcbb4c5a7e4e0674df490a2",
+    "binaries": {
+      "cli": "d95ca63e16ffeb3fdcfa54f58da7189230a377d5acc6469779334f4937262704",
+      "core": "547f8238323afa99c231673f9314252e9b7cf9fed271f0f3021942f5e8646d43",
+      "easytier_cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+      "easytier_core": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+    },
+    "build_manifest": "current-build.json",
+    "engine_fixture_sha256": "db09f0d79921d626dc60becb76fd61e9159be6ca83ba5fdd4e6f405280a73783",
+    "host_wrapper_sha256": "543e9c5443c04229d1a97f92e0c7e1a79795919a7a718eeb2e0a488c95d79039",
+    "runner_sha256": "73f071d8d4b50eda72aa3a887116c40b721f394acb2f30a0545fdda8862a73b0",
+    "seed": 2026120318,
+    "shared_fixture_sha256": "0d32fb46d5d3c1abee241bf45701868527ce3abbc01e74954d2d4885aa8b2f20",
+    "source": "f3aae41ab55964847e90047597aa58452755aed6"
+  },
+  "schema": 1,
+  "scope": "offline Linux ARM64 real system TUN functional observations",
+  "series": {
+    "primary": {
+      "architecture": "aarch64",
+      "archive": "primary.tar.gz",
+      "archive_sha256": "9a57e56a4ad1e0db6c3ae774a89b7689ed96e8c5183066bd307d25103baedee4",
+      "binaries": {
+        "cli": "d95ca63e16ffeb3fdcfa54f58da7189230a377d5acc6469779334f4937262704",
+        "core": "547f8238323afa99c231673f9314252e9b7cf9fed271f0f3021942f5e8646d43",
+        "easytier_cli": "83af61a5b456ab5f6479da499e5b266d5f48eb0903ab0b2f2d764573c9bf59f5",
+        "easytier_core": "6835afa6dedce505f1ea65ff30c1db8e8b32a57419355e48b80710fe7f917434"
+      },
+      "fixture_sha256": "0d32fb46d5d3c1abee241bf45701868527ce3abbc01e74954d2d4885aa8b2f20",
+      "kernel": "6.8.0-147-generic",
+      "runner_sha256": "db09f0d79921d626dc60becb76fd61e9159be6ca83ba5fdd4e6f405280a73783",
+      "seed": 2026120316
+    },
+    "replay": {
+      "architecture": "aarch64",
+      "archive": "replay.tar.gz",
+      "archive_sha256": "4c8fd2fb5987a176ba20fbce577e0620daa24c99b052b060cfdeefbcfe791653",
+      "binaries": {
+        "cli": "d95ca63e16ffeb3fdcfa54f58da7189230a377d5acc6469779334f4937262704",
+        "core": "547f8238323afa99c231673f9314252e9b7cf9fed271f0f3021942f5e8646d43",
+        "easytier_cli": "83af61a5b456ab5f6479da499e5b266d5f48eb0903ab0b2f2d764573c9bf59f5",
+        "easytier_core": "6835afa6dedce505f1ea65ff30c1db8e8b32a57419355e48b80710fe7f917434"
+      },
+      "fixture_sha256": "0d32fb46d5d3c1abee241bf45701868527ce3abbc01e74954d2d4885aa8b2f20",
+      "kernel": "6.8.0-147-generic",
+      "runner_sha256": "db09f0d79921d626dc60becb76fd61e9159be6ca83ba5fdd4e6f405280a73783",
+      "seed": 2026120317
+    }
+  },
+  "shared_scripts": {
+    ".planning/spikes/001-dpi-baseline/run_vm.py": "8af612e4e74ef1e1ad8707dc8853adcbde111a9702a804af5802104c55bfe972",
+    ".planning/spikes/005-udp-http3-controls/inspect_udp.py": "efebec7bcb8e212fc2f03f3123bd3397060b5fd2d2d2c27e1e184acd9d447838",
+    ".planning/spikes/007-awg-linux-interop/run_lab.py": "0d32fb46d5d3c1abee241bf45701868527ce3abbc01e74954d2d4885aa8b2f20"
+  },
+  "sources": {
+    "amneziawg_go_revision": "08fe3d33bbb116be09a6183d02609311b8b0c9e8",
+    "easytier_revision": "dd29164cd92f31c0fdf62c3040a2c27459397327",
+    "wiresock_revision": "ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d"
+  }
+}

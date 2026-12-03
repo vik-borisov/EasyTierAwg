@@ -1,0 +1,569 @@
+{
+  "errors": [],
+  "ok": true,
+  "results": {
+    "ipv4-easytier-matched": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 5
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 5
+        }
+      },
+      "fixture_status": "passed",
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    },
+    "ipv4-easytier-quic-imitation": {
+      "captures": {
+        "a": {
+          "client_initial": 2,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 11
+        },
+        "b": {
+          "client_initial": 2,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 11
+        }
+      },
+      "fixture_status": "passed",
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    },
+    "ipv4-stock-imit-go-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-stock-imit-nohp-go-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-stock-imit-nohp-rust-first": {
+      "captures": {
+        "a": {
+          "client_initial": 1,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 1,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-stock-imit-rust-first": {
+      "captures": {
+        "a": {
+          "client_initial": 1,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 1,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-stock-junk": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-stock-matched": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "mtu_boundary": [
+        {
+          "delivered": true,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "a_to_b",
+          "family": "ipv6",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "b_to_a",
+          "family": "ipv6",
+          "ip_size": 1280
+        }
+      ],
+      "two_way_delivery": true
+    },
+    "ipv4-stock-matched-nohp": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv4-wrong-h1": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "negative_probes": [
+        {
+          "delivered": false,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 84
+        },
+        {
+          "delivered": false,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 84
+        }
+      ],
+      "recovered_two_way": true
+    },
+    "ipv4-wrong-key": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 128
+        }
+      },
+      "fixture_status": "passed",
+      "negative_probes": [
+        {
+          "delivered": false,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 84
+        },
+        {
+          "delivered": false,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 84
+        }
+      ],
+      "recovered_two_way": true
+    },
+    "ipv6-easytier-matched": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 5
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 5
+        }
+      },
+      "fixture_status": "passed",
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    },
+    "ipv6-easytier-quic-imitation": {
+      "captures": {
+        "a": {
+          "client_initial": 2,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 11
+        },
+        "b": {
+          "client_initial": 2,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 11
+        }
+      },
+      "fixture_status": "passed",
+      "go_handshake": true,
+      "overlay_tunnels": [],
+      "tun_mtu": 1252,
+      "two_way_delivery": false
+    },
+    "ipv6-stock-imit-go-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-stock-imit-nohp-go-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-stock-imit-nohp-rust-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 2,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 2,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-stock-imit-rust-first": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 2,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 2,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-stock-junk": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-stock-matched": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "mtu_boundary": [
+        {
+          "delivered": true,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "a_to_b",
+          "family": "ipv6",
+          "ip_size": 1280
+        },
+        {
+          "delivered": true,
+          "direction": "b_to_a",
+          "family": "ipv6",
+          "ip_size": 1280
+        }
+      ],
+      "two_way_delivery": true
+    },
+    "ipv6-stock-matched-nohp": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "two_way_delivery": true
+    },
+    "ipv6-wrong-h1": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "negative_probes": [
+        {
+          "delivered": false,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 84
+        },
+        {
+          "delivered": false,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 84
+        }
+      ],
+      "recovered_two_way": true
+    },
+    "ipv6-wrong-key": {
+      "captures": {
+        "a": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        },
+        "b": {
+          "client_initial": 0,
+          "ipv4_fragment_frames": 0,
+          "ipv6_fragment_frames": 0,
+          "reciprocal_quic_long_headers": 0,
+          "udp_frames": 127
+        }
+      },
+      "fixture_status": "passed",
+      "negative_probes": [
+        {
+          "delivered": false,
+          "direction": "a_to_b",
+          "family": "ipv4",
+          "ip_size": 84
+        },
+        {
+          "delivered": false,
+          "direction": "b_to_a",
+          "family": "ipv4",
+          "ip_size": 84
+        }
+      ],
+      "recovered_two_way": true
+    }
+  },
+  "scenarios": 22,
+  "seed": 2026120316,
+  "verified_bidirectional_exchanges": 22
+}

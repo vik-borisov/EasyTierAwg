@@ -1,0 +1,69 @@
+{
+  "finding": "force_cookie injects RateLimiter(limit=0) into userspace Tunn. The pinned DeviceHandle launcher and DeviceConfig expose no equivalent flag. disable_cookies controls defense bypass, while the device limiter is constructed with HANDSHAKE_RATE_LIMIT=100.",
+  "kind": "source-inspection",
+  "linux_tun_cookie_runtime_test": "NOT_RUN_DEVICE_FLAG_UNAVAILABLE",
+  "schema": 1,
+  "sources": {
+    "device_config": {
+      "excerpts": [
+        {
+          "end": 68,
+          "start": 60,
+          "text": "60 use socket2::{Domain, Protocol, Type};\n61 use tun::TunSocket;\n62 use udp_diagnostics::{DeviceUdpDiagnostics, DiagGen, Family, ListenerId, RecvStep, Site};\n63 \n64 use dev_lock::{Lock, LockReadGuard};\n65 \n66 const HANDSHAKE_RATE_LIMIT: u64 = 100; // The number of handshakes per second we can tolerate before using cookies\n67 \n68 const MAX_UDP_SIZE: usize = (1 << 16) - 1;"
+        },
+        {
+          "end": 265,
+          "start": 209,
+          "text": "209 pub struct DeviceConfig {\n210     pub n_threads: usize,\n211     pub use_connected_socket: bool,\n212     #[cfg(target_os = \"linux\")]\n213     pub use_multi_queue: bool,\n214     #[cfg(target_os = \"linux\")]\n215     pub uapi_fd: i32,\n216     /// Interface-wide AmneziaWG H1-H4 message-type tag ranges.\n217     ///\n218     /// These are device-scoped rather than per-peer because ingress must\n219     /// classify a datagram *before* it knows which peer sent it: the tag is\n220     /// what the parse keys on, and the parse result is what finds the peer.\n221     /// The default is the vanilla WireGuard message types.\n222     pub obf: ObfuscationRanges,\n223     /// Interface-wide AmneziaWG S1-S4 junk sizes, Jc pre-handshake junk, and\n224     /// imitation settings. Applied to every peer verbatim, matching the kernel\n225     /// module: junk is emitted by whichever side initiates a handshake.\n226     pub amnezia: AmneziaConfig,\n227     /// Bytes per second of replies to *unauthenticated* probe traffic, or\n228     /// `None` to answer nothing.\n229     ///\n230     /// **Defaults to `None`.** Answering an unverified source is the one thing\n231     /// this daemon otherwise never does \u2014 `verify_packet` computes mac1 from the\n232     /// server's static public key before a single byte is written \u2014 so it is\n233     /// opt-in rather than something an embedder acquires by upgrading. A reply\n234     /// also requires `amnezia.imitation` to name a protocol, but that is a\n235     /// second condition, not a substitute for this one: `Ip = dns` is what\n236     /// AmneziaWG installers write on *clients*, and a client that answers scans\n237     /// is more identifiable than one that stays silent, not less.\n238     ///\n239     /// `boringtun-cli` turns it on when `--imitate-protocol` is given, which is\n240     /// where the operator has actually asked for a service to be imitated.\n241     ///\n242     /// Read **once**, at [`Device::new`]. There is no UAPI key and nothing\n243     /// re-reads the copy retained in the device's config, so changing it after\n244     /// construction has no effect; a future key would need to rebuild the\n245     /// responder rather than assign this.\n246     ///\n247     /// The ceiling is aggregate and byte-based rather than per-source: a\n248     /// per-source limiter is defeated by spoofing, since every forged address\n249     /// gets a fresh allowance, and amplification is a byte ratio rather than a\n250     /// packet count. The reasoning is in full in `device::probe_budget`, named\n251     /// rather than linked because it is a private module.\n252     pub probe_reply_bytes_per_sec: Option<u32>,\n253 }\n254 \n255 /// The rate `boringtun-cli` uses when `--imitate-protocol` names a service.\n256 ///\n257 /// Far more than any legitimate probing draws, and low enough that the port is\n258 /// worthless as an amplifier: a reflector contributing 16 KiB/s is not worth an\n259 /// attacker's spoofed packets. No reply-per-second figure is quoted here \u2014 it\n260 /// depends on which protocol is configured and on the request, and a number in\n261 /// a comment is the kind of thing that goes stale without anything failing.\n262 ///\n263 /// One number rather than a knob per protocol. The replies are small and, more\n264 /// to the point, *bounded*: a DNS SERVFAIL is never larger than its query, a\n265 /// STUN Binding Success is capped by `MAX_SOFTWARE_LEN`, and a QUIC Version"
+        },
+        {
+          "end": 1360,
+          "start": 1330,
+          "text": "1330         ListenerId { family, gen }\n1331     }\n1332 \n1333     fn set_key(&mut self, private_key: x25519::StaticSecret) {\n1334         let public_key = x25519::PublicKey::from(&private_key);\n1335         let key_pair = Some((private_key.clone(), public_key));\n1336 \n1337         // x25519 (rightly) doesn't let us expose secret keys for comparison.\n1338         // If the public keys are the same, then the private keys are the same.\n1339         if Some(&public_key) == self.key_pair.as_ref().map(|p| &p.1) {\n1340             return;\n1341         }\n1342 \n1343         let rate_limiter = Arc::new(RateLimiter::new(&public_key, HANDSHAKE_RATE_LIMIT));\n1344 \n1345         for peer in self.peers.values_mut() {\n1346             peer.lock().tunnel.set_static_private(\n1347                 private_key.clone(),\n1348                 public_key,\n1349                 Some(Arc::clone(&rate_limiter)),\n1350             )\n1351         }\n1352 \n1353         self.key_pair = key_pair;\n1354         self.imitation_hints.clear();\n1355         self.rate_limiter = Some(rate_limiter);\n1356     }\n1357 \n1358     /// Set the interface-wide AmneziaWG parameters.\n1359     ///\n1360     /// Returns `false` and changes nothing when the values already match."
+        }
+      ],
+      "path": "/private/tmp/easytier-spike007-20261202/wiresock/boringtun/src/device/mod.rs",
+      "sha256": "0784bd1ca7264e741963964ec82cac7a96ed77061ce67e2d677b1c8917433663"
+    },
+    "go_load_detection": {
+      "excerpts": [
+        {
+          "end": 268,
+          "start": 258,
+          "text": "258 func (device *Device) IsUnderLoad() bool {\n259 \t// check if currently under load\n260 \tnow := time.Now()\n261 \tunderLoad := len(device.queue.handshake.c) >= QueueHandshakeSize/8\n262 \tif underLoad {\n263 \t\tdevice.rate.underLoadUntil.Store(now.Add(UnderLoadAfterTime).UnixNano())\n264 \t\treturn true\n265 \t}\n266 \t// check if recently under load\n267 \treturn device.rate.underLoadUntil.Load() > now.UnixNano()\n268 }"
+        }
+      ],
+      "path": "/Users/viborisov/github/easytier-awg/easytier/amneziawg-go/device/device.go",
+      "sha256": "243b9ea5df98e90baa431bd0253f53732cf9533f567226f3217a9975867a4922"
+    },
+    "linux_launcher": {
+      "excerpts": [
+        {
+          "end": 27,
+          "start": 1,
+          "text": "1 use boringtun::device::{DeviceConfig, DeviceHandle};\n2 use boringtun::noise::amnezia::{AmneziaConfig, AmneziaImitationProtocol};\n3 \n4 fn main() -> Result<(), Box<dyn std::error::Error>> {\n5     let args: Vec<_> = std::env::args().skip(1).collect();\n6     if args == [\"--version\"] {\n7         println!(\"WireSock device launcher (BoringTun 0.8.0)\");\n8         return Ok(());\n9     }\n10     let [interface, mode] = args.as_slice() else {\n11         return Err(\"usage: wiresock-device INTERFACE plain|quic\".into());\n12     };\n13     let protocol = match mode.as_str() {\n14         \"plain\" => AmneziaImitationProtocol::None,\n15         \"quic\" => AmneziaImitationProtocol::Quic,\n16         _ => return Err(format!(\"unsupported mode {mode}\").into()),\n17     };\n18     let config = DeviceConfig {\n19         n_threads: 2,\n20         use_multi_queue: false,\n21         probe_reply_bytes_per_sec: None,\n22         amnezia: AmneziaConfig::default().with_protocol_imitation(protocol, None),\n23         ..Default::default()\n24     };\n25     DeviceHandle::new(interface, config)?.wait();\n26     Ok(())\n27 }"
+        }
+      ],
+      "path": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/.planning/spikes/007-awg-linux-interop/wiresock_device.rs",
+      "sha256": "5f0bc9aa38311311fab1d30493e981345c9be0a040a63ecf6cf2b3dc3a675428"
+    },
+    "test_force": {
+      "excerpts": [
+        {
+          "end": 100,
+          "start": 87,
+          "text": "87         config.validate().unwrap();\n88         let private = StaticSecret::from(RUST_KEY);\n89         let limiter =\n90             force_cookie.then(|| Arc::new(RateLimiter::new(&PublicKey::from(&private), 0)));\n91         Tunn::new_with_obfuscation(\n92             private,\n93             peer_key,\n94             None,\n95             None,\n96             1,\n97             limiter,\n98             obfuscation,\n99             config,\n100         )"
+        },
+        {
+          "end": 624,
+          "start": 605,
+          "text": "605     for disable_cookies in [false, true] {\n606         eprintln!(\n607             \"Go initiates over IPv6 UDP, Rust forced under load, DisableCookies={disable_cookies}\"\n608         );\n609         let rust = Profile {\n610             disable_cookies,\n611             ..trailers\n612         };\n613         let mut tunnel = Interop::start(\n614             &binary,\n615             &config,\n616             trailers,\n617             rust,\n618             false,\n619             true,\n620             IpAddr::V6(Ipv6Addr::LOCALHOST),\n621         );\n622         tunnel.transfer(Peer::Go, &ip_packet(false, Peer::Go, 0), true);\n623         assert_eq!(tunnel.cookie_challenges > 0, !disable_cookies);\n624         tunnel.transfer(Peer::Rust, &ip_packet(true, Peer::Rust, 1), true);"
+        }
+      ],
+      "path": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/easytier/tests/amneziawg_interop.rs",
+      "sha256": "a933c7503829ced19582774ed37d135a4df525a467ff891bf87c0cb4defc777d"
+    }
+  },
+  "traffic_generated": false,
+  "vm_started": false
+}

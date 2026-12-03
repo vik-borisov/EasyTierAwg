@@ -1,0 +1,91 @@
+{
+  "captures_with_fragments": 4,
+  "errors": [],
+  "ok": true,
+  "results": {
+    "ipv6-stock-imit-nohp-rust-first/stock-imit-nohp-rust-first-a.pcap": [
+      {
+        "complete": true,
+        "destination": "2001:db8:16::2",
+        "destination_port": 31124,
+        "fragment_id": 2346813370,
+        "fragments": 2,
+        "quic_headers": [
+          {
+            "destination_cid": "38ccb1ffeb4f8c81",
+            "kind": "initial",
+            "source_cid": "",
+            "version": "0x00000001"
+          }
+        ],
+        "source": "2001:db8:16::1",
+        "source_port": 31123,
+        "udp_payload_bytes": 1250,
+        "udp_payload_sha256": "14a24234b93fd093c9a0a1e1a69aa745f56e99c05d9092c80b529760eb7842c7"
+      }
+    ],
+    "ipv6-stock-imit-nohp-rust-first/stock-imit-nohp-rust-first-b.pcap": [
+      {
+        "complete": true,
+        "destination": "2001:db8:16::2",
+        "destination_port": 31124,
+        "fragment_id": 2346813370,
+        "fragments": 2,
+        "quic_headers": [
+          {
+            "destination_cid": "38ccb1ffeb4f8c81",
+            "kind": "initial",
+            "source_cid": "",
+            "version": "0x00000001"
+          }
+        ],
+        "source": "2001:db8:16::1",
+        "source_port": 31123,
+        "udp_payload_bytes": 1250,
+        "udp_payload_sha256": "14a24234b93fd093c9a0a1e1a69aa745f56e99c05d9092c80b529760eb7842c7"
+      }
+    ],
+    "ipv6-stock-imit-rust-first/stock-imit-rust-first-a.pcap": [
+      {
+        "complete": true,
+        "destination": "2001:db8:16::2",
+        "destination_port": 31124,
+        "fragment_id": 1830109520,
+        "fragments": 2,
+        "quic_headers": [
+          {
+            "destination_cid": "297ec399e3ab2ea5",
+            "kind": "initial",
+            "source_cid": "",
+            "version": "0x00000001"
+          }
+        ],
+        "source": "2001:db8:16::1",
+        "source_port": 31123,
+        "udp_payload_bytes": 1250,
+        "udp_payload_sha256": "466850c260ba160509639403b87b3e6f94b97b1013058c253647b2ddbed1ab83"
+      }
+    ],
+    "ipv6-stock-imit-rust-first/stock-imit-rust-first-b.pcap": [
+      {
+        "complete": true,
+        "destination": "2001:db8:16::2",
+        "destination_port": 31124,
+        "fragment_id": 1830109520,
+        "fragments": 2,
+        "quic_headers": [
+          {
+            "destination_cid": "297ec399e3ab2ea5",
+            "kind": "initial",
+            "source_cid": "",
+            "version": "0x00000001"
+          }
+        ],
+        "source": "2001:db8:16::1",
+        "source_port": 31123,
+        "udp_payload_bytes": 1250,
+        "udp_payload_sha256": "466850c260ba160509639403b87b3e6f94b97b1013058c253647b2ddbed1ab83"
+      }
+    ]
+  }
+}
