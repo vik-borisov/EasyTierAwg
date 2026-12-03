@@ -1,0 +1,29 @@
+{
+  "base_git_tree": "5ee4ab7053e3229bf4a2b3a32f03dc60ce722de4",
+  "build_command": "/Users/viborisov/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo --config /private/tmp/easytier-dpi013-address-build/offline.toml build --manifest-path /private/tmp/easytier-wss-address-recovery-src/Cargo.toml --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir /private/tmp/easytier-dpi013-address-build/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+  "build_log_sha256": "54eb940c0b328626c59f3d009e7429ea01b24e3c770900c45001982beca28233",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+  "cross_toolchain": "Same Zig compiler wrappers, static MUSL sysroot, and KCP headers as spikes 003 and 011.",
+  "executables": {
+    "easytier-cli": "f7610d9d34268ca4779e4baf5f0c42b11f41cfe04ff810701abf127cf4c70c56",
+    "easytier-core": "3c287cc582cdb574226e156d4a7b8b16e4770cdd30d5200503fd005e591bf1c0"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg"
+  ],
+  "git_tree": "c4b0da014050cd4b48f2269d3efce06f6e42eaef",
+  "locked": true,
+  "offline": true,
+  "offline_config_sha256": "facb238ff07cf6c0c563952d443f33389085a03f98b76fd26c7588de558e6b48",
+  "patch_sha256": "e4930d5e18629777bbd3a379a6a309397c36a64467cff73e5347586911863e13",
+  "profile": "release",
+  "registry": "Cargo local-registry prepared from the offline cache. Cached registry archive SHA-256 values were checked against the unchanged Cargo.lock. Git dependencies were resolved from the existing offline cache.",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "source": "33aa1cecb4b62fd90fee953bc4a23c4bc97b05f4",
+  "target": "aarch64-unknown-linux-musl",
+  "version_string_prefix": "2.7.1-33aa1cec",
+  "zig": "0.14.1"
+}

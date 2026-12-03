@@ -1,0 +1,87 @@
+{
+  "build": {
+    "base_git_tree": "5ee4ab7053e3229bf4a2b3a32f03dc60ce722de4",
+    "build_command": "/Users/viborisov/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo --config /private/tmp/easytier-dpi013-address-build/offline.toml build --manifest-path /private/tmp/easytier-wss-address-recovery-src/Cargo.toml --offline --locked --jobs 6 --release --target aarch64-unknown-linux-musl --target-dir /private/tmp/easytier-dpi013-address-build/target --features mimalloc,amneziawg -p easytier --bin easytier-core --bin easytier-cli",
+    "build_log_sha256": "54eb940c0b328626c59f3d009e7429ea01b24e3c770900c45001982beca28233",
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+    "cross_toolchain": "Same Zig compiler wrappers, static MUSL sysroot, and KCP headers as spikes 003 and 011.",
+    "executables": {
+      "easytier-cli": "f7610d9d34268ca4779e4baf5f0c42b11f41cfe04ff810701abf127cf4c70c56",
+      "easytier-core": "3c287cc582cdb574226e156d4a7b8b16e4770cdd30d5200503fd005e591bf1c0"
+    },
+    "features": [
+      "default",
+      "mimalloc",
+      "amneziawg"
+    ],
+    "git_tree": "c4b0da014050cd4b48f2269d3efce06f6e42eaef",
+    "locked": true,
+    "offline": true,
+    "offline_config_sha256": "facb238ff07cf6c0c563952d443f33389085a03f98b76fd26c7588de558e6b48",
+    "patch_sha256": "e4930d5e18629777bbd3a379a6a309397c36a64467cff73e5347586911863e13",
+    "profile": "release",
+    "registry": "Cargo local-registry prepared from the offline cache. Cached registry archive SHA-256 values were checked against the unchanged Cargo.lock. Git dependencies were resolved from the existing offline cache.",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "source": "33aa1cecb4b62fd90fee953bc4a23c4bc97b05f4",
+    "target": "aarch64-unknown-linux-musl",
+    "version_string_prefix": "2.7.1-33aa1cec",
+    "zig": "0.14.1"
+  },
+  "build_manifest": "evidence/candidate-build.json",
+  "candidate_tree": "c4b0da014050cd4b48f2269d3efce06f6e42eaef",
+  "commit": "33aa1cecb4b62fd90fee953bc4a23c4bc97b05f4",
+  "executable_files": {
+    "easytier-cli": "/private/tmp/easytier-dpi013-address-build/target/aarch64-unknown-linux-musl/release/easytier-cli",
+    "easytier-core": "/private/tmp/easytier-dpi013-address-build/target/aarch64-unknown-linux-musl/release/easytier-core"
+  },
+  "format_check": {
+    "command": "cargo fmt --manifest-path $SOURCE_DIR/easytier-core/Cargo.toml -- --check",
+    "exit_code": 1,
+    "files": [
+      "easytier-core/src/connectivity/manual/wss_dial.rs"
+    ],
+    "findings": "Five line-wrapping differences. The frozen experiment sources and binaries were retained."
+  },
+  "patch_sha256": "e4930d5e18629777bbd3a379a6a309397c36a64467cff73e5347586911863e13",
+  "patched_paths": {
+    "easytier-core/src/connectivity/manual/mod.rs": "e058e24db56d9f8fae2b5194423d3274acde86a476971c9f4434627245020de3",
+    "easytier-core/src/connectivity/manual/wss_dial.rs": "d7e2d9ba0932dc320b479d48cc6d9f78a89ed2fcbfa13827f4ebd511cb9be314"
+  },
+  "schema_version": 1,
+  "source_checkout": "/private/tmp/easytier-wss-address-recovery-src",
+  "source_tree": "5ee4ab7053e3229bf4a2b3a32f03dc60ce722de4",
+  "unchanged_paths": {
+    "Cargo.lock": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+    "easytier-core/src/connectivity/transport/tcp.rs": "25413a2fd69d2f62bb1d91e15266a33e9f748a7899c81e0d88aaa1de8835ca14",
+    "easytier-core/src/peers/conn/peer_conn.rs": "8a19143b497caf1495d3f4fe4574674d19f29cc920a06ba8be23a9a927ee9fd8",
+    "easytier/src/tunnel/protocol/adapters/websocket.rs": "a4e077070b9a844d065aca0d9229a7c1bd010c02941b7bd81eeac8158dc34b0f",
+    "easytier/src/tunnel/websocket.rs": "4817765e02cfb834365024dc623df33a3304ad7a7564817d6fc9b2dbdf2dfe2e"
+  },
+  "unit_tests": {
+    "filter": "wss_dial::tests",
+    "host_target": "aarch64-apple-darwin",
+    "mode": "Offline isolated Cargo test crate including the exact wss_dial.rs and core time facade",
+    "names": [
+      "wss_addresses_keep_order_family_and_individual_policy",
+      "wss_addresses_bound_the_count_without_replacing_primary",
+      "wss_addresses_retry_immediately_after_tcp_error",
+      "wss_addresses_can_reach_third_when_the_first_two_stall",
+      "wss_addresses_keep_a_slow_primary_after_an_alternate_error"
+    ],
+    "result": "5 passed",
+    "workspace_check": {
+      "additional_admission_checks": {
+        "pin_mismatch_stops_before_sending_identity_or_allocating_sessions": "passed",
+        "trusted_static_key_cannot_override_a_presented_wrong_network_secret": "passed"
+      },
+      "command": "cargo --config $OFFLINE_CONFIG test --manifest-path $SOURCE_DIR/Cargo.toml --offline --locked --jobs 3 --target-dir $NATIVE_TEST_TARGET --package easytier-core --lib wss_addresses",
+      "exit_code": 0,
+      "result": "5 passed; 0 failed; 1077 filtered out",
+      "tokio_dev_features": [
+        "rt-multi-thread",
+        "test-util"
+      ]
+    }
+  }
+}

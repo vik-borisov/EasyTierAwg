@@ -1,0 +1,366 @@
+diff --git a/easytier-core/src/connectivity/manual/mod.rs b/easytier-core/src/connectivity/manual/mod.rs
+index ac14cd2e..9d3a2943 100644
+--- a/easytier-core/src/connectivity/manual/mod.rs
++++ b/easytier-core/src/connectivity/manual/mod.rs
+@@ -1,6 +1,7 @@
+ pub mod discovery;
+ mod group;
+ mod history;
++mod wss_dial;
+ 
+ use std::{
+     collections::{BTreeMap, BTreeSet},
+@@ -1117,6 +1118,8 @@ where
+     let transport = (endpoint.url.scheme() != "ring" && !uses_external_tunnel)
+         .then(|| ManualTransport::from_url(&endpoint.url))
+         .transpose()?;
++    let recover_wss_address = requested_url.scheme() == "wss"
++        && matches!(endpoint.url.host(), Some(url::Host::Domain(_)));
+     let resolved = match transport {
+         None | Some(ManualTransport::ByteStream) => None,
+         Some(transport) => Some(
+@@ -1124,15 +1127,38 @@ where
+                 let peer_manager = data.peer_manager.upgrade().ok_or_else(|| {
+                     anyhow::anyhow!("peer manager is gone, cannot resolve connector")
+                 })?;
+-                let remote_addr = resolve_remote_addr(
+-                    peer_manager.as_ref(),
+-                    data.host.as_ref(),
+-                    data.dns.as_ref(),
+-                    &endpoint.url,
+-                    manual_default_port(&endpoint.url),
+-                    data.options.socket_context(transport, ip_version),
+-                )
+-                .await?;
++                let context = data.options.socket_context(transport, ip_version);
++                let default_port = manual_default_port(&endpoint.url);
++                let check_target = |addr| {
++                    if let Some(group) = group {
++                        group.check_target(&requested_url, addr)?;
++                    }
++                    Ok(())
++                };
++                let (remote_addr, fallback_addrs) = if recover_wss_address {
++                    let addrs = resolve_remote_addrs(
++                        peer_manager.as_ref(),
++                        data.host.as_ref(),
++                        data.dns.as_ref(),
++                        &endpoint.url,
++                        default_port,
++                        context,
++                        true,
++                    )
++                    .await?;
++                    wss_dial::select_targets(addrs, &check_target)?
++                } else {
++                    let addr = resolve_remote_addr(
++                        peer_manager.as_ref(),
++                        data.host.as_ref(),
++                        data.dns.as_ref(),
++                        &endpoint.url,
++                        default_port,
++                        context,
++                    )
++                    .await?;
++                    (addr, Vec::new())
++                };
+                 let bind_addrs = if data.options.bind_device
+                     && data.options.allow_interface_bind
+                     && transport.supports_interface_bind()
+@@ -1147,10 +1173,10 @@ where
+                 } else {
+                     Vec::new()
+                 };
+-                if let Some(group) = group {
+-                    group.check_target(&requested_url, remote_addr)?;
++                if !recover_wss_address {
++                    check_target(remote_addr)?;
+                 }
+-                Ok((remote_addr, bind_addrs))
++                Ok((remote_addr, fallback_addrs, bind_addrs))
+             })
+             .await?,
+         ),
+@@ -1199,17 +1225,28 @@ where
+         }
+         let transport = transport.expect("non-Ring endpoint should have a transport");
+         let connected = match resolved {
+-            Some((remote_addr, bind_addrs)) => {
++            Some((remote_addr, fallback_addrs, bind_addrs)) => {
+                 interface_connect_pending = !bind_addrs.is_empty();
+-                let result = connect_resolved(
+-                    data.host.clone(),
+-                    transport,
+-                    remote_addr,
+-                    bind_addrs,
+-                    data.options.tcp_bind.clone(),
+-                    data.options.udp_bind.clone(),
+-                )
+-                .await;
++                let dial = |addr, bind_addrs| {
++                    connect_resolved(
++                        data.host.clone(),
++                        transport,
++                        addr,
++                        bind_addrs,
++                        data.options.tcp_bind.clone(),
++                        data.options.udp_bind.clone(),
++                    )
++                };
++                let result = if fallback_addrs.is_empty() {
++                    dial(remote_addr, bind_addrs).await
++                } else {
++                    // This races TCP connects only. The existing upgrade below
++                    // uses the original URL and runs once on the selected socket.
++                    wss_dial::connect(remote_addr, fallback_addrs, |addr| {
++                        dial(addr, bind_addrs.clone())
++                    })
++                    .await
++                };
+                 interface_connect_pending = false;
+                 result?
+             }
+@@ -1288,6 +1325,26 @@ pub(crate) async fn resolve_remote_addr<H>(
+     default_port: u16,
+     context: SocketContext,
+ ) -> anyhow::Result<SocketAddr>
++where
++    H: ManualConnectorHost,
++{
++    let ip_version = context.ip_version;
++    resolve_remote_addrs(peer_manager, host, dns, url, default_port, context, false)
++        .await?
++        .choose(&mut rand::thread_rng())
++        .copied()
++        .ok_or_else(|| TunnelError::NoDnsRecordFound(ip_version).into())
++}
++
++async fn resolve_remote_addrs<H>(
++    peer_manager: &PeerManagerCore,
++    host: &H,
++    dns: &dyn DnsResolver,
++    url: &Url,
++    default_port: u16,
++    context: SocketContext,
++    allow_address_recovery: bool,
++) -> anyhow::Result<Vec<SocketAddr>>
+ where
+     H: ManualConnectorHost,
+ {
+@@ -1295,6 +1352,7 @@ where
+     let addrs = resolve_url_addrs(url, default_port, context.clone(), dns).await?;
+     let mut usable = Vec::new();
+     let mut rejected_reason = None;
++    let mut source_error = None;
+     for addr in addrs {
+         let SocketAddr::V6(v6_addr) = addr else {
+             usable.push(addr);
+@@ -1317,6 +1375,7 @@ where
+                 ));
+             }
+             Ok(_) => usable.push(addr),
++            Err(error) if allow_address_recovery => source_error = Some(error),
+             Err(error) => return Err(error),
+         }
+     }
+@@ -1325,12 +1384,12 @@ where
+         if let Some(reason) = rejected_reason {
+             anyhow::bail!("{reason}, refusing overlay-backed underlay connection");
+         }
++        if let Some(error) = source_error {
++            return Err(error);
++        }
+         return Err(TunnelError::NoDnsRecordFound(ip_version).into());
+     }
+-    usable
+-        .choose(&mut rand::thread_rng())
+-        .copied()
+-        .ok_or_else(|| TunnelError::NoDnsRecordFound(ip_version).into())
++    Ok(usable)
+ }
+ 
+ pub(crate) async fn collect_bind_addrs<H>(
+diff --git a/easytier-core/src/connectivity/manual/wss_dial.rs b/easytier-core/src/connectivity/manual/wss_dial.rs
+new file mode 100644
+index 00000000..8af07f4d
+--- /dev/null
++++ b/easytier-core/src/connectivity/manual/wss_dial.rs
+@@ -0,0 +1,178 @@
++use std::{collections::BTreeSet, future::Future, net::SocketAddr, time::Duration};
++
++use futures::{FutureExt as _, StreamExt as _, stream::FuturesUnordered};
++use rand::seq::index::sample;
++
++use crate::foundation::time;
++
++const ADDRESS_STAGGER: Duration = Duration::from_millis(300);
++const MAX_ADDRESSES: usize = 4;
++
++pub(super) fn select_targets(
++    addresses: Vec<SocketAddr>,
++    check_target: impl Fn(SocketAddr) -> anyhow::Result<()>,
++) -> anyhow::Result<(SocketAddr, Vec<SocketAddr>)> {
++    let mut seen = BTreeSet::new();
++    let mut allowed = Vec::new();
++    let mut last_rejection = None;
++    for addr in addresses {
++        // The resolver already filters by IP family. Keep this constraint
++        // explicit here so the alternate never changes the family.
++        if allowed
++            .first()
++            .is_some_and(|first: &SocketAddr| first.is_ipv4() != addr.is_ipv4())
++            || !seen.insert(addr)
++        {
++            continue;
++        }
++        match check_target(addr) {
++            Ok(()) => allowed.push(addr),
++            Err(error) => last_rejection = Some(error),
++        }
++    }
++
++    let mut allowed = allowed.into_iter();
++    let primary = allowed.next().ok_or_else(|| {
++        last_rejection.unwrap_or_else(|| anyhow::anyhow!("no usable WSS address"))
++    })?;
++    let alternatives = allowed.collect::<Vec<_>>();
++    if alternatives.len() < MAX_ADDRESSES {
++        return Ok((primary, alternatives));
++    }
++    // Keep resolver order on short answers. Sample a changing subset of a
++    // longer answer so addresses past the cap remain eligible across attempts.
++    let mut sampled = sample(&mut rand::thread_rng(), alternatives.len(), MAX_ADDRESSES - 1)
++        .into_vec();
++    sampled.sort_unstable();
++    Ok((
++        primary,
++        sampled.into_iter().map(|index| alternatives[index]).collect(),
++    ))
++}
++
++pub(super) async fn connect<T, F, D>(
++    primary: SocketAddr,
++    alternatives: Vec<SocketAddr>,
++    dial: D,
++) -> anyhow::Result<T>
++where
++    F: Future<Output = anyhow::Result<T>>,
++    D: Fn(SocketAddr) -> F,
++{
++    let mut alternatives = alternatives.into_iter().peekable();
++    let mut pending = FuturesUnordered::new();
++    let start = |addr| dial(addr).map(move |result| (addr, result));
++    pending.push(start(primary));
++    let mut last_error = None;
++
++    // Dropping the race cancels the outstanding TCP futures. The reconnect
++    // caller owns the deadline shared with DNS, TLS and peer admission.
++    while !pending.is_empty() {
++        let complete = if alternatives.peek().is_none() {
++            pending.next().await
++        } else {
++            tokio::select! {
++                biased;
++                complete = pending.next() => complete,
++                _ = time::sleep(ADDRESS_STAGGER) => None,
++            }
++        };
++        if let Some((addr, result)) = complete {
++            match result {
++                Ok(socket) => return Ok(socket),
++                Err(error) => {
++                    tracing::debug!(%addr, %error, "WSS address TCP dial failed");
++                    last_error = Some(error);
++                }
++            }
++        }
++        if let Some(addr) = alternatives.next() {
++            pending.push(start(addr));
++        }
++    }
++    Err(last_error.expect("at least the primary TCP dial failed"))
++}
++
++#[cfg(test)]
++mod tests {
++    use std::{cell::RefCell, future};
++
++    use super::*;
++
++    const FIRST: SocketAddr = SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 0, 2, 1)), 443);
++    const SECOND: SocketAddr = SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 0, 2, 2)), 443);
++    const THIRD: SocketAddr = SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 0, 2, 3)), 443);
++
++    #[test]
++    fn wss_addresses_keep_order_family_and_individual_policy() {
++        let v6 = "[2001:db8::1]:443".parse().unwrap();
++        let checked = RefCell::new(Vec::new());
++        let targets = select_targets(vec![FIRST, FIRST, v6, SECOND, THIRD], |addr| {
++            checked.borrow_mut().push(addr);
++            anyhow::ensure!(addr != SECOND, "address denied");
++            Ok(())
++        })
++        .unwrap();
++        assert_eq!(targets, (FIRST, vec![THIRD]));
++        assert_eq!(checked.into_inner(), [FIRST, SECOND, THIRD]);
++    }
++
++    #[test]
++    fn wss_addresses_bound_the_count_without_replacing_primary() {
++        let addresses = (1..=16)
++            .map(|last| SocketAddr::from(([192, 0, 2, last], 443)))
++            .collect::<Vec<_>>();
++        let (primary, alternatives) = select_targets(addresses.clone(), |_| Ok(())).unwrap();
++        assert_eq!(primary, FIRST);
++        assert_eq!(alternatives.len(), MAX_ADDRESSES - 1);
++        assert!(alternatives.iter().all(|addr| addresses[1..].contains(addr)));
++        assert!(alternatives.windows(2).all(|pair| pair[0] < pair[1]));
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn wss_addresses_retry_immediately_after_tcp_error() {
++        let began = time::Instant::now();
++        let socket = connect(FIRST, vec![SECOND], |addr| async move {
++            anyhow::ensure!(addr != FIRST, "refused");
++            Ok(addr)
++        })
++        .await
++        .unwrap();
++        assert_eq!(socket, SECOND);
++        assert_eq!(began.elapsed(), Duration::ZERO);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn wss_addresses_can_reach_third_when_the_first_two_stall() {
++        let began = time::Instant::now();
++        let socket = connect(FIRST, vec![SECOND, THIRD], |addr| async move {
++            if addr != THIRD {
++                future::pending::<()>().await;
++            }
++            Ok(addr)
++        })
++        .await
++        .unwrap();
++        assert_eq!(socket, THIRD);
++        assert_eq!(began.elapsed(), ADDRESS_STAGGER * 2);
++    }
++
++    #[tokio::test(start_paused = true)]
++    async fn wss_addresses_keep_a_slow_primary_after_an_alternate_error() {
++        let began = time::Instant::now();
++        let attempted = RefCell::new(Vec::new());
++        let socket = connect(FIRST, vec![SECOND], |addr| {
++            attempted.borrow_mut().push((addr, began.elapsed()));
++            async move {
++                anyhow::ensure!(addr == FIRST, "alternate refused");
++                time::sleep(Duration::from_secs(3)).await;
++                Ok(addr)
++            }
++        })
++        .await
++        .unwrap();
++        assert_eq!(socket, FIRST);
++        assert_eq!(attempted.into_inner(), [(FIRST, Duration::ZERO), (SECOND, ADDRESS_STAGGER)]);
++        assert_eq!(began.elapsed(), Duration::from_secs(3));
++    }
++}

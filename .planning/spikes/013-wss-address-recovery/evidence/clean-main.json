@@ -1,0 +1,88 @@
+{
+  "decision": "PASS",
+  "limits": {
+    "first_byte_p95_ms": 1.25,
+    "goodput_median_mbps": 0.85,
+    "wire_median_bytes": 1.2
+  },
+  "scope": "clean laboratory WSS",
+  "series": "main",
+  "workloads": {
+    "bulk": {
+      "builds": {
+        "candidate": "3c287cc582cdb574226e156d4a7b8b16e4770cdd30d5200503fd005e591bf1c0",
+        "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+      },
+      "candidate_over_main": {
+        "first_byte_p95_ms": 1.0327218858085387,
+        "goodput_median_mbps": 1.0005978383549778,
+        "wire_median_bytes": 0.9992292187531833
+      },
+      "first_in_pair": {
+        "candidate": 2,
+        "main": 3
+      },
+      "gates": {
+        "first_byte_p95_ms": true,
+        "goodput_median_mbps": true,
+        "wire_median_bytes": true
+      },
+      "pass": true,
+      "per_build": {
+        "candidate": {
+          "attempted": 5,
+          "delivered": 5,
+          "first_byte_p95_ms": 152.511292,
+          "goodput_median_mbps": 3175.7115683840816,
+          "wire_median_bytes": 603626656
+        },
+        "main": {
+          "attempted": 5,
+          "delivered": 5,
+          "first_byte_p95_ms": 147.678958,
+          "goodput_median_mbps": 3173.814140559284,
+          "wire_median_bytes": 604092279
+        }
+      },
+      "seed": 20261213
+    },
+    "short": {
+      "builds": {
+        "candidate": "3c287cc582cdb574226e156d4a7b8b16e4770cdd30d5200503fd005e591bf1c0",
+        "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+      },
+      "candidate_over_main": {
+        "first_byte_p95_ms": 1.0010432349508664,
+        "goodput_median_mbps": 1.0049470008602899,
+        "wire_median_bytes": 1.000194168220143
+      },
+      "first_in_pair": {
+        "candidate": 50,
+        "main": 50
+      },
+      "gates": {
+        "first_byte_p95_ms": true,
+        "goodput_median_mbps": true,
+        "wire_median_bytes": true
+      },
+      "pass": true,
+      "per_build": {
+        "candidate": {
+          "attempted": 100,
+          "delivered": 100,
+          "first_byte_p95_ms": 151.33075,
+          "goodput_median_mbps": 1040.6954027990723,
+          "wire_median_bytes": 638745.5
+        },
+        "main": {
+          "attempted": 100,
+          "delivered": 100,
+          "first_byte_p95_ms": 151.173041,
+          "goodput_median_mbps": 1035.5724251211057,
+          "wire_median_bytes": 638621.5
+        }
+      },
+      "seed": 20261213
+    }
+  }
+}
