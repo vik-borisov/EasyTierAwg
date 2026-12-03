@@ -111,10 +111,10 @@ def check_builds(observed, candidate):
     return {role: row["executables"]["easytier-core"] for role, row in pinned.items()}
 
 
-def workload_report(root, workload, expected, candidate):
+def workload_report(root, workload, expected, candidate, validate_builds=check_builds):
     manifest = read_json(root / "lab-manifest.json")
     recorded_builds = read_json(root.parent / "builds.json")
-    builds = check_builds(recorded_builds, candidate)
+    builds = validate_builds(recorded_builds, candidate)
     require(manifest["build_sha256"] == {role: row["executables"] for role, row in recorded_builds.items()},
             "guest binary hashes differ from the staged binaries")
     size = SIZES[workload]

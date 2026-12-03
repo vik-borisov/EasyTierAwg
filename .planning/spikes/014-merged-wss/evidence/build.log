@@ -1,0 +1,7 @@
+   Compiling easytier-proto v2.7.1 (/private/tmp/gsd014-f3aae41a/src/easytier-proto)
+   Compiling easytier v2.7.1 (/private/tmp/gsd014-f3aae41a/src/easytier)
+   Compiling easytier-core v2.7.1 (/private/tmp/gsd014-f3aae41a/src/easytier-core)
+warning: dropping unsupported crate type `cdylib` for target `aarch64-unknown-linux-musl`
+
+warning: `easytier-core` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 7m 28s

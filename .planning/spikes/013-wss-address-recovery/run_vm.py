@@ -40,17 +40,21 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def stage_binaries(seed, opts):
+def check_frozen_build(role, provenance):
+    if provenance["source"] != REVISION or provenance["target"] != "aarch64-unknown-linux-musl":
+        raise ValueError(f"{role}: unexpected source revision or target")
+    expected_patch = sha256(HERE / "candidate.patch") if role == "candidate" else None
+    if provenance.get("patch_sha256") != expected_patch:
+        raise ValueError(f"{role}: candidate patch does not match the pinned build")
+
+
+def stage_binaries(seed, opts, check_build=check_frozen_build):
     builds = {}
     checksums = []
     for role in ("main",) if opts.main_only else ("main", "candidate"):
         directory = getattr(opts, role)
         provenance = json.loads(getattr(opts, f"{role}_provenance").read_text())
-        if provenance["source"] != REVISION or provenance["target"] != "aarch64-unknown-linux-musl":
-            raise ValueError(f"{role}: unexpected source revision or target")
-        expected_patch = sha256(HERE / "candidate.patch") if role == "candidate" else None
-        if provenance.get("patch_sha256") != expected_patch:
-            raise ValueError(f"{role}: candidate patch does not match the pinned build")
+        check_build(role, provenance)
         for app in ("core", "cli"):
             filename = f"easytier-{app}"
             destination = seed / f"{role}-{app}"
@@ -64,10 +68,10 @@ def stage_binaries(seed, opts):
     (seed / "staged-binaries.sha256").write_text("".join(checksums))
 
 
-def create_seed(work, opts):
+def create_seed(work, opts, check_build=check_frozen_build, admission_controls=None):
     seed = work / "seed"
     seed.mkdir()
-    stage_binaries(seed, opts)
+    stage_binaries(seed, opts, check_build)
     for name, source in SCRIPTS.items():
         shutil.copyfile(source, seed / name)
     (seed / "user-data").write_text(vm.USER_DATA)
@@ -105,7 +109,9 @@ run_series() {
 }
 """
     settings = f"--condition {opts.condition} --payload-bytes {opts.payload_bytes} --fault {opts.fault}"
-    if opts.condition == "cost":
+    if opts.condition == "admission":
+        runs = []
+    elif opts.condition == "cost":
         runs = []
         for series, seed_value, short, bulk in (("main", opts.seed, 100, 5), ("replay", opts.replay_seed, 20, 2)):
             if opts.series not in ("both", series):
@@ -123,6 +129,9 @@ run_series() {
                         f"--control-trials {opts.replay_control_trials}")
     else:
         runs = [f"run_series {opts.condition} {settings} --trials {opts.trials} --seed {opts.seed}"]
+    if admission_controls and opts.condition in ("matrix", "admission"):
+        shutil.copyfile(admission_controls, seed / "admission_controls.py")
+        runs.append('cp /run/lab-seed/admission_controls.py . && /usr/bin/python3 -B admission_controls.py || rc=1')
     (seed / "runner.sh").write_text(setup + "\n".join(runs) + '\nexit "$rc"\n')
     image = work / "seed.iso"
     subprocess.run(["hdiutil", "makehybrid", "-quiet", "-iso", "-joliet", "-default-volume-name",
@@ -130,7 +139,7 @@ run_series() {
     return image
 
 
-def main():
+def main(check_build=check_frozen_build, admission_controls=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, required=True, help="Ubuntu ARM64 QCOW2 cloud image")
     parser.add_argument("--main", type=Path, required=True)
@@ -139,7 +148,8 @@ def main():
     parser.add_argument("--candidate-provenance", type=Path)
     parser.add_argument("--main-only", action="store_true", help="run the baseline smoke without a candidate")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--condition", choices=("matrix", "cost", "clean", "drop-a-first", "drop-b-first", "all-drop"), default="matrix",
+    modes = ("matrix", "cost", "clean", "drop-a-first", "drop-b-first", "all-drop")
+    parser.add_argument("--condition", choices=modes + (("admission",) if admission_controls else ()), default="matrix",
                         help="cost runs the paired short and bulk clean-path workloads from GSD 011")
     parser.add_argument("--fault", choices=("drop", "reject"), default="drop")
     parser.add_argument("--payload-bytes", type=int, choices=(262144, 268435456), default=262144)
@@ -173,7 +183,7 @@ def main():
         serial = opts.output / "serial.log"
         with tempfile.TemporaryDirectory(prefix="dpi013-vm-") as temporary:
             work = Path(temporary)
-            iso = create_seed(work, opts)
+            iso = create_seed(work, opts, check_build, admission_controls)
             qemu_code = vm.run_guest(opts, work, qemu, Path(qemu).parent.parent / "share/qemu", iso, serial)
             archive = work / "evidence.tar.gz"
             statuses = vm.decode_archive(serial, archive)
