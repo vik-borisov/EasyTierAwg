@@ -1,0 +1,50 @@
+{
+  "verified": true,
+  "path": "open-veth",
+  "trials": [
+    {
+      "variant": "baseline",
+      "client": "198.51.100.1:36221",
+      "server": "198.51.100.2:443",
+      "captured_packets": {
+        "client": 369,
+        "server": 369
+      },
+      "ech_accepted_both": false,
+      "bytes_per_direction": 262144,
+      "visible_sni": [
+        "wss.dpi.test"
+      ],
+      "inner_name_in_clear_hello": true,
+      "tls_version": "TLS1.3",
+      "ech": null,
+      "client_hello_sha256": "44e4aa06a56c4a55fc49a876ec2e8285bcdeb66b65586be5abea4ec4e92c2901"
+    },
+    {
+      "variant": "candidate",
+      "client": "198.51.100.1:33825",
+      "server": "198.51.100.2:443",
+      "captured_packets": {
+        "client": 1314,
+        "server": 1314
+      },
+      "ech_accepted_both": true,
+      "bytes_per_direction": 262144,
+      "visible_sni": [
+        "public.dpi.test"
+      ],
+      "inner_name_in_clear_hello": false,
+      "tls_version": "TLS1.3",
+      "ech": {
+        "codepoint": "0xfe0d",
+        "type": 0,
+        "kdf": 1,
+        "aead": 1,
+        "config_id": 7,
+        "encapsulated_key_bytes": 32,
+        "ciphertext_bytes": 176
+      },
+      "client_hello_sha256": "adb4696ff3f9d4d2067adb74583380bc87148cb6f73079adef28a3143a09b538"
+    }
+  ]
+}

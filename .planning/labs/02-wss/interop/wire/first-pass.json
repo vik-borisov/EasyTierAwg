@@ -1,0 +1,40 @@
+{
+  "accepted": false,
+  "guest_status": 1,
+  "buffer_kib": 4096,
+  "source": "target/dpi-phase2-wss-wire01/evidence",
+  "captures": [
+    {
+      "trial": "interop-baseline-valid",
+      "side": "underlay-a",
+      "captured": 351,
+      "received": 351,
+      "kernel_drops": 0,
+      "pcap_sha256": "1b80d10c456bf27e239f80d742adca1b51c2d3fae5cc3853a65e4093aa82fb9a"
+    },
+    {
+      "trial": "interop-baseline-valid",
+      "side": "underlay-b",
+      "captured": 351,
+      "received": 351,
+      "kernel_drops": 0,
+      "pcap_sha256": "242baabf99184ebb533d71541a3bb7b598c9d1f9bef5381926a93be3e474e08d"
+    },
+    {
+      "trial": "interop-candidate-valid",
+      "side": "underlay-a",
+      "captured": 997,
+      "received": 1151,
+      "kernel_drops": 154,
+      "pcap_sha256": "f3392a0012e780a9f9dfa1b1359d150b32c0657ebe759625fc17401866523359"
+    },
+    {
+      "trial": "interop-candidate-valid",
+      "side": "underlay-b",
+      "captured": 1151,
+      "received": 1151,
+      "kernel_drops": 0,
+      "pcap_sha256": "d7ae0da44b0668f25d328b00aaf6b3c3f3ec093dfffa0cb1f9aa25b542057773"
+    }
+  ]
+}
