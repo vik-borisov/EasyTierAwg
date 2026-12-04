@@ -1,0 +1,14 @@
+{
+  "backend": "suricata",
+  "original_registration_sha256": "78d1ae8321583dec14e70a45a28cefd15e18f7275586850d524c532b8b3295cb",
+  "profiles": [
+    "wss",
+    "awg"
+  ],
+  "schema": 1,
+  "sha256": {
+    "block-1.json": "7b91dc0f70cb2cb55685163629797f66e0b2f4d95fa6041c8d4386f506dca148",
+    "block-2.json": "60f68868537f08607c640c1dbf57da76e9f49d3a8f2048a5a8869aa7b733f39a",
+    "classifier-lock.json": "01c9a8dacbbdec3249e20467727e4592715f154f8cfb57668e04b707777129ce"
+  }
+}

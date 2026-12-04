@@ -1,0 +1,21 @@
+{
+  "backend": "suricata",
+  "guest": {
+    "arch": "aarch64",
+    "config_sha256": "81556ec62c5cc8aee3aafd44d884e41fe7070927f70ef37fae224f0f67463f2a",
+    "engine": "8.0.8",
+    "engine_sha256": "2badab739b7a5c3087c383c5628120fb9e0012573cd4bbcf8989b992ac024d8a",
+    "kernel": "6.8.0-147-generic",
+    "nfqueue": true,
+    "package": "1:8.0.8-0ubuntu0",
+    "package_sha256": "441098339179dccafda358fd66c2a39a25a9068e123afb390bf8971769f24244",
+    "tun": true,
+    "wireguard": true
+  },
+  "rule_files": {
+    "awg-off.rules": "eeed45f9cb61e498360bdb62818f808a137fb5d8ec7c6a4e2b7bac6eb4ce6038",
+    "awg-on.rules": "f2bcb6d4712d29e002eef5c3a0220c6976c00033612a82efa61291abd5a7137a",
+    "wss-off.rules": "a4c4adf94bff7f87721e42cf17094884f6ac337edd369f0b7239d8850b500c6a",
+    "wss-on.rules": "e693b9dca48dbe7b1b300323efb4ab07970e3632da930f4661342165dae5a69e"
+  }
+}
