@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-04T15:59:54.000Z"
+status: executing
+last_updated: "2026-12-04T20:47:05.252Z"
 last_activity: 2026-12-04
-last_activity_desc: План 02-11 подтвердил задержку в генерации временного ключа HPKE. Все 64 зачётных замера пригодны.
-state_head: 1290c4d7e6e44841062ace4498d0b96f6b246116
+last_activity_desc: Подготовлен план 02-12 для сравнения вызовов PrivateKey::generate и прямого замера RAND_bytes внутри X25519.
+state_head: 0d1e96242f10b95fbaf06b876713147d1174b776
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 16
+  total_plans: 17
   completed_plans: 15
   percent: 25
-stopped_at: 02-11 завершён с identified для PrivateKey::generate. Вклад операций внутри этого вызова предстоит измерить отдельно.
+stopped_at: План 02-12 готов к пилоту из 16 процессов на чистом стенде.
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: 11 of 11 — измерения операций подготовки HPKE
-Status: Verifying
-Last activity: 2026-12-04 — пересчитаны пилот и обе зачётные VM 02-11.
+Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
+Plan: 12 of 12 — измерения первого вызова и вклада RNG
+Status: Ready to execute
+Last activity: 2026-12-04 — спланированы пилот и две основные серии 02-12.
 
 Progress: [███░░░░░░░] 25%
 

@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-plan-phase 02 --gaps",
-    "label": "Спланировать замеры генерации ключа HPKE",
-    "reason": "Фаза 2 из 4 · задержка локализована в PrivateKey::generate"
+    "command": "$gsd-execute-phase 02 --gaps-only",
+    "label": "Выполнить план 02-12",
+    "reason": "Фаза 2 из 4 · готовы пилот и сравнение первого вызова с повторными"
   },
-  "updated_at": "2026-12-04T15:59:54.000Z"
+  "updated_at": "2026-12-04T20:47:05.295Z"
 }
