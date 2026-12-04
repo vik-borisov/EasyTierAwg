@@ -37,7 +37,7 @@
 | Первая | 10/10 | 10/10 | 0 | 0 п.п. |
 | Вторая | 10/10 | 10/10 | 0 | 0 п.п. |
 
-У всех доставивших сессий на захватах обоих концов зафиксирована ожидаемая версия. Полезные данные получены через `quic://`. [Первая серия](measure/evidence/attempt-02/block-1/verification.json) · [Вторая серия](measure/evidence/attempt-02/block-2/verification.json)
+У всех доставивших сессий на захватах обоих концов зафиксирована ожидаемая версия. Полезные данные получены через `quic://`. [Первая серия](measure/evidence/attempt-02/block-1/verification.json) · [Вторая серия](measure/evidence/attempt-02/block-2/verification.json) · [Пересчёт всех пяти архивов](measure/evidence/SUMMARY.md)
 
 ## Область применения
 
