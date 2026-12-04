@@ -47,7 +47,7 @@
 2. Доля подтверждённых передач через WSS в каждой серии выросла минимум на 20 п.п. по критерию доставки фазы 1.
 3. Собственные измерения кандидата на чистом маршруте укладываются во все три бюджета на каждой из двух нагрузок.
 
-**Plans:** 8
+**Plans:** 10
 **Wave 1**
 - [x] 02-01 — [Принятие нативного WSS с ECH на обоих узлах](phases/02-ustoychivost-wss/02-01-SUMMARY.md).
 
@@ -69,6 +69,12 @@
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [x] 02-08 — [Проверка исправления задержки и повторная приёмка WSS](phases/02-ustoychivost-wss/02-08-SUMMARY.md). Остановка по результатам диагностики. Бюджет и WSS-01 не приняты.
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 02-09 — [Измерить операции внутри конструктора TLS](phases/02-ustoychivost-wss/02-09-PLAN.md).
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 02-10 — [Проверить эффект исправления и повторить приёмку WSS](phases/02-ustoychivost-wss/02-10-PLAN.md).
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -116,8 +122,8 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 7/8 | In Progress | — |
+| 2. Устойчивость WSS | 7/10 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 
-У WSS подтверждены нативный ECH и допуск, бюджет скорости нарушен в четырёх сравнениях. У AWG исходного отказа нет. Оба плана QUIC дали результаты по совместимости и допуску, а требование о приросте при фильтрации остаётся открытым. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-BASELINE.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)
+У WSS подтверждены нативный ECH и допуск. У сборки с буфером 16 КиБ нарушен бюджет p95 первого байта во всех четырёх сравнениях. У AWG исходного отказа нет. Оба плана QUIC дали результаты по совместимости и допуску, а требование о приросте при фильтрации остаётся открытым. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-BASELINE.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)
