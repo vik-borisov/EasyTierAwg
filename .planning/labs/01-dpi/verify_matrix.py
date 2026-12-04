@@ -253,17 +253,31 @@ def render(result):
              "QUIC имеет отдельный профиль nDPI. "
              "В каждой ячейке доставки указаны успехи за 4 с / валидные попытки. "
              "Успех требует по 256 КиБ и проверенному SHA-256 в обе стороны через TUN.", "",
-             "| Блок | Протокол | OFF | ON | Невалидные OFF/ON | Без записи OFF/ON | Контроли до, после | Пар OFF✓/ON× с доказанным drop | Пар OFF×/ON✓ |",
-             "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |"]
+             "| Блок | Протокол | Назначено OFF/ON | Доставлено OFF | Доставлено ON | Невалидные OFF/ON | Без записи OFF/ON | Контроли до, после |",
+             "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"]
     for block in result["blocks"]:
         for proto in block["summary"]:
             s = block["summary"][proto]
             off, on = s["arms"]["off"], s["arms"]["on"]
-            controls = ", ".join(f"{n['passed']}/{n['registered']}" for n in s["controls"].values())
-            lines.append(f"| {block['block']} | {proto.upper()} | {off['delivered']}/{off['valid']} | "
+            controls = ", ".join(f"{s['controls'][pos]['passed']}/{s['controls'][pos]['registered']}"
+                                 for pos in ("before", "after"))
+            lines.append(f"| {block['block']} | {proto.upper()} | {off['registered']}/{on['registered']} | "
+                         f"{off['delivered']}/{off['valid']} | "
                          f"{on['delivered']}/{on['valid']} | {off['invalid']}/{on['invalid']} | "
-                         f"{off['not_recorded']}/{on['not_recorded']} | {controls} | "
-                         f"{s['pairs'].get('off_only_attributed',0)} | {s['pairs'].get('on_only',0)} |")
+                         f"{off['not_recorded']}/{on['not_recorded']} | {controls} |")
+    lines += ["", "## Исходы пар OFF и ON", "",
+              "Каждая пара входит ровно в один столбец исходов. Пара неполна, если для одной из попыток "
+              "нет пригодного наблюдения.", "",
+              "| Блок | Протокол | Назначено пар | Доставлено в обоих | Отказ в обоих | Только OFF, "
+              "доказан drop | Только OFF, причина не подтверждена | Только ON | Неполные |",
+              "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    outcomes = ("both_delivered", "neither_delivered", "off_only_attributed",
+                "off_only_unattributed", "on_only", "incomplete")
+    for block in result["blocks"]:
+        for proto, summary in block["summary"].items():
+            counts = " | ".join(str(summary["pairs"].get(k, 0)) for k in outcomes)
+            registered = summary["arms"]["off"]["registered"]
+            lines.append(f"| {block['block']} | {proto.upper()} | {registered} | {counts} |")
     lines += ["", "## Выводы по правилам", ""]
     for i, proto in enumerate(PROTOCOLS, 2):
         state = result["decisions"][proto]
@@ -276,7 +290,20 @@ def render(result):
                   f"Область вывода — {SCOPES[proto]}. " +
                   (f"Выполнено условие перехода к фазе {i}." if state == "reproduced" else
                    f"Фаза {i} остаётся открытой.")]
-    lines += ["", "## Наблюдаемые стадии и классы", ""]
+    lines += ["", "Общий HTTP-маркер проверяет включение правила на том же маршруте. Обычный HTTP-запрос "
+              "проверяет доступность маршрута в обоих режимах.", "",
+              "- **WSS.** HTTPS с тем же SNI проверяет охват правила по имени. Два других имени, включая "
+              "поддомен, проверяют точное совпадение.",
+              "- **AWG.** Штатный WireGuard проверяет распознавание первого сообщения. Нейтральная "
+              "UDP-датаграмма той же длины проверяет избирательность признака. Метка `quic` в журнале EVE "
+              "описывает мнение парсера. Фактический транспорт устанавливают по узлам и записи обмена.",
+              "- **QUIC.** Настоящий HTTP/3 проверяет правило для семейства QUIC. DNS-запрос и ответ на том же "
+              "UDP-порту проверяют его избирательность. Общий отказ HTTP/3 и EasyTier ограничивает вывод "
+              "семейством QUIC.", "",
+              "Для перехода к фазе протокола нужны два полных блока с исправными контролями. "
+              "В каждом блоке требуется 10/10 доставок OFF, меньшая доля ON и хотя бы одна пара с "
+              "потерей доставки после доказанного сброса пакета целевым правилом.",
+              "", "## Наблюдаемые стадии и классы", ""]
     for block in result["blocks"]:
         for proto, summary in block["summary"].items():
             desc = []
@@ -298,10 +325,10 @@ def render(result):
         for slot in block["slots"]:
             if slot["case"] != "overlay" and slot.get("error"):
                 lines.append(f"- Контроль `{slot['id']}`. {slot['error']}.")
-    lines += ["", "Доли относятся к каждому из двух блоков по 10 заранее назначенных пар на протокол. "
-              "Атрибуция требует пригодных контролей и наблюдаемого действия выбранного правила до отказа. "
-              "Оценка улучшений транспорта и проверка у оператора требуют самостоятельных измерений.",
-              "", "Архивная проверка стоимости выполнена на GSD 014. "
+    lines += ["", "Приёмка изменения в фазах 2–4 требует прироста минимум на 20 п.п. в каждом из двух "
+              "сравнений с исходной версией и собственных измерений стоимости на короткой и объёмной "
+              "нагрузке чистого маршрута. Текущий пересчёт GSD 014 проверяет методику стоимости. "
+              "Для вывода о сети оператора потребуются полевые измерения.", "",
               "[Расчёт стоимости](cost-reference.json) · [Наблюдения, слоты и ошибки](evidence/matrix/verification.json)", ""]
     return "\n".join(lines)
 
