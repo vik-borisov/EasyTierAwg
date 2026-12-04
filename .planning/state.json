@@ -11,7 +11,7 @@
     {
       "number": "2",
       "name": "Устойчивость WSS",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "3",
@@ -21,13 +21,13 @@
     {
       "number": "4",
       "name": "Устойчивость QUIC",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
     "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 2 of 4 · 25% · executing"
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 2 of 4 · 25% · ready to verify"
   },
-  "updated_at": "2026-12-04T07:17:23.021Z"
+  "updated_at": "2026-12-04T09:18:57.129Z"
 }

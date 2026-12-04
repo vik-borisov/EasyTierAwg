@@ -94,6 +94,8 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 1/2 | Приняты ECH и допуск, измеряется стоимость | — |
-| 3. Устойчивость AWG | 0/0 | Отложена до воспроизводимого отказа | — |
-| 4. Устойчивость QUIC | 2/2 | Нативная совместимость подтверждена. [QUIC-01 открыт](phases/04-ustoychivost-quic/04-VERIFICATION.md) | — |
+| 2. Устойчивость WSS | 1/2 | In Progress | — |
+| 3. Устойчивость AWG | 0/0 | Deferred | — |
+| 4. Устойчивость QUIC | 2/2 | In Progress | — |
+
+У WSS подтверждены нативный ECH и допуск, бюджет скорости нарушен в четырёх сравнениях. У AWG исходного отказа нет. Оба плана QUIC дали результаты по совместимости и допуску, а требование о приросте при фильтрации остаётся открытым. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-BASELINE.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)

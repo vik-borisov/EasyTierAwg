@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | LAB-01 | Phase 1 | Complete |
 | LAB-02 | Phase 1 | Complete |
-| WSS-01 | Phase 2 | Pending |
-| AWG-01 | Phase 3 | Pending |
-| QUIC-01 | Phase 4 | Pending |
+| WSS-01 | Phase 2 | Открыто. [Нативный ECH и допуск подтверждены, бюджет скорости нарушен](phases/02-ustoychivost-wss/02-VERIFICATION.md). |
+| AWG-01 | Phase 3 | Открыто. [Исходный отказ на стенде не воспроизвёлся](phases/03-ustoychivost-awg/03-BASELINE.md). |
+| QUIC-01 | Phase 4 | Открыто. [Доставка и допуск QUICv2 подтверждены на чистой сети](phases/04-ustoychivost-quic/04-VERIFICATION.md). |
 | COST-01 | Phase 1 | Complete |
