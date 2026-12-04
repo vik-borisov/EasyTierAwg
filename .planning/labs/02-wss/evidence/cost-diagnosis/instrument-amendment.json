@@ -1,0 +1,54 @@
+{
+  "changes": {
+    "guest_scripts_sha256": {
+      "proc_profile.py": {
+        "current": "29742618cdf23f3342928e43a2b47bd9dce92884d6a034a8a6f7343702a7b35f",
+        "previous": "deb44ca0b7490699ba7c260d327a5ac8688ff92c69bbb4a435c6a6b628a081a2"
+      },
+      "run_lab.py": {
+        "current": "c273376820348d87c57bc89ccc751c9f3b462cee7e6be5bc1d99f1f873d83b86",
+        "previous": "6763b67ac60f68f3225924ea0a862a512ff5270c0efd659b1611c428ecb749c9"
+      }
+    },
+    "host_scripts_sha256": {
+      "host.py": {
+        "current": "cceafe08e854fcc99437d725d83cec892289cc0e816ea7a51c1194dccf3b4e73",
+        "previous": "7a853e1ccf4036dd80696fdfa259ac65ad8aad5726939c5c813e19397bb96dab"
+      }
+    }
+  },
+  "first_archive_sha256": "eae4e5697f6be886baabd46977bae60cc2e81c7f6390e6bf5b62d398b5d5eefe",
+  "first_registration_sha256": "5f0c02b7837b5ba0d403d714fe3f3c5b032e2e5a6fef215cea3eb869d5c8db10",
+  "full_repeat_registration_sha256": "7eaf1db0ae4ede0a4c8fc3c671ba2ef227412297d17aad123ffd553c1e71b9e0",
+  "preflight": "3 distinct modes; ServerHello TLS1.3, suite 0x1302, both PIDs and matching FDs, CPU plus per-socket syscall-entry histograms",
+  "preflight_archive_sha256": "34dce7e9a47075700aaa8581954a386534de1cbf49b59802005269c60719b99c",
+  "preflight_result_sha256": "3d2b826188e39c98c0fc833349e6d760b4fc99788eca0ad778857f4ef578bc84",
+  "reason": [
+    "Immediate pcap delivery and post-transfer ServerHello validation for the established tuple.",
+    "Resolve a TCP socket from the native process kernel TCP table and FD inode. The client ss output includes an interface zone."
+  ],
+  "registered_values_checked_equal": [
+    "base_sha256",
+    "builds",
+    "decision_rule",
+    "diagnostic_threshold",
+    "external_nic",
+    "inner_name",
+    "materials",
+    "minimum_scratch_bytes",
+    "modes",
+    "mtu",
+    "outer_name",
+    "peer_pin",
+    "prior_cost_sha256",
+    "profile",
+    "ram_mib",
+    "schedule",
+    "schema",
+    "seeds",
+    "sizes",
+    "strict",
+    "tun",
+    "vcpus"
+  ]
+}

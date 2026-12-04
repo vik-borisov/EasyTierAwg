@@ -91,7 +91,7 @@ def measure(slot, reg, keys, binaries, certs, bodies, expected):
     @contextmanager
     def topology():
         with original_topology() as (names, routes):
-            cap = fixture.lab.start(names[1], root / "tcpdump.log", "tcpdump", "-Z", "root", "-B", "4096",
+            cap = fixture.lab.start(names[1], root / "tcpdump.log", "tcpdump", "--immediate-mode", "-Z", "root", "-B", "4096",
                                     "-i", fixture.lab.UPLINK, "-p", "-s", "0", "-U", "-w",
                                     str(root / "serverhello.pcap"), CAPTURE)
             try:
@@ -99,9 +99,25 @@ def measure(slot, reg, keys, binaries, certs, bodies, expected):
                     raise RuntimeError("passive ServerHello capture did not start")
                 yield names, routes
             finally:
-                # Let libpcap dispatch the last ring before requesting its summary.
-                time.sleep(0.12)
-                fixture.lab.stop(cap, signal.SIGINT)
+                try:
+                    if "server" in sessions:
+                        def has_server_hello():
+                            try:
+                                for frame in fixture.pcap_packets(root / "serverhello.pcap"):
+                                    packet = fixture.tcp_packet(frame)
+                                    if packet:
+                                        source, dest, _, _, data, _ = packet
+                                        pair = (f"{source[0]}:{source[1]}", f"{dest[0]}:{dest[1]}")
+                                        if (pair == sessions["server"] and data[:1] == b"\x16" and
+                                                data[5:6] == b"\x02"):
+                                            return True
+                            except (OSError, ValueError):
+                                pass
+                            return False
+                        if not fixture.lab.wait_for(has_server_hello, 3, (cap,)):
+                            raise ValueError("no ServerHello capture for admitted TCP socket")
+                finally:
+                    fixture.lab.stop(cap, signal.SIGINT)
 
     def launch(stack, ns, log, *args):
         names = {"peer-0.log": "client", "peer-1.log": "server"}

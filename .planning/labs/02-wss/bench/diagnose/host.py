@@ -71,7 +71,9 @@ def inputs(args):
                              "specific attribution additionally requires convergent valid profiles in both blocks",
             "profile": "two ordered triplets at each size: CPU stat and IO system calls before/after payload; "
                        "tracefs per-socket syscall histogram when available, otherwise no localized attribution",
-            "schedule": {block: schedule(block) for block in BLOCKS}}
+            "schedule": ({"block1": [s for s in schedule("block1") if s["kind"] == "profile" and
+                                     s["workload"] == "short" and s["group"] == 1]} if args.preflight
+                         else {block: schedule(block) for block in BLOCKS})}
 
 
 def register(args):
@@ -81,11 +83,16 @@ def register(args):
         subprocess.run([sys.executable, "-B", str(HERE.parent / "archive.py"),
                         str(WSS / "evidence/cost-clean/accepted"), "--compare",
                         str(WSS / "evidence/cost-clean/result.json")], stdout=out, check=True)
-    for block in BLOCKS:
-        subprocess.run([args.material_python, "-B", str(HERE / "material.py"),
-                        str(args.output / "private" / block)], check=True)
+    if args.reuse_private:
+        shutil.copytree(args.reuse_private, args.output / "private")
+    else:
+        for block in BLOCKS:
+            subprocess.run([args.material_python, "-B", str(HERE / "material.py"),
+                            str(args.output / "private" / block)], check=True)
     new = inputs(args)
-    check.require(all(len(s) == 48 and len({slot["id"] for slot in s}) == 48 for s in new["schedule"].values()),
+    expected = 3 if args.preflight else 48
+    check.require(all(len(s) == expected and len({slot["id"] for slot in s}) == expected
+                      for s in new["schedule"].values()),
                   "invalid WSS diagnostic schedule")
     CANON.mkdir(parents=True, exist_ok=True)
     cost.write(CANON / "registration.json", new)
@@ -98,7 +105,7 @@ def run(args):
     check.require(registration == inputs(args) == cost.read(args.output / "registration.json"), "inputs changed")
     qemu = shutil.which("qemu-system-aarch64")
     check.require(qemu, "missing QEMU")
-    for block in ([args.block] if args.block else BLOCKS):
+    for block in ([args.block] if args.block else registration["schedule"]):
         destination = args.output / block
         destination.mkdir(exist_ok=False)
         with tempfile.TemporaryDirectory(prefix="wssdiag-") as tmp:
@@ -135,7 +142,7 @@ def pack(args):
         raw = tmp / "raw"
         raw.mkdir()
         shutil.copyfile(CANON / "registration.json", raw / "registration.json")
-        for block in BLOCKS:
+        for block in cost.read(CANON / "registration.json")["schedule"]:
             shutil.copytree(args.output / block / "evidence", raw / block / "evidence")
         files = {p.relative_to(raw).as_posix(): cost.digest(p) for p in raw.rglob("*") if p.is_file()}
         cost.write(raw / "manifest.json", {"sha256": files, "registration_sha256": cost.digest(raw / "registration.json")})
@@ -146,6 +153,7 @@ def pack(args):
 
 
 def main():
+    global CANON
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     for name in ("register", "run", "pack"):
@@ -156,7 +164,11 @@ def main():
     parser.add_argument("--material-python", default=sys.executable)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--block", choices=tuple(BLOCKS))
+    parser.add_argument("--evidence-dir", type=Path, default=CANON)
+    parser.add_argument("--reuse-private", type=Path, help="reuse the original per-block credentials")
+    parser.add_argument("--preflight", action="store_true", help="run only one short instrument check triplet")
     args = parser.parse_args()
+    CANON = args.evidence_dir
     if not args.pack and not all((args.base, args.main, args.candidate)):
         parser.error("--base, --main and --candidate required")
     (pack if args.pack else register if args.register else run)(args)

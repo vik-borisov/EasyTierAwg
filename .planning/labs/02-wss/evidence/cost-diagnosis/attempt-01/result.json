@@ -1,0 +1,1977 @@
+{
+  "archive_sha256": "eae4e5697f6be886baabd46977bae60cc2e81c7f6390e6bf5b62d398b5d5eefe",
+  "blocks": {
+    "block1": {
+      "bulk": {
+        "complete_triplets": 6,
+        "ratios": {
+          "B/A": {
+            "admission_ms": {
+              "max": 1.0651049279677756,
+              "median": 0.9897672201548916,
+              "min": 0.9337765347881254,
+              "n": 6,
+              "paired": [
+                1.0514033330116863,
+                0.9337765347881254,
+                0.9952299038179435,
+                1.0651049279677756,
+                0.9697913201071634,
+                0.9843045364918397
+              ]
+            },
+            "goodput_mbps": {
+              "max": 1.06080805126813,
+              "median": 0.9957481926045456,
+              "min": 0.898046327502909,
+              "n": 6,
+              "paired": [
+                1.022764873481347,
+                0.898046327502909,
+                1.0447014895043987,
+                1.06080805126813,
+                0.9687315117277442,
+                0.9161339247292659
+              ]
+            },
+            "transfer_ms": {
+              "max": 1.1135282995706708,
+              "median": 1.0050097980581745,
+              "min": 0.9426776114722757,
+              "n": 6,
+              "paired": [
+                0.977741830921648,
+                1.1135282995706708,
+                0.9572112321524451,
+                0.9426776114722757,
+                1.0322777651947008,
+                1.0915434665248511
+              ]
+            }
+          },
+          "C/B": {
+            "admission_ms": {
+              "max": 1.0078591646250428,
+              "median": 0.9710237507364785,
+              "min": 0.9048499956920832,
+              "n": 6,
+              "paired": [
+                0.9048499956920832,
+                0.9980686085326175,
+                0.9335489050585798,
+                0.9439788929403394,
+                1.0078591646250428,
+                1.00277511490984
+              ]
+            },
+            "goodput_mbps": {
+              "max": 0.781704750422891,
+              "median": 0.7235816409754907,
+              "min": 0.6831575737464431,
+              "n": 6,
+              "paired": [
+                0.6857153208542952,
+                0.781704750422891,
+                0.6831575737464431,
+                0.7142747319140164,
+                0.732888550036965,
+                0.7491788326237089
+              ]
+            },
+            "transfer_ms": {
+              "max": 1.463791134622119,
+              "median": 1.3822427338692107,
+              "min": 1.27925537034157,
+              "n": 6,
+              "paired": [
+                1.4583311318670185,
+                1.27925537034157,
+                1.463791134622119,
+                1.4000215257794937,
+                1.3644639419589277,
+                1.3347947865770409
+              ]
+            }
+          }
+        },
+        "registered_triplets": 6
+      },
+      "short": {
+        "complete_triplets": 0,
+        "ratios": {
+          "B/A": {
+            "admission_ms": {
+              "n": 0,
+              "paired": []
+            },
+            "goodput_mbps": {
+              "n": 0,
+              "paired": []
+            },
+            "transfer_ms": {
+              "n": 0,
+              "paired": []
+            }
+          },
+          "C/B": {
+            "admission_ms": {
+              "n": 0,
+              "paired": []
+            },
+            "goodput_mbps": {
+              "n": 0,
+              "paired": []
+            },
+            "transfer_ms": {
+              "n": 0,
+              "paired": []
+            }
+          }
+        },
+        "registered_triplets": 6
+      }
+    },
+    "block2": {
+      "bulk": {
+        "complete_triplets": 6,
+        "ratios": {
+          "B/A": {
+            "admission_ms": {
+              "max": 1.033050893258299,
+              "median": 0.9842503134216465,
+              "min": 0.9625199862533629,
+              "n": 6,
+              "paired": [
+                1.033050893258299,
+                0.9798906072145417,
+                1.010986564660482,
+                0.9625199862533629,
+                0.975171044613239,
+                0.9886100196287514
+              ]
+            },
+            "goodput_mbps": {
+              "max": 1.1771917923904962,
+              "median": 1.0175256694384311,
+              "min": 0.8594537143023137,
+              "n": 6,
+              "paired": [
+                1.0667721142707933,
+                1.1771917923904962,
+                1.0743563877646012,
+                0.915332062143872,
+                0.8594537143023137,
+                0.9682792246060691
+              ]
+            },
+            "transfer_ms": {
+              "max": 1.1635297903294057,
+              "median": 0.9850836384474493,
+              "min": 0.8494792492303426,
+              "n": 6,
+              "paired": [
+                0.9374073306027161,
+                0.8494792492303426,
+                0.9307898304404244,
+                1.0924996964028777,
+                1.1635297903294057,
+                1.0327599462921826
+              ]
+            }
+          },
+          "C/B": {
+            "admission_ms": {
+              "max": 1.0134946362894774,
+              "median": 0.9638028696908917,
+              "min": 0.9004881309368312,
+              "n": 6,
+              "paired": [
+                0.9167718772006204,
+                0.9004881309368312,
+                0.997832405651997,
+                1.00342568774309,
+                1.0134946362894774,
+                0.9297733337297863
+              ]
+            },
+            "goodput_mbps": {
+              "max": 0.8230514590735245,
+              "median": 0.7515603148307457,
+              "min": 0.6931069348112004,
+              "n": 6,
+              "paired": [
+                0.7401543032025062,
+                0.7629663264589851,
+                0.6931069348112004,
+                0.7874854497103895,
+                0.8230514590735245,
+                0.7030967184278087
+              ]
+            },
+            "transfer_ms": {
+              "max": 1.4427788120059655,
+              "median": 1.3308717314094096,
+              "min": 1.2149908598979453,
+              "n": 6,
+              "paired": [
+                1.3510696292289206,
+                1.3106738335898984,
+                1.4427788120059655,
+                1.2698647325709524,
+                1.2149908598979453,
+                1.4222794301132498
+              ]
+            }
+          }
+        },
+        "registered_triplets": 6
+      },
+      "short": {
+        "complete_triplets": 0,
+        "ratios": {
+          "B/A": {
+            "admission_ms": {
+              "n": 0,
+              "paired": []
+            },
+            "goodput_mbps": {
+              "n": 0,
+              "paired": []
+            },
+            "transfer_ms": {
+              "n": 0,
+              "paired": []
+            }
+          },
+          "C/B": {
+            "admission_ms": {
+              "n": 0,
+              "paired": []
+            },
+            "goodput_mbps": {
+              "n": 0,
+              "paired": []
+            },
+            "transfer_ms": {
+              "n": 0,
+              "paired": []
+            }
+          }
+        },
+        "registered_triplets": 6
+      }
+    }
+  },
+  "cipher_suites": [
+    "0x1302"
+  ],
+  "decision": "inconclusive",
+  "failed_slots": [
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block1-timing-short-1-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "CAB",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block1-timing-short-1-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "CAB",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block1-timing-short-1-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "CAB",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block1-timing-short-2-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "BCA",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block1-timing-short-2-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "BCA",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block1-timing-short-2-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "BCA",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block1-timing-short-3-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block1-timing-short-3-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block1-timing-short-3-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block1-timing-short-4-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "BAC",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block1-timing-short-4-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "BAC",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block1-timing-short-4-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "BAC",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block1-timing-short-5-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block1-timing-short-5-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block1-timing-short-5-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block1-timing-short-6-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "ACB",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block1-timing-short-6-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "ACB",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block1-timing-short-6-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "ACB",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-short-1-1-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-short-1-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-short-1-3-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-short-2-1-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-short-2-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-short-2-3-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-bulk-1-1-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-bulk-1-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block1-profile-bulk-1-3-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-bulk-2-1-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-bulk-2-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block1",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block1-profile-bulk-2-3-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block2-timing-short-1-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "CAB",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block2-timing-short-1-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "CAB",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 1,
+      "id": "block2-timing-short-1-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "CAB",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block2-timing-short-2-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "ACB",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block2-timing-short-2-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "ACB",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 2,
+      "id": "block2-timing-short-2-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "ACB",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block2-timing-short-3-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "BCA",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block2-timing-short-3-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "BCA",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 3,
+      "id": "block2-timing-short-3-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "BCA",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block2-timing-short-4-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "BAC",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block2-timing-short-4-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "BAC",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 4,
+      "id": "block2-timing-short-4-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "BAC",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block2-timing-short-5-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block2-timing-short-5-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 5,
+      "id": "block2-timing-short-5-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block2-timing-short-6-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block2-timing-short-6-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "delivery_verified": true,
+      "error": "Delivering tuple had no captured ServerHello.",
+      "group": 6,
+      "id": "block2-timing-short-6-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tls-observation",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-short-1-1-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-short-1-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-short-1-3-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-short-2-1-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-short-2-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-short-2-3-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "short"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-bulk-1-1-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "ABC",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-bulk-1-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "ABC",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 1,
+      "id": "block2-profile-bulk-1-3-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "ABC",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-bulk-2-1-C",
+      "kind": "profile",
+      "mode": "C",
+      "ok": false,
+      "order": "CBA",
+      "position": 1,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-bulk-2-2-B",
+      "kind": "profile",
+      "mode": "B",
+      "ok": false,
+      "order": "CBA",
+      "position": 2,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    },
+    {
+      "block": "block2",
+      "error": "ValueError",
+      "group": 2,
+      "id": "block2-profile-bulk-2-3-A",
+      "kind": "profile",
+      "mode": "A",
+      "ok": false,
+      "order": "CBA",
+      "position": 3,
+      "stage": "tun-delivery",
+      "workload": "bulk"
+    }
+  ],
+  "free_tmpfs_before_bytes": {
+    "block1": 2045296640,
+    "block2": 2045296640
+  },
+  "limitations": [
+    "One or more registered slots failed."
+  ],
+  "profile_slots": [],
+  "record_path": "<block>/evidence/slots/<id>/",
+  "registration_sha256": "5f0c02b7837b5ba0d403d714fe3f3c5b032e2e5a6fef215cea3eb869d5c8db10",
+  "scope": "native clean WSS performance",
+  "segments": [
+    {
+      "median_by_block": {
+        "block1": 0.7235816409754907,
+        "block2": 0.7515603148307457
+      },
+      "pair": "C/B",
+      "workload": "bulk"
+    }
+  ],
+  "source": "raw.tar.gz",
+  "target": null,
+  "threshold": 0.95,
+  "timing_slots": [
+    {
+      "admission_ms": 116.473459,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 143.99175,
+      "goodput_mbps": 3038.0030321637296,
+      "group": 1,
+      "id": "block1-timing-bulk-1-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "ACB",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1413.746876,
+      "wire_bytes": 604181715,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.808458,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 125.588125,
+      "goodput_mbps": 2130.629127315524,
+      "group": 1,
+      "id": "block1-timing-bulk-1-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "ACB",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2015.821168,
+      "wire_bytes": 646835321,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 122.460583,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 151.153291,
+      "goodput_mbps": 3107.1627868268856,
+      "group": 1,
+      "id": "block1-timing-bulk-1-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "ACB",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1382.279459,
+      "wire_bytes": 603795541,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 119.028791,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 147.485083,
+      "goodput_mbps": 3101.0213541775865,
+      "group": 2,
+      "id": "block1-timing-bulk-2-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "ABC",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1385.017001,
+      "wire_bytes": 603671847,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 111.146292,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 128.472958,
+      "goodput_mbps": 2784.8608386272795,
+      "group": 2,
+      "id": "block1-timing-bulk-2-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "ABC",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1542.255626,
+      "wire_bytes": 603496130,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.931625,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 128.83325,
+      "goodput_mbps": 2176.9389468216204,
+      "group": 2,
+      "id": "block1-timing-bulk-2-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "ABC",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1972.938792,
+      "wire_bytes": 648366154,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 117.455416,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 144.986166,
+      "goodput_mbps": 3115.665081504794,
+      "group": 3,
+      "id": "block1-timing-bulk-3-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "BAC",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1378.507376,
+      "wire_bytes": 604357184,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 118.018375,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 144.11875,
+      "goodput_mbps": 2982.349611641552,
+      "group": 3,
+      "id": "block1-timing-bulk-3-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "BAC",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1440.128709,
+      "wire_bytes": 603795396,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.650375,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 124.544667,
+      "goodput_mbps": 2128.4901976873293,
+      "group": 3,
+      "id": "block1-timing-bulk-3-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "BAC",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2017.846876,
+      "wire_bytes": 646711880,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 116.610084,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 134.992167,
+      "goodput_mbps": 3083.4362433528613,
+      "group": 4,
+      "id": "block1-timing-bulk-4-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "BCA",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1392.915876,
+      "wire_bytes": 604041546,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.077458,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 125.094083,
+      "goodput_mbps": 2202.4205960948266,
+      "group": 4,
+      "id": "block1-timing-bulk-4-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "BCA",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1950.11221,
+      "wire_bytes": 647322760,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.48225,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 130.207291,
+      "goodput_mbps": 2906.686313010922,
+      "group": 4,
+      "id": "block1-timing-bulk-4-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "BCA",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1477.616376,
+      "wire_bytes": 603575432,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 111.638166,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 127.578333,
+      "goodput_mbps": 2121.2972485079035,
+      "group": 5,
+      "id": "block1-timing-bulk-5-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "CBA",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2024.689043,
+      "wire_bytes": 646899372,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.767625,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 129.101583,
+      "goodput_mbps": 2894.433605765721,
+      "group": 5,
+      "id": "block1-timing-bulk-5-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "CBA",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1483.871417,
+      "wire_bytes": 603294157,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 114.218,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 131.214917,
+      "goodput_mbps": 2987.8594540642785,
+      "group": 5,
+      "id": "block1-timing-bulk-5-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "CBA",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1437.473001,
+      "wire_bytes": 603685591,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 114.155167,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 129.349875,
+      "goodput_mbps": 2126.5654645815525,
+      "group": 6,
+      "id": "block1-timing-bulk-6-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "CAB",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2019.673209,
+      "wire_bytes": 646880295,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 115.654501,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 136.844834,
+      "goodput_mbps": 3098.377233740225,
+      "group": 6,
+      "id": "block1-timing-bulk-6-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "CAB",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1386.198959,
+      "wire_bytes": 604178418,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 113.83925,
+      "block": "block1",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 130.289709,
+      "goodput_mbps": 2838.5284954382387,
+      "group": 6,
+      "id": "block1-timing-bulk-6-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "CAB",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1513.096417,
+      "wire_bytes": 603816149,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 118.679334,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 144.389709,
+      "goodput_mbps": 2940.6229567585647,
+      "group": 1,
+      "id": "block2-timing-bulk-1-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "ABC",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1460.563751,
+      "wire_bytes": 603572730,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 122.601792,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 142.722,
+      "goodput_mbps": 3136.974568854566,
+      "group": 1,
+      "id": "block2-timing-bulk-1-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "ABC",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1369.143167,
+      "wire_bytes": 604059915,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 112.397875,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 129.051791,
+      "goodput_mbps": 2321.8452261745333,
+      "group": 1,
+      "id": "block2-timing-bulk-1-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "ABC",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1849.807751,
+      "wire_bytes": 646887723,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 122.30325,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 153.840542,
+      "goodput_mbps": 3085.104581740151,
+      "group": 2,
+      "id": "block2-timing-bulk-2-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "BCA",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1392.162626,
+      "wire_bytes": 604271669,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.132625,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 125.386625,
+      "goodput_mbps": 2353.8309094720667,
+      "group": 2,
+      "id": "block2-timing-bulk-2-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "BCA",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1824.671126,
+      "wire_bytes": 647820088,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 124.813167,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 151.672292,
+      "goodput_mbps": 2620.7323238937133,
+      "group": 2,
+      "id": "block2-timing-bulk-2-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "BCA",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1638.842417,
+      "wire_bytes": 602801176,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.923291,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 127.455541,
+      "goodput_mbps": 2105.036592374772,
+      "group": 3,
+      "id": "block2-timing-bulk-3-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "CBA",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2040.329043,
+      "wire_bytes": 647375269,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 111.16425,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 132.384167,
+      "goodput_mbps": 3037.1021939755597,
+      "group": 3,
+      "id": "block2-timing-bulk-3-2-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "CBA",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1414.166209,
+      "wire_bytes": 603770533,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.956209,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 128.326209,
+      "goodput_mbps": 2826.9038361607522,
+      "group": 3,
+      "id": "block2-timing-bulk-3-3-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "CBA",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1519.3185,
+      "wire_bytes": 602649444,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 114.20975,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 133.147833,
+      "goodput_mbps": 2934.884223518581,
+      "group": 4,
+      "id": "block2-timing-bulk-4-1-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "ACB",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1463.419668,
+      "wire_bytes": 603656646,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.30575,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 127.859417,
+      "goodput_mbps": 2115.4958946122865,
+      "group": 4,
+      "id": "block2-timing-bulk-4-2-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "ACB",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2030.241376,
+      "wire_bytes": 646742881,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.929167,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 126.21275,
+      "goodput_mbps": 2686.3936284667793,
+      "group": 4,
+      "id": "block2-timing-bulk-4-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "ACB",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1598.785543,
+      "wire_bytes": 603364142,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.228583,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 127.315833,
+      "goodput_mbps": 2685.653533401567,
+      "group": 5,
+      "id": "block2-timing-bulk-5-1-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "BAC",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1599.226126,
+      "wire_bytes": 602994177,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 112.009666,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 133.010125,
+      "goodput_mbps": 3124.837892616153,
+      "group": 5,
+      "id": "block2-timing-bulk-5-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "BAC",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1374.460834,
+      "wire_bytes": 603652299,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 110.702583,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.2",
+        "192.0.2.3"
+      ],
+      "first_byte_ms": 126.476125,
+      "goodput_mbps": 2210.4310592321262,
+      "group": 5,
+      "id": "block2-timing-bulk-5-3-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "BAC",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1943.045126,
+      "wire_bytes": 646790978,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 109.444084,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 124.685875,
+      "goodput_mbps": 2132.2606820383858,
+      "group": 6,
+      "id": "block2-timing-bulk-6-1-C",
+      "kind": "timing",
+      "mode": "C",
+      "ok": true,
+      "order": "CAB",
+      "position": 1,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 2014.27871,
+      "wire_bytes": 646528328,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 119.066667,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 144.076167,
+      "goodput_mbps": 3132.020630656663,
+      "group": 6,
+      "id": "block2-timing-bulk-6-2-A",
+      "kind": "timing",
+      "mode": "A",
+      "ok": true,
+      "order": "CAB",
+      "position": 2,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1371.30875,
+      "wire_bytes": 603496351,
+      "workload": "bulk"
+    },
+    {
+      "admission_ms": 117.7105,
+      "block": "block2",
+      "dns_order": [
+        "192.0.2.3",
+        "192.0.2.2"
+      ],
+      "first_byte_ms": 144.358917,
+      "goodput_mbps": 3032.670507702445,
+      "group": 6,
+      "id": "block2-timing-bulk-6-3-B",
+      "kind": "timing",
+      "mode": "B",
+      "ok": true,
+      "order": "CAB",
+      "position": 3,
+      "tls": {
+        "cipher_suite": "0x1302",
+        "version": "TLS1.3"
+      },
+      "transfer_ms": 1416.232751,
+      "wire_bytes": 603578405,
+      "workload": "bulk"
+    }
+  ]
+}

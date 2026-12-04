@@ -1,5 +1,6 @@
 """Passive per-process CPU/I/O and per-established-scoped-socket operation counters."""
 import os
+import ipaddress
 from pathlib import Path
 import re
 import subprocess
@@ -23,18 +24,29 @@ def snapshot(pid):
 def selected_socket(proc, namespace, local, remote):
     result = subprocess.run(["ip", "netns", "exec", namespace, "ss", "-Hntp", "state", "established"],
                             check=True, text=True, capture_output=True)
-    for line in result.stdout.splitlines():
-        if local not in line.split() or remote not in line.split():
-            continue
-        pattern = rf"pid={proc.pid},fd=(\d+)"
-        match = re.search(pattern, line)
-        if match:
-            fd = int(match[1])
-            inode = os.readlink(f"/proc/{proc.pid}/fd/{fd}")
-            if not re.fullmatch(r"socket:\[\d+\]", inode):
-                raise ValueError(f"{local}: active FD is not a socket")
-            return {"pid": proc.pid, "fd": fd, "fd_link": inode, "local": local, "remote": remote, "ss_raw": line}
-    raise ValueError(f"{proc.pid}: established socket {local} -> {remote} not found")
+    root = Path("/proc") / str(proc.pid)
+    def endpoint(field):
+        address, port = field.split(":")
+        raw = bytes.fromhex(address)
+        ip = ipaddress.ip_address(b"".join(raw[i:i + 4][::-1] for i in range(0, len(raw), 4)))
+        return f"{getattr(ip, 'ipv4_mapped', None) or ip}:{int(port, 16)}"
+    for table in ("tcp", "tcp6"):
+        for line in (root / "net" / table).read_text().splitlines()[1:]:
+            fields = line.split()
+            if fields[3] != "01" or (endpoint(fields[1]), endpoint(fields[2])) != (local, remote):
+                continue
+            inode = f"socket:[{fields[9]}]"
+            for entry in (root / "fd").iterdir():
+                try:
+                    link = os.readlink(entry)
+                except FileNotFoundError:
+                    continue
+                if link == inode:
+                    fd = int(entry.name)
+                    ss = [s for s in result.stdout.splitlines() if f"pid={proc.pid},fd={fd})" in s]
+                    return {"pid": proc.pid, "fd": fd, "fd_link": inode, "local": local, "remote": remote,
+                            "proc_table": table, "proc_tcp_raw": line, "ss_raw": "\n".join(ss)}
+    raise ValueError(f"{proc.pid}: established socket {local} -> {remote} not found in /proc tables and FDs")
 
 
 def prepare_trace(pid, fd):
