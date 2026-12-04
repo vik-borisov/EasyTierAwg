@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-04T11:59:00Z"
+status: executing
+last_updated: "2026-12-04T12:07:00.753Z"
 last_activity: 2026-12-04
-last_activity_desc: План 02-06 подтвердил допуск и 8 из 12 бюджетных проверок буферизованного WSS.
-state_head: c66bcf782c5355205f103e868ced910ebc1a09a3
+last_activity_desc: Подготовлены планы 02-07 и 02-08 для диагностики и повторной проверки первого байта WSS.
+state_head: e688ffddab0031682b12ed04f0c6d161063761c7
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 11
+  total_plans: 13
   completed_plans: 10
   percent: 25
-stopped_at: План 02-06 завершён. Бюджет p95 буферизованного WSS нарушен во всех четырёх сравнениях. WSS-01 открыт.
+stopped_at: Готов план 02-07. Нужно определить вклад установки соединения и опроса готовности peer в задержку первого полезного байта.
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: 6 of 6 — бюджеты WSS с буфером 16 КиБ
-Status: Verifying Phase 2
-Last activity: 2026-12-04 — сверены две полные серии бюджета и пять проверок допуска.
+Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
+Plan: 7 of 8 — диагностика задержки первого полезного байта
+Status: Ready to execute
+Last activity: 2026-12-04 — подготовлены планы 02-07 и 02-08. Следующий шаг — `$gsd-execute-phase 02 --gaps-only`.
 
 Progress: [███░░░░░░░] 25%
 
