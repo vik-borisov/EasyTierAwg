@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "--release",
+    "--jobs",
+    "4",
+    "--target",
+    "aarch64-unknown-linux-musl",
+    "--target-dir",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-cache01",
+    "-p",
+    "easytier",
+    "--bin",
+    "easytier-core",
+    "--features",
+    "mimalloc,amneziawg,wss-ech-lab,wss-ech-server-lab",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/rustls-override.toml"
+  ],
+  "environment": {
+    "BORING_BSSL_INCLUDE_PATH": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/arm64-sdk/include",
+    "BORING_BSSL_PATH": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/arm64-sdk",
+    "BORING_BSSL_RUST_CPPLIB": "c++",
+    "CARGO_HOME": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor03/cargo-home"
+  }
+}

@@ -1,0 +1,4315 @@
+{
+  "archive_sha256": "364508d8470082d6948f5e154bb385764e812c93083ee05426db6b3ffbf2ce9a",
+  "blocks": {
+    "block1": {
+      "all_registered": true,
+      "groups_used": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "interaction_ms": [
+        0.5384209999999996,
+        0.5535789999999992
+      ],
+      "max_abs_interaction_ms": 0.5535789999999992,
+      "paired_disjoint_stage_ms": {
+        "agree_own": [
+          0.02925,
+          0.030355
+        ],
+        "constructor_own": [
+          -0.0035615,
+          0.0048955
+        ],
+        "ech_hello_own": [
+          0.009125,
+          0.0102915
+        ],
+        "ech_state_own": [
+          0.0017705,
+          0.002896
+        ],
+        "emit_client_hello_own": [
+          -0.0079575,
+          -0.006271
+        ],
+        "encap_own": [
+          0.002001,
+          0.005605
+        ],
+        "encap_result": [
+          0.0001875,
+          0.0006875
+        ],
+        "extract_expand": [
+          0.0096035,
+          0.0101455
+        ],
+        "hello_input": [
+          -0.0028745,
+          -0.0015625
+        ],
+        "hpke_info": [
+          0.0022295,
+          0.0028545
+        ],
+        "hpke_public_clone": [
+          0.00025,
+          0.0008955
+        ],
+        "hpke_seal": [
+          0.012292,
+          0.0129375
+        ],
+        "hpke_setup_own": [
+          0.001166,
+          0.0036035
+        ],
+        "initial_key_share": [
+          -0.000333,
+          0.000958
+        ],
+        "kem_context": [
+          0.000583,
+          0.0010625
+        ],
+        "key_schedule": [
+          0.0046045,
+          0.0051455
+        ],
+        "keygen": [
+          115.609375,
+          115.610458
+        ],
+        "outside_constructor": [
+          -0.000956,
+          0.0107065
+        ],
+        "public_key": [
+          0.0003955,
+          0.0008955
+        ],
+        "sealer_new_own": [
+          0.000896,
+          0.002562
+        ],
+        "setup_sealer_own": [
+          0.0010625,
+          0.0021875
+        ]
+      },
+      "paired_inclusive_stage_ms": {
+        "agree": [
+          0.0393125,
+          0.0398335
+        ],
+        "constructor": [
+          115.680292,
+          115.684645
+        ],
+        "ech_hello": [
+          0.021979,
+          0.022479
+        ],
+        "ech_state": [
+          115.6684165,
+          115.6689795
+        ],
+        "emit_client_hello": [
+          0.015292,
+          0.016499
+        ],
+        "encap": [
+          115.652521,
+          115.6530835
+        ],
+        "encap_result": [
+          0.0001875,
+          0.0006875
+        ],
+        "extract_expand": [
+          0.0096035,
+          0.0101455
+        ],
+        "hello_input": [
+          -0.0028745,
+          -0.0015625
+        ],
+        "hpke_info": [
+          0.0022295,
+          0.0028545
+        ],
+        "hpke_public_clone": [
+          0.00025,
+          0.0008955
+        ],
+        "hpke_seal": [
+          0.012292,
+          0.0129375
+        ],
+        "hpke_setup": [
+          115.6661665,
+          115.666729
+        ],
+        "initial_key_share": [
+          -0.000333,
+          0.000958
+        ],
+        "kem_context": [
+          0.000583,
+          0.0010625
+        ],
+        "key_schedule": [
+          0.0046045,
+          0.0051455
+        ],
+        "keygen": [
+          115.609375,
+          115.610458
+        ],
+        "public_key": [
+          0.0003955,
+          0.0008955
+        ],
+        "sealer_new": [
+          115.658854,
+          115.659438
+        ],
+        "setup_sealer": [
+          115.6605215,
+          115.6611045
+        ]
+      },
+      "paired_stage_clocks_ms": {
+        "agree": {
+          "outside_cpu": [
+            0.0,
+            0.0002745
+          ],
+          "thread_cpu": [
+            0.039559,
+            0.039567
+          ],
+          "wall": [
+            0.0393125,
+            0.0398335
+          ]
+        },
+        "agree_own": {
+          "outside_cpu": [
+            0.0,
+            0.00055
+          ],
+          "thread_cpu": [
+            0.029784,
+            0.0298
+          ],
+          "wall": [
+            0.02925,
+            0.030355
+          ]
+        },
+        "constructor": {
+          "outside_cpu": [
+            0.019388,
+            0.0231295
+          ],
+          "thread_cpu": [
+            115.6612205,
+            115.6612365
+          ],
+          "wall": [
+            115.680292,
+            115.684645
+          ]
+        },
+        "constructor_own": {
+          "outside_cpu": [
+            -0.002515,
+            0.0026665
+          ],
+          "thread_cpu": [
+            0.0006715,
+            0.0007435
+          ],
+          "wall": [
+            -0.0035615,
+            0.0048955
+          ]
+        },
+        "ech_hello": {
+          "outside_cpu": [
+            0.0,
+            0.000254
+          ],
+          "thread_cpu": [
+            0.022246,
+            0.022254
+          ],
+          "wall": [
+            0.021979,
+            0.022479
+          ]
+        },
+        "ech_hello_own": {
+          "outside_cpu": [
+            0.0,
+            0.0005705
+          ],
+          "thread_cpu": [
+            0.009721,
+            0.009737
+          ],
+          "wall": [
+            0.009125,
+            0.0102915
+          ]
+        },
+        "ech_state": {
+          "outside_cpu": [
+            0.021351,
+            0.021922
+          ],
+          "thread_cpu": [
+            115.647495,
+            115.647503
+          ],
+          "wall": [
+            115.6684165,
+            115.6689795
+          ]
+        },
+        "ech_state_own": {
+          "outside_cpu": [
+            0.0,
+            0.000571
+          ],
+          "thread_cpu": [
+            0.002325,
+            0.002341
+          ],
+          "wall": [
+            0.0017705,
+            0.002896
+          ]
+        },
+        "emit_client_hello": {
+          "outside_cpu": [
+            -0.0003165,
+            0.0002535
+          ],
+          "thread_cpu": [
+            0.015888,
+            0.015904
+          ],
+          "wall": [
+            0.015292,
+            0.016499
+          ]
+        },
+        "emit_client_hello_own": {
+          "outside_cpu": [
+            -0.0003165,
+            0.000528
+          ],
+          "thread_cpu": [
+            -0.007137,
+            -0.007113
+          ],
+          "wall": [
+            -0.0079575,
+            -0.006271
+          ]
+        },
+        "encap": {
+          "outside_cpu": [
+            0.0213715,
+            0.0219215
+          ],
+          "thread_cpu": [
+            115.63162,
+            115.631628
+          ],
+          "wall": [
+            115.652521,
+            115.6530835
+          ]
+        },
+        "encap_own": {
+          "outside_cpu": [
+            0.0,
+            0.002025
+          ],
+          "thread_cpu": [
+            0.0036635,
+            0.0037115
+          ],
+          "wall": [
+            0.002001,
+            0.005605
+          ]
+        },
+        "encap_result": {
+          "outside_cpu": [
+            0.0,
+            0.0002335
+          ],
+          "thread_cpu": [
+            0.0004545,
+            0.0004625
+          ],
+          "wall": [
+            0.0001875,
+            0.0006875
+          ]
+        },
+        "extract_expand": {
+          "outside_cpu": [
+            0.0,
+            0.0002535
+          ],
+          "thread_cpu": [
+            0.009871,
+            0.009879
+          ],
+          "wall": [
+            0.0096035,
+            0.0101455
+          ]
+        },
+        "hello_input": {
+          "outside_cpu": [
+            -0.000337,
+            0.000337
+          ],
+          "thread_cpu": [
+            -0.0022155,
+            -0.0021995
+          ],
+          "wall": [
+            -0.0028745,
+            -0.0015625
+          ]
+        },
+        "hpke_info": {
+          "outside_cpu": [
+            0.0,
+            0.000296
+          ],
+          "thread_cpu": [
+            0.0025375,
+            0.0025455
+          ],
+          "wall": [
+            0.0022295,
+            0.0028545
+          ]
+        },
+        "hpke_public_clone": {
+          "outside_cpu": [
+            0.0,
+            0.000317
+          ],
+          "thread_cpu": [
+            0.0005795,
+            0.0005875
+          ],
+          "wall": [
+            0.00025,
+            0.0008955
+          ]
+        },
+        "hpke_seal": {
+          "outside_cpu": [
+            0.0,
+            0.0003575
+          ],
+          "thread_cpu": [
+            0.0126005,
+            0.0126085
+          ],
+          "wall": [
+            0.012292,
+            0.0129375
+          ]
+        },
+        "hpke_setup": {
+          "outside_cpu": [
+            0.021371,
+            0.021963
+          ],
+          "thread_cpu": [
+            115.645245,
+            115.645253
+          ],
+          "wall": [
+            115.6661665,
+            115.666729
+          ]
+        },
+        "hpke_setup_own": {
+          "outside_cpu": [
+            0.0,
+            0.001204
+          ],
+          "thread_cpu": [
+            0.002359,
+            0.002391
+          ],
+          "wall": [
+            0.001166,
+            0.0036035
+          ]
+        },
+        "initial_key_share": {
+          "outside_cpu": [
+            -0.0003375,
+            0.0003375
+          ],
+          "thread_cpu": [
+            0.0003045,
+            0.0003205
+          ],
+          "wall": [
+            -0.000333,
+            0.000958
+          ]
+        },
+        "kem_context": {
+          "outside_cpu": [
+            0.0,
+            0.0002325
+          ],
+          "thread_cpu": [
+            0.0008295,
+            0.0008375
+          ],
+          "wall": [
+            0.000583,
+            0.0010625
+          ]
+        },
+        "key_schedule": {
+          "outside_cpu": [
+            0.0,
+            0.000275
+          ],
+          "thread_cpu": [
+            0.00485,
+            0.004858
+          ],
+          "wall": [
+            0.0046045,
+            0.0051455
+          ]
+        },
+        "keygen": {
+          "outside_cpu": [
+            0.020684,
+            0.0220465
+          ],
+          "thread_cpu": [
+            115.588891,
+            115.588899
+          ],
+          "wall": [
+            115.609375,
+            115.610458
+          ]
+        },
+        "public_key": {
+          "outside_cpu": [
+            0.0,
+            0.000254
+          ],
+          "thread_cpu": [
+            0.000621,
+            0.000629
+          ],
+          "wall": [
+            0.0003955,
+            0.0008955
+          ]
+        },
+        "sealer_new": {
+          "outside_cpu": [
+            0.021393,
+            0.0219635
+          ],
+          "thread_cpu": [
+            115.6379115,
+            115.6379195
+          ],
+          "wall": [
+            115.658854,
+            115.659438
+          ]
+        },
+        "sealer_new_own": {
+          "outside_cpu": [
+            0.0,
+            0.000866
+          ],
+          "thread_cpu": [
+            0.0017165,
+            0.0017405
+          ],
+          "wall": [
+            0.000896,
+            0.002562
+          ]
+        },
+        "setup_sealer": {
+          "outside_cpu": [
+            0.0213725,
+            0.021943
+          ],
+          "thread_cpu": [
+            115.639599,
+            115.639607
+          ],
+          "wall": [
+            115.6605215,
+            115.6611045
+          ]
+        },
+        "setup_sealer_own": {
+          "outside_cpu": [
+            0.0,
+            0.0005705
+          ],
+          "thread_cpu": [
+            0.001617,
+            0.001633
+          ],
+          "wall": [
+            0.0010625,
+            0.0021875
+          ]
+        }
+      },
+      "quartets": 4,
+      "wire_D_minus_A_ms": {
+        "off": [
+          115.1182105,
+          115.1257895
+        ],
+        "on": [
+          115.6642105,
+          115.6717895
+        ]
+      }
+    }
+  },
+  "boot_ids": {
+    "block1": "a0c7dc83-745e-4fa4-80b4-9ae6c1c5a22e"
+  },
+  "build_receipt_sha256": "8f6e4d90236c915a35663c0ceb73f27ff3632ca8d1ada542b023d8e27039f137",
+  "calibration": {
+    "block1": {
+      "applied_tolerance_ns": 4,
+      "controls": {
+        "after": {
+          "boundary_width_ns": [
+            208,
+            5459
+          ],
+          "compute_fraction": [
+            0.9999966200362795,
+            1.0000025349857375
+          ],
+          "sleep_fraction": [
+            0.0002633063319586218,
+            0.00026339359437534463
+          ]
+        },
+        "before": {
+          "boundary_width_ns": [
+            208,
+            6084
+          ],
+          "compute_fraction": [
+            0.999996630043523,
+            1.0000027499820168
+          ],
+          "sleep_fraction": [
+            0.00028179923845155766,
+            0.00028188992638025485
+          ]
+        }
+      },
+      "helper_sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+      "pids": [
+        947,
+        3369
+      ],
+      "tolerance_ns": 4,
+      "windows_ns": {
+        "after": [
+          136925760106,
+          138600204649
+        ],
+        "before": [
+          124180257475,
+          125872108892
+        ]
+      }
+    }
+  },
+  "core_sha256": "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48",
+  "decision": "eligible",
+  "eligible": true,
+  "failures": [],
+  "helper_sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+  "hpke_suites": [
+    [
+      32,
+      1,
+      1
+    ]
+  ],
+  "independent_delivery_wire": {
+    "block1": {
+      "off": {
+        "median_D_minus_A_ms": [
+          115.1182105,
+          115.1257895
+        ],
+        "pairs": 4
+      },
+      "on": {
+        "median_D_minus_A_ms": [
+          115.6642105,
+          115.67178949999999
+        ],
+        "pairs": 4
+      }
+    }
+  },
+  "observations": {
+    "block1": [
+      {
+        "ack_ns": [
+          126753678250,
+          126753680290
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          126753848250,
+          126753850290
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "group": 1,
+        "id": "block1-hpke-01-1-A-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "A-off,D-off,D-on,A-on",
+        "pid": 1038,
+        "position": 1,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:37961"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          167960,
+          172040
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          127379905333,
+          127379907207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          127495435333,
+          127495437207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "group": 1,
+        "id": "block1-hpke-01-2-D-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "A-off,D-off,D-on,A-on",
+        "pid": 1121,
+        "position": 2,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:32915"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          115528126,
+          115531874
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          128111027333,
+          128111029207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          128226993333,
+          128226995207
+        ],
+        "clocks_ns": {
+          "agree": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              37830,
+              37838
+            ],
+            "wall": [
+              37625,
+              38125
+            ]
+          },
+          "agree_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              28784,
+              28800
+            ],
+            "wall": [
+              28334,
+              29334
+            ]
+          },
+          "constructor": {
+            "outside_cpu": [
+              31413,
+              33630
+            ],
+            "thread_cpu": [
+              115822620,
+              115822628
+            ],
+            "wall": [
+              115854041,
+              115856250
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2770
+            ],
+            "thread_cpu": [
+              4605,
+              4645
+            ],
+            "wall": [
+              2665,
+              7375
+            ]
+          },
+          "ech_hello": {
+            "outside_cpu": [
+              0,
+              211
+            ],
+            "thread_cpu": [
+              24080,
+              24088
+            ],
+            "wall": [
+              23833,
+              24291
+            ]
+          },
+          "ech_hello_own": {
+            "outside_cpu": [
+              0,
+              507
+            ],
+            "thread_cpu": [
+              9159,
+              9175
+            ],
+            "wall": [
+              8624,
+              9666
+            ]
+          },
+          "ech_state": {
+            "outside_cpu": [
+              31789,
+              32381
+            ],
+            "thread_cpu": [
+              115758328,
+              115758336
+            ],
+            "wall": [
+              115790125,
+              115790709
+            ]
+          },
+          "ech_state_own": {
+            "outside_cpu": [
+              0,
+              593
+            ],
+            "thread_cpu": [
+              2200,
+              2216
+            ],
+            "wall": [
+              1625,
+              2793
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              31455,
+              31463
+            ],
+            "wall": [
+              31250,
+              31750
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              7367,
+              7383
+            ],
+            "wall": [
+              6959,
+              7917
+            ]
+          },
+          "encap": {
+            "outside_cpu": [
+              31789,
+              32380
+            ],
+            "thread_cpu": [
+              115742620,
+              115742628
+            ],
+            "wall": [
+              115774417,
+              115775000
+            ]
+          },
+          "encap_own": {
+            "outside_cpu": [
+              0,
+              2025
+            ],
+            "thread_cpu": [
+              3350,
+              3398
+            ],
+            "wall": [
+              1791,
+              5375
+            ]
+          },
+          "encap_result": {
+            "outside_cpu": [
+              0,
+              213
+            ],
+            "thread_cpu": [
+              454,
+              462
+            ],
+            "wall": [
+              167,
+              667
+            ]
+          },
+          "extract_expand": {
+            "outside_cpu": [
+              0,
+              253
+            ],
+            "thread_cpu": [
+              9038,
+              9046
+            ],
+            "wall": [
+              8791,
+              9291
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              2913,
+              2921
+            ],
+            "wall": [
+              2542,
+              3250
+            ]
+          },
+          "hpke_info": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              2621,
+              2629
+            ],
+            "wall": [
+              2292,
+              2917
+            ]
+          },
+          "hpke_public_clone": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              579,
+              587
+            ],
+            "wall": [
+              250,
+              916
+            ]
+          },
+          "hpke_seal": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              14913,
+              14921
+            ],
+            "wall": [
+              14625,
+              15209
+            ]
+          },
+          "hpke_setup": {
+            "outside_cpu": [
+              31788,
+              32380
+            ],
+            "thread_cpu": [
+              115756120,
+              115756128
+            ],
+            "wall": [
+              115787916,
+              115788500
+            ]
+          },
+          "hpke_setup_own": {
+            "outside_cpu": [
+              0,
+              1264
+            ],
+            "thread_cpu": [
+              2360,
+              2392
+            ],
+            "wall": [
+              1166,
+              3624
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              380
+            ],
+            "thread_cpu": [
+              25287,
+              25295
+            ],
+            "wall": [
+              24958,
+              25667
+            ]
+          },
+          "kem_context": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              788,
+              796
+            ],
+            "wall": [
+              541,
+              1000
+            ]
+          },
+          "key_schedule": {
+            "outside_cpu": [
+              0,
+              504
+            ],
+            "thread_cpu": [
+              4454,
+              4462
+            ],
+            "wall": [
+              4250,
+              4958
+            ]
+          },
+          "keygen": {
+            "outside_cpu": [
+              31372,
+              32463
+            ],
+            "thread_cpu": [
+              115699412,
+              115699420
+            ],
+            "wall": [
+              115730792,
+              115731875
+            ]
+          },
+          "public_key": {
+            "outside_cpu": [
+              0,
+              213
+            ],
+            "thread_cpu": [
+              746,
+              754
+            ],
+            "wall": [
+              500,
+              959
+            ]
+          },
+          "sealer_new": {
+            "outside_cpu": [
+              31831,
+              32423
+            ],
+            "thread_cpu": [
+              115749036,
+              115749044
+            ],
+            "wall": [
+              115780875,
+              115781459
+            ]
+          },
+          "sealer_new_own": {
+            "outside_cpu": [
+              0,
+              846
+            ],
+            "thread_cpu": [
+              1946,
+              1970
+            ],
+            "wall": [
+              917,
+              2792
+            ]
+          },
+          "setup_sealer": {
+            "outside_cpu": [
+              31790,
+              32381
+            ],
+            "thread_cpu": [
+              115750536,
+              115750544
+            ],
+            "wall": [
+              115782334,
+              115782917
+            ]
+          },
+          "setup_sealer_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              1492,
+              1508
+            ],
+            "wall": [
+              875,
+              2042
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "agree_own": [
+            28334,
+            29334
+          ],
+          "constructor_own": [
+            2665,
+            7375
+          ],
+          "ech_hello_own": [
+            8624,
+            9666
+          ],
+          "ech_state_own": [
+            1625,
+            2793
+          ],
+          "emit_client_hello_own": [
+            6959,
+            7917
+          ],
+          "encap_own": [
+            1791,
+            5375
+          ],
+          "encap_result": [
+            167,
+            667
+          ],
+          "extract_expand": [
+            8791,
+            9291
+          ],
+          "hello_input": [
+            2542,
+            3250
+          ],
+          "hpke_info": [
+            2292,
+            2917
+          ],
+          "hpke_public_clone": [
+            250,
+            916
+          ],
+          "hpke_seal": [
+            14625,
+            15209
+          ],
+          "hpke_setup_own": [
+            1166,
+            3624
+          ],
+          "initial_key_share": [
+            24958,
+            25667
+          ],
+          "kem_context": [
+            541,
+            1000
+          ],
+          "key_schedule": [
+            4250,
+            4958
+          ],
+          "keygen": [
+            115730792,
+            115731875
+          ],
+          "outside_constructor": [
+            107876,
+            113833
+          ],
+          "public_key": [
+            500,
+            959
+          ],
+          "sealer_new_own": [
+            917,
+            2792
+          ],
+          "setup_sealer_own": [
+            875,
+            2042
+          ]
+        },
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "endpoint_width_ns": [
+          208,
+          1959
+        ],
+        "group": 1,
+        "id": "block1-hpke-01-3-D-on",
+        "inclusive_wire_ns": {
+          "agree": [
+            37625,
+            38125
+          ],
+          "constructor": [
+            115854041,
+            115856250
+          ],
+          "ech_hello": [
+            23833,
+            24291
+          ],
+          "ech_state": [
+            115790125,
+            115790709
+          ],
+          "emit_client_hello": [
+            31250,
+            31750
+          ],
+          "encap": [
+            115774417,
+            115775000
+          ],
+          "encap_result": [
+            167,
+            667
+          ],
+          "extract_expand": [
+            8791,
+            9291
+          ],
+          "hello_input": [
+            2542,
+            3250
+          ],
+          "hpke_info": [
+            2292,
+            2917
+          ],
+          "hpke_public_clone": [
+            250,
+            916
+          ],
+          "hpke_seal": [
+            14625,
+            15209
+          ],
+          "hpke_setup": [
+            115787916,
+            115788500
+          ],
+          "initial_key_share": [
+            24958,
+            25667
+          ],
+          "kem_context": [
+            541,
+            1000
+          ],
+          "key_schedule": [
+            4250,
+            4958
+          ],
+          "keygen": [
+            115730792,
+            115731875
+          ],
+          "public_key": [
+            500,
+            959
+          ],
+          "sealer_new": [
+            115780875,
+            115781459
+          ],
+          "setup_sealer": [
+            115782334,
+            115782917
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "A-off,D-off,D-on,A-on",
+        "pid": 1333,
+        "position": 3,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:43073"
+        ],
+        "structurally_absent": [],
+        "suite": [
+          32,
+          1,
+          1
+        ],
+        "tid": 1347,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          115964126,
+          115967874
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          128812026375,
+          128812028207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          128812211375,
+          128812213207
+        ],
+        "clocks_ns": {
+          "constructor": {
+            "outside_cpu": [
+              0,
+              1462
+            ],
+            "thread_cpu": [
+              45704,
+              45712
+            ],
+            "wall": [
+              44959,
+              47166
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2348
+            ],
+            "thread_cpu": [
+              3608,
+              3640
+            ],
+            "wall": [
+              1919,
+              5956
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              336
+            ],
+            "thread_cpu": [
+              13955,
+              13963
+            ],
+            "wall": [
+              13667,
+              14291
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              336
+            ],
+            "thread_cpu": [
+              13955,
+              13963
+            ],
+            "wall": [
+              13667,
+              14291
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              4496,
+              4504
+            ],
+            "wall": [
+              4209,
+              4833
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              23621,
+              23629
+            ],
+            "wall": [
+              23334,
+              23916
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "constructor_own": [
+            1919,
+            5956
+          ],
+          "emit_client_hello_own": [
+            13667,
+            14291
+          ],
+          "hello_input": [
+            4209,
+            4833
+          ],
+          "initial_key_share": [
+            23334,
+            23916
+          ],
+          "outside_constructor": [
+            136002,
+            141873
+          ]
+        },
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "endpoint_width_ns": [
+          291,
+          1916
+        ],
+        "group": 1,
+        "id": "block1-hpke-01-4-A-on",
+        "inclusive_wire_ns": {
+          "constructor": [
+            44959,
+            47166
+          ],
+          "emit_client_hello": [
+            13667,
+            14291
+          ],
+          "hello_input": [
+            4209,
+            4833
+          ],
+          "initial_key_share": [
+            23334,
+            23916
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "A-off,D-off,D-on,A-on",
+        "pid": 1562,
+        "position": 4,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:35937"
+        ],
+        "structurally_absent": [
+          "agree",
+          "ech_hello",
+          "ech_state",
+          "encap",
+          "encap_result",
+          "extract_expand",
+          "hpke_info",
+          "hpke_public_clone",
+          "hpke_seal",
+          "hpke_setup",
+          "kem_context",
+          "key_schedule",
+          "keygen",
+          "public_key",
+          "sealer_new",
+          "setup_sealer"
+        ],
+        "suite": null,
+        "tid": 1578,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          183168,
+          186832
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          129439691374,
+          129439693207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          129556178374,
+          129556180207
+        ],
+        "clocks_ns": {
+          "agree": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              41454,
+              41462
+            ],
+            "wall": [
+              41208,
+              41666
+            ]
+          },
+          "agree_own": {
+            "outside_cpu": [
+              0,
+              507
+            ],
+            "thread_cpu": [
+              30659,
+              30675
+            ],
+            "wall": [
+              30208,
+              31166
+            ]
+          },
+          "constructor": {
+            "outside_cpu": [
+              10455,
+              12629
+            ],
+            "thread_cpu": [
+              116356038,
+              116356046
+            ],
+            "wall": [
+              116366501,
+              116368667
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2687
+            ],
+            "thread_cpu": [
+              4813,
+              4853
+            ],
+            "wall": [
+              2917,
+              7500
+            ]
+          },
+          "ech_hello": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              25079,
+              25087
+            ],
+            "wall": [
+              24833,
+              25333
+            ]
+          },
+          "ech_hello_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              9825,
+              9841
+            ],
+            "wall": [
+              9208,
+              10375
+            ]
+          },
+          "ech_state": {
+            "outside_cpu": [
+              10913,
+              11463
+            ],
+            "thread_cpu": [
+              116290454,
+              116290462
+            ],
+            "wall": [
+              116301375,
+              116301917
+            ]
+          },
+          "ech_state_own": {
+            "outside_cpu": [
+              0,
+              509
+            ],
+            "thread_cpu": [
+              2950,
+              2966
+            ],
+            "wall": [
+              2333,
+              3459
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              32121,
+              32129
+            ],
+            "wall": [
+              31875,
+              32375
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              508
+            ],
+            "thread_cpu": [
+              7034,
+              7050
+            ],
+            "wall": [
+              6542,
+              7542
+            ]
+          },
+          "encap": {
+            "outside_cpu": [
+              10954,
+              11463
+            ],
+            "thread_cpu": [
+              116273121,
+              116273129
+            ],
+            "wall": [
+              116284083,
+              116284584
+            ]
+          },
+          "encap_own": {
+            "outside_cpu": [
+              0,
+              2525
+            ],
+            "thread_cpu": [
+              3976,
+              4024
+            ],
+            "wall": [
+              2416,
+              6501
+            ]
+          },
+          "encap_result": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              455,
+              463
+            ],
+            "wall": [
+              167,
+              667
+            ]
+          },
+          "extract_expand": {
+            "outside_cpu": [
+              0,
+              213
+            ],
+            "thread_cpu": [
+              10787,
+              10795
+            ],
+            "wall": [
+              10500,
+              11000
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              2913,
+              2921
+            ],
+            "wall": [
+              2542,
+              3250
+            ]
+          },
+          "hpke_info": {
+            "outside_cpu": [
+              0,
+              338
+            ],
+            "thread_cpu": [
+              2454,
+              2462
+            ],
+            "wall": [
+              2167,
+              2792
+            ]
+          },
+          "hpke_public_clone": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              580,
+              588
+            ],
+            "wall": [
+              291,
+              875
+            ]
+          },
+          "hpke_seal": {
+            "outside_cpu": [
+              0,
+              379
+            ],
+            "thread_cpu": [
+              15246,
+              15254
+            ],
+            "wall": [
+              14958,
+              15625
+            ]
+          },
+          "hpke_setup": {
+            "outside_cpu": [
+              10954,
+              11546
+            ],
+            "thread_cpu": [
+              116287496,
+              116287504
+            ],
+            "wall": [
+              116298458,
+              116299042
+            ]
+          },
+          "hpke_setup_own": {
+            "outside_cpu": [
+              0,
+              1183
+            ],
+            "thread_cpu": [
+              2776,
+              2808
+            ],
+            "wall": [
+              1624,
+              3959
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              25705,
+              25713
+            ],
+            "wall": [
+              25375,
+              26042
+            ]
+          },
+          "kem_context": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              871,
+              879
+            ],
+            "wall": [
+              625,
+              1125
+            ]
+          },
+          "key_schedule": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              5121,
+              5129
+            ],
+            "wall": [
+              4875,
+              5333
+            ]
+          },
+          "keygen": {
+            "outside_cpu": [
+              9996,
+              11630
+            ],
+            "thread_cpu": [
+              116225704,
+              116225712
+            ],
+            "wall": [
+              116235708,
+              116237334
+            ]
+          },
+          "public_key": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              621,
+              629
+            ],
+            "wall": [
+              375,
+              875
+            ]
+          },
+          "sealer_new": {
+            "outside_cpu": [
+              10955,
+              11504
+            ],
+            "thread_cpu": [
+              116279954,
+              116279962
+            ],
+            "wall": [
+              116290917,
+              116291458
+            ]
+          },
+          "sealer_new_own": {
+            "outside_cpu": [
+              0,
+              804
+            ],
+            "thread_cpu": [
+              1696,
+              1720
+            ],
+            "wall": [
+              1000,
+              2500
+            ]
+          },
+          "setup_sealer": {
+            "outside_cpu": [
+              10955,
+              11505
+            ],
+            "thread_cpu": [
+              116281662,
+              116281670
+            ],
+            "wall": [
+              116292625,
+              116293167
+            ]
+          },
+          "setup_sealer_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              1700,
+              1716
+            ],
+            "wall": [
+              1167,
+              2250
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "agree_own": [
+            30208,
+            31166
+          ],
+          "constructor_own": [
+            2917,
+            7500
+          ],
+          "ech_hello_own": [
+            9208,
+            10375
+          ],
+          "ech_state_own": [
+            2333,
+            3459
+          ],
+          "emit_client_hello_own": [
+            6542,
+            7542
+          ],
+          "encap_own": [
+            2416,
+            6501
+          ],
+          "encap_result": [
+            167,
+            667
+          ],
+          "extract_expand": [
+            10500,
+            11000
+          ],
+          "hello_input": [
+            2542,
+            3250
+          ],
+          "hpke_info": [
+            2167,
+            2792
+          ],
+          "hpke_public_clone": [
+            291,
+            875
+          ],
+          "hpke_seal": [
+            14958,
+            15625
+          ],
+          "hpke_setup_own": [
+            1624,
+            3959
+          ],
+          "initial_key_share": [
+            25375,
+            26042
+          ],
+          "kem_context": [
+            625,
+            1125
+          ],
+          "key_schedule": [
+            4875,
+            5333
+          ],
+          "keygen": [
+            116235708,
+            116237334
+          ],
+          "outside_constructor": [
+            116500,
+            122332
+          ],
+          "public_key": [
+            375,
+            875
+          ],
+          "sealer_new_own": [
+            1000,
+            2500
+          ],
+          "setup_sealer_own": [
+            1167,
+            2250
+          ]
+        },
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "endpoint_width_ns": [
+          208,
+          1916
+        ],
+        "group": 2,
+        "id": "block1-hpke-02-1-D-on",
+        "inclusive_wire_ns": {
+          "agree": [
+            41208,
+            41666
+          ],
+          "constructor": [
+            116366501,
+            116368667
+          ],
+          "ech_hello": [
+            24833,
+            25333
+          ],
+          "ech_state": [
+            116301375,
+            116301917
+          ],
+          "emit_client_hello": [
+            31875,
+            32375
+          ],
+          "encap": [
+            116284083,
+            116284584
+          ],
+          "encap_result": [
+            167,
+            667
+          ],
+          "extract_expand": [
+            10500,
+            11000
+          ],
+          "hello_input": [
+            2542,
+            3250
+          ],
+          "hpke_info": [
+            2167,
+            2792
+          ],
+          "hpke_public_clone": [
+            291,
+            875
+          ],
+          "hpke_seal": [
+            14958,
+            15625
+          ],
+          "hpke_setup": [
+            116298458,
+            116299042
+          ],
+          "initial_key_share": [
+            25375,
+            26042
+          ],
+          "kem_context": [
+            625,
+            1125
+          ],
+          "key_schedule": [
+            4875,
+            5333
+          ],
+          "keygen": [
+            116235708,
+            116237334
+          ],
+          "public_key": [
+            375,
+            875
+          ],
+          "sealer_new": [
+            116290917,
+            116291458
+          ],
+          "setup_sealer": [
+            116292625,
+            116293167
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "D-on,A-off,A-on,D-off",
+        "pid": 1645,
+        "position": 1,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:34871"
+        ],
+        "structurally_absent": [],
+        "suite": [
+          32,
+          1,
+          1
+        ],
+        "tid": 1659,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          116485167,
+          116488833
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          130178030375,
+          130178032207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          130178294375,
+          130178296207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "group": 2,
+        "id": "block1-hpke-02-2-A-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "D-on,A-off,A-on,D-off",
+        "pid": 1857,
+        "position": 2,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:39361"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          262168,
+          265832
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          130792825041,
+          130792827207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          130792982041,
+          130792984207
+        ],
+        "clocks_ns": {
+          "constructor": {
+            "outside_cpu": [
+              0,
+              1630
+            ],
+            "thread_cpu": [
+              50829,
+              50837
+            ],
+            "wall": [
+              50083,
+              52459
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2682
+            ],
+            "thread_cpu": [
+              4568,
+              4600
+            ],
+            "wall": [
+              2667,
+              7250
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              421
+            ],
+            "thread_cpu": [
+              14704,
+              14712
+            ],
+            "wall": [
+              14334,
+              15125
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              421
+            ],
+            "thread_cpu": [
+              14704,
+              14712
+            ],
+            "wall": [
+              14334,
+              15125
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              379
+            ],
+            "thread_cpu": [
+              5287,
+              5295
+            ],
+            "wall": [
+              4958,
+              5666
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              379
+            ],
+            "thread_cpu": [
+              26246,
+              26254
+            ],
+            "wall": [
+              25917,
+              26625
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "constructor_own": [
+            2667,
+            7250
+          ],
+          "emit_client_hello_own": [
+            14334,
+            15125
+          ],
+          "hello_input": [
+            4958,
+            5666
+          ],
+          "initial_key_share": [
+            25917,
+            26625
+          ],
+          "outside_constructor": [
+            102375,
+            109083
+          ]
+        },
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "endpoint_width_ns": [
+          333,
+          1917
+        ],
+        "group": 2,
+        "id": "block1-hpke-02-3-A-on",
+        "inclusive_wire_ns": {
+          "constructor": [
+            50083,
+            52459
+          ],
+          "emit_client_hello": [
+            14334,
+            15125
+          ],
+          "hello_input": [
+            4958,
+            5666
+          ],
+          "initial_key_share": [
+            25917,
+            26625
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "D-on,A-off,A-on,D-off",
+        "pid": 1939,
+        "position": 3,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:43709"
+        ],
+        "structurally_absent": [
+          "agree",
+          "ech_hello",
+          "ech_state",
+          "encap",
+          "encap_result",
+          "extract_expand",
+          "hpke_info",
+          "hpke_public_clone",
+          "hpke_seal",
+          "hpke_setup",
+          "kem_context",
+          "key_schedule",
+          "keygen",
+          "public_key",
+          "sealer_new",
+          "setup_sealer"
+        ],
+        "suite": null,
+        "tid": 1953,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          154834,
+          159166
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          131376078292,
+          131376080207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          131490618292,
+          131490620207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "group": 2,
+        "id": "block1-hpke-02-4-D-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "D-on,A-off,A-on,D-off",
+        "pid": 2021,
+        "position": 4,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:34213"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          114538085,
+          114541915
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          132097826333,
+          132097828207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          132097968333,
+          132097970207
+        ],
+        "clocks_ns": {
+          "constructor": {
+            "outside_cpu": [
+              0,
+              1504
+            ],
+            "thread_cpu": [
+              44871,
+              44879
+            ],
+            "wall": [
+              44250,
+              46375
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2515
+            ],
+            "thread_cpu": [
+              3484,
+              3516
+            ],
+            "wall": [
+              2000,
+              5999
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              13663,
+              13671
+            ],
+            "wall": [
+              13334,
+              13958
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              13663,
+              13671
+            ],
+            "wall": [
+              13334,
+              13958
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              4954,
+              4962
+            ],
+            "wall": [
+              4625,
+              5250
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              22746,
+              22754
+            ],
+            "wall": [
+              22417,
+              23042
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "constructor_own": [
+            2000,
+            5999
+          ],
+          "emit_client_hello_own": [
+            13334,
+            13958
+          ],
+          "hello_input": [
+            4625,
+            5250
+          ],
+          "initial_key_share": [
+            22417,
+            23042
+          ],
+          "outside_constructor": [
+            93751,
+            99624
+          ]
+        },
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "endpoint_width_ns": [
+          291,
+          1833
+        ],
+        "group": 3,
+        "id": "block1-hpke-03-1-A-on",
+        "inclusive_wire_ns": {
+          "constructor": [
+            44250,
+            46375
+          ],
+          "emit_client_hello": [
+            13334,
+            13958
+          ],
+          "hello_input": [
+            4625,
+            5250
+          ],
+          "initial_key_share": [
+            22417,
+            23042
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "A-on,D-on,D-off,A-off",
+        "pid": 2233,
+        "position": 1,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:44603"
+        ],
+        "structurally_absent": [
+          "agree",
+          "ech_hello",
+          "ech_state",
+          "encap",
+          "encap_result",
+          "extract_expand",
+          "hpke_info",
+          "hpke_public_clone",
+          "hpke_seal",
+          "hpke_setup",
+          "kem_context",
+          "key_schedule",
+          "keygen",
+          "public_key",
+          "sealer_new",
+          "setup_sealer"
+        ],
+        "suite": null,
+        "tid": 2249,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          140126,
+          143874
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          132697445416,
+          132697447207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          132811506416,
+          132811508207
+        ],
+        "clocks_ns": {
+          "agree": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              41288,
+              41296
+            ],
+            "wall": [
+              41000,
+              41542
+            ]
+          },
+          "agree_own": {
+            "outside_cpu": [
+              0,
+              550
+            ],
+            "thread_cpu": [
+              30576,
+              30592
+            ],
+            "wall": [
+              29958,
+              31126
+            ]
+          },
+          "constructor": {
+            "outside_cpu": [
+              159079,
+              160921
+            ],
+            "thread_cpu": [
+              113793704,
+              113793712
+            ],
+            "wall": [
+              113952791,
+              113954625
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2353
+            ],
+            "thread_cpu": [
+              4355,
+              4395
+            ],
+            "wall": [
+              2625,
+              6708
+            ]
+          },
+          "ech_hello": {
+            "outside_cpu": [
+              0,
+              255
+            ],
+            "thread_cpu": [
+              20412,
+              20420
+            ],
+            "wall": [
+              20125,
+              20667
+            ]
+          },
+          "ech_hello_own": {
+            "outside_cpu": [
+              0,
+              592
+            ],
+            "thread_cpu": [
+              10116,
+              10132
+            ],
+            "wall": [
+              9459,
+              10708
+            ]
+          },
+          "ech_state": {
+            "outside_cpu": [
+              159371,
+              159963
+            ],
+            "thread_cpu": [
+              113735329,
+              113735337
+            ],
+            "wall": [
+              113894708,
+              113895292
+            ]
+          },
+          "ech_state_own": {
+            "outside_cpu": [
+              0,
+              593
+            ],
+            "thread_cpu": [
+              2366,
+              2382
+            ],
+            "wall": [
+              1791,
+              2959
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              253
+            ],
+            "thread_cpu": [
+              28038,
+              28046
+            ],
+            "wall": [
+              27792,
+              28291
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              548
+            ],
+            "thread_cpu": [
+              7618,
+              7634
+            ],
+            "wall": [
+              7125,
+              8166
+            ]
+          },
+          "encap": {
+            "outside_cpu": [
+              159371,
+              159962
+            ],
+            "thread_cpu": [
+              113719288,
+              113719296
+            ],
+            "wall": [
+              113878667,
+              113879250
+            ]
+          },
+          "encap_own": {
+            "outside_cpu": [
+              0,
+              2025
+            ],
+            "thread_cpu": [
+              3643,
+              3691
+            ],
+            "wall": [
+              2043,
+              5668
+            ]
+          },
+          "encap_result": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              579,
+              587
+            ],
+            "wall": [
+              291,
+              833
+            ]
+          },
+          "extract_expand": {
+            "outside_cpu": [
+              0,
+              338
+            ],
+            "thread_cpu": [
+              10704,
+              10712
+            ],
+            "wall": [
+              10416,
+              11042
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              2913,
+              2921
+            ],
+            "wall": [
+              2625,
+              3208
+            ]
+          },
+          "hpke_info": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              2371,
+              2379
+            ],
+            "wall": [
+              2084,
+              2666
+            ]
+          },
+          "hpke_public_clone": {
+            "outside_cpu": [
+              0,
+              297
+            ],
+            "thread_cpu": [
+              537,
+              545
+            ],
+            "wall": [
+              250,
+              834
+            ]
+          },
+          "hpke_seal": {
+            "outside_cpu": [
+              0,
+              378
+            ],
+            "thread_cpu": [
+              10288,
+              10296
+            ],
+            "wall": [
+              9959,
+              10666
+            ]
+          },
+          "hpke_setup": {
+            "outside_cpu": [
+              159370,
+              159962
+            ],
+            "thread_cpu": [
+              113732955,
+              113732963
+            ],
+            "wall": [
+              113892333,
+              113892917
+            ]
+          },
+          "hpke_setup_own": {
+            "outside_cpu": [
+              0,
+              1182
+            ],
+            "thread_cpu": [
+              2235,
+              2267
+            ],
+            "wall": [
+              1083,
+              3417
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              338
+            ],
+            "thread_cpu": [
+              23037,
+              23045
+            ],
+            "wall": [
+              22792,
+              23375
+            ]
+          },
+          "kem_context": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              621,
+              629
+            ],
+            "wall": [
+              375,
+              833
+            ]
+          },
+          "key_schedule": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              5205,
+              5213
+            ],
+            "wall": [
+              4917,
+              5500
+            ]
+          },
+          "keygen": {
+            "outside_cpu": [
+              158996,
+              160004
+            ],
+            "thread_cpu": [
+              113672496,
+              113672504
+            ],
+            "wall": [
+              113831500,
+              113832500
+            ]
+          },
+          "public_key": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              621,
+              629
+            ],
+            "wall": [
+              416,
+              916
+            ]
+          },
+          "sealer_new": {
+            "outside_cpu": [
+              159371,
+              159962
+            ],
+            "thread_cpu": [
+              113726246,
+              113726254
+            ],
+            "wall": [
+              113885625,
+              113886208
+            ]
+          },
+          "sealer_new_own": {
+            "outside_cpu": [
+              0,
+              887
+            ],
+            "thread_cpu": [
+              1737,
+              1761
+            ],
+            "wall": [
+              875,
+              2624
+            ]
+          },
+          "setup_sealer": {
+            "outside_cpu": [
+              159370,
+              159962
+            ],
+            "thread_cpu": [
+              113727788,
+              113727796
+            ],
+            "wall": [
+              113887166,
+              113887750
+            ]
+          },
+          "setup_sealer_own": {
+            "outside_cpu": [
+              0,
+              591
+            ],
+            "thread_cpu": [
+              1534,
+              1550
+            ],
+            "wall": [
+              958,
+              2125
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "agree_own": [
+            29958,
+            31126
+          ],
+          "constructor_own": [
+            2625,
+            6708
+          ],
+          "ech_hello_own": [
+            9459,
+            10708
+          ],
+          "ech_state_own": [
+            1791,
+            2959
+          ],
+          "emit_client_hello_own": [
+            7125,
+            8166
+          ],
+          "encap_own": [
+            2043,
+            5668
+          ],
+          "encap_result": [
+            291,
+            833
+          ],
+          "extract_expand": [
+            10416,
+            11042
+          ],
+          "hello_input": [
+            2625,
+            3208
+          ],
+          "hpke_info": [
+            2084,
+            2666
+          ],
+          "hpke_public_clone": [
+            250,
+            834
+          ],
+          "hpke_seal": [
+            9959,
+            10666
+          ],
+          "hpke_setup_own": [
+            1083,
+            3417
+          ],
+          "initial_key_share": [
+            22792,
+            23375
+          ],
+          "kem_context": [
+            375,
+            833
+          ],
+          "key_schedule": [
+            4917,
+            5500
+          ],
+          "keygen": [
+            113831500,
+            113832500
+          ],
+          "outside_constructor": [
+            104584,
+            110000
+          ],
+          "public_key": [
+            416,
+            916
+          ],
+          "sealer_new_own": [
+            875,
+            2624
+          ],
+          "setup_sealer_own": [
+            958,
+            2125
+          ]
+        },
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "endpoint_width_ns": [
+          208,
+          1625
+        ],
+        "group": 3,
+        "id": "block1-hpke-03-2-D-on",
+        "inclusive_wire_ns": {
+          "agree": [
+            41000,
+            41542
+          ],
+          "constructor": [
+            113952791,
+            113954625
+          ],
+          "ech_hello": [
+            20125,
+            20667
+          ],
+          "ech_state": [
+            113894708,
+            113895292
+          ],
+          "emit_client_hello": [
+            27792,
+            28291
+          ],
+          "encap": [
+            113878667,
+            113879250
+          ],
+          "encap_result": [
+            291,
+            833
+          ],
+          "extract_expand": [
+            10416,
+            11042
+          ],
+          "hello_input": [
+            2625,
+            3208
+          ],
+          "hpke_info": [
+            2084,
+            2666
+          ],
+          "hpke_public_clone": [
+            250,
+            834
+          ],
+          "hpke_seal": [
+            9959,
+            10666
+          ],
+          "hpke_setup": [
+            113892333,
+            113892917
+          ],
+          "initial_key_share": [
+            22792,
+            23375
+          ],
+          "kem_context": [
+            375,
+            833
+          ],
+          "key_schedule": [
+            4917,
+            5500
+          ],
+          "keygen": [
+            113831500,
+            113832500
+          ],
+          "public_key": [
+            416,
+            916
+          ],
+          "sealer_new": [
+            113885625,
+            113886208
+          ],
+          "setup_sealer": [
+            113887166,
+            113887750
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "A-on,D-on,D-off,A-off",
+        "pid": 2315,
+        "position": 2,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:33373"
+        ],
+        "structurally_absent": [],
+        "suite": [
+          32,
+          1,
+          1
+        ],
+        "tid": 2330,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          114059209,
+          114062791
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          133426506249,
+          133426508207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          133541854249,
+          133541856207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "group": 3,
+        "id": "block1-hpke-03-3-D-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "A-on,D-on,D-off,A-off",
+        "pid": 2527,
+        "position": 3,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:40951"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          115346042,
+          115349958
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          134126684250,
+          134126686207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          134126874250,
+          134126876207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "group": 3,
+        "id": "block1-hpke-03-4-A-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "A-on,D-on,D-off,A-off",
+        "pid": 2739,
+        "position": 4,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.2:4433",
+          "192.0.2.1:43825"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          188043,
+          191957
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          134712581375,
+          134712583207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          134827838375,
+          134827840207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "group": 4,
+        "id": "block1-hpke-04-1-D-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "D-off,A-on,A-off,D-on",
+        "pid": 2821,
+        "position": 1,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:44743"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          115255168,
+          115258832
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          135436133375,
+          135436135207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          135436290375,
+          135436292207
+        ],
+        "clocks_ns": {
+          "constructor": {
+            "outside_cpu": [
+              0,
+              1462
+            ],
+            "thread_cpu": [
+              48829,
+              48837
+            ],
+            "wall": [
+              48042,
+              50291
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2515
+            ],
+            "thread_cpu": [
+              3859,
+              3891
+            ],
+            "wall": [
+              2083,
+              6374
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              297
+            ],
+            "thread_cpu": [
+              14912,
+              14920
+            ],
+            "wall": [
+              14583,
+              15209
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              297
+            ],
+            "thread_cpu": [
+              14912,
+              14920
+            ],
+            "wall": [
+              14583,
+              15209
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              5330,
+              5338
+            ],
+            "wall": [
+              4959,
+              5667
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              379
+            ],
+            "thread_cpu": [
+              24704,
+              24712
+            ],
+            "wall": [
+              24375,
+              25083
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "constructor_own": [
+            2083,
+            6374
+          ],
+          "emit_client_hello_own": [
+            14583,
+            15209
+          ],
+          "hello_input": [
+            4959,
+            5667
+          ],
+          "initial_key_share": [
+            24375,
+            25083
+          ],
+          "outside_constructor": [
+            104877,
+            110790
+          ]
+        },
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "endpoint_width_ns": [
+          292,
+          1916
+        ],
+        "group": 4,
+        "id": "block1-hpke-04-2-A-on",
+        "inclusive_wire_ns": {
+          "constructor": [
+            48042,
+            50291
+          ],
+          "emit_client_hello": [
+            14583,
+            15209
+          ],
+          "hello_input": [
+            4959,
+            5667
+          ],
+          "initial_key_share": [
+            24375,
+            25083
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "D-off,A-on,A-off,D-on",
+        "pid": 3033,
+        "position": 2,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:35421"
+        ],
+        "structurally_absent": [
+          "agree",
+          "ech_hello",
+          "ech_state",
+          "encap",
+          "encap_result",
+          "extract_expand",
+          "hpke_info",
+          "hpke_public_clone",
+          "hpke_seal",
+          "hpke_setup",
+          "kem_context",
+          "key_schedule",
+          "keygen",
+          "public_key",
+          "sealer_new",
+          "setup_sealer"
+        ],
+        "suite": null,
+        "tid": 3047,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          155168,
+          158832
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          136045309375,
+          136045311207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          136045480375,
+          136045482207
+        ],
+        "clocks_ns": {},
+        "disjoint_wire_ns": {},
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "group": 4,
+        "id": "block1-hpke-04-3-A-off",
+        "inclusive_wire_ns": {},
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "A",
+        "order": "D-off,A-on,A-off,D-on",
+        "pid": 3115,
+        "position": 3,
+        "probe": false,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:35243"
+        ],
+        "suite": null,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          169168,
+          172832
+        ],
+        "workload": "short"
+      },
+      {
+        "ack_ns": [
+          136640100166,
+          136640102207
+        ],
+        "block": "block1",
+        "clienthello_ns": [
+          136755812166,
+          136755814207
+        ],
+        "clocks_ns": {
+          "agree": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              36538,
+              36546
+            ],
+            "wall": [
+              36334,
+              36834
+            ]
+          },
+          "agree_own": {
+            "outside_cpu": [
+              0,
+              592
+            ],
+            "thread_cpu": [
+              28992,
+              29008
+            ],
+            "wall": [
+              28542,
+              29584
+            ]
+          },
+          "constructor": {
+            "outside_cpu": [
+              9622,
+              11671
+            ],
+            "thread_cpu": [
+              115594370,
+              115594378
+            ],
+            "wall": [
+              115604000,
+              115606041
+            ]
+          },
+          "constructor_own": {
+            "outside_cpu": [
+              0,
+              2646
+            ],
+            "thread_cpu": [
+              4395,
+              4435
+            ],
+            "wall": [
+              2625,
+              7041
+            ]
+          },
+          "ech_hello": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              18663,
+              18671
+            ],
+            "wall": [
+              18417,
+              18917
+            ]
+          },
+          "ech_hello_own": {
+            "outside_cpu": [
+              0,
+              591
+            ],
+            "thread_cpu": [
+              9617,
+              9633
+            ],
+            "wall": [
+              9042,
+              10208
+            ]
+          },
+          "ech_state": {
+            "outside_cpu": [
+              10038,
+              10588
+            ],
+            "thread_cpu": [
+              115536662,
+              115536670
+            ],
+            "wall": [
+              115546708,
+              115547250
+            ]
+          },
+          "ech_state_own": {
+            "outside_cpu": [
+              0,
+              549
+            ],
+            "thread_cpu": [
+              2284,
+              2300
+            ],
+            "wall": [
+              1750,
+              2833
+            ]
+          },
+          "emit_client_hello": {
+            "outside_cpu": [
+              0,
+              212
+            ],
+            "thread_cpu": [
+              25413,
+              25421
+            ],
+            "wall": [
+              25125,
+              25625
+            ]
+          },
+          "emit_client_hello_own": {
+            "outside_cpu": [
+              0,
+              466
+            ],
+            "thread_cpu": [
+              6742,
+              6758
+            ],
+            "wall": [
+              6208,
+              7208
+            ]
+          },
+          "encap": {
+            "outside_cpu": [
+              9997,
+              10547
+            ],
+            "thread_cpu": [
+              115520620,
+              115520628
+            ],
+            "wall": [
+              115530625,
+              115531167
+            ]
+          },
+          "encap_own": {
+            "outside_cpu": [
+              0,
+              1858
+            ],
+            "thread_cpu": [
+              3684,
+              3732
+            ],
+            "wall": [
+              1959,
+              5542
+            ]
+          },
+          "encap_result": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              412,
+              420
+            ],
+            "wall": [
+              208,
+              708
+            ]
+          },
+          "extract_expand": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              7538,
+              7546
+            ],
+            "wall": [
+              7250,
+              7792
+            ]
+          },
+          "hello_input": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              2830,
+              2838
+            ],
+            "wall": [
+              2500,
+              3167
+            ]
+          },
+          "hpke_info": {
+            "outside_cpu": [
+              0,
+              296
+            ],
+            "thread_cpu": [
+              2746,
+              2754
+            ],
+            "wall": [
+              2416,
+              3042
+            ]
+          },
+          "hpke_public_clone": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              580,
+              588
+            ],
+            "wall": [
+              250,
+              917
+            ]
+          },
+          "hpke_seal": {
+            "outside_cpu": [
+              0,
+              337
+            ],
+            "thread_cpu": [
+              9038,
+              9046
+            ],
+            "wall": [
+              8709,
+              9375
+            ]
+          },
+          "hpke_setup": {
+            "outside_cpu": [
+              10039,
+              10588
+            ],
+            "thread_cpu": [
+              115534370,
+              115534378
+            ],
+            "wall": [
+              115544417,
+              115544958
+            ]
+          },
+          "hpke_setup_own": {
+            "outside_cpu": [
+              0,
+              1225
+            ],
+            "thread_cpu": [
+              2358,
+              2390
+            ],
+            "wall": [
+              1166,
+              3583
+            ]
+          },
+          "initial_key_share": {
+            "outside_cpu": [
+              0,
+              295
+            ],
+            "thread_cpu": [
+              25038,
+              25046
+            ],
+            "wall": [
+              24667,
+              25333
+            ]
+          },
+          "kem_context": {
+            "outside_cpu": [
+              0,
+              253
+            ],
+            "thread_cpu": [
+              955,
+              963
+            ],
+            "wall": [
+              750,
+              1208
+            ]
+          },
+          "key_schedule": {
+            "outside_cpu": [
+              0,
+              255
+            ],
+            "thread_cpu": [
+              4579,
+              4587
+            ],
+            "wall": [
+              4334,
+              4834
+            ]
+          },
+          "keygen": {
+            "outside_cpu": [
+              9580,
+              10671
+            ],
+            "thread_cpu": [
+              115478370,
+              115478378
+            ],
+            "wall": [
+              115487958,
+              115489041
+            ]
+          },
+          "public_key": {
+            "outside_cpu": [
+              0,
+              254
+            ],
+            "thread_cpu": [
+              621,
+              629
+            ],
+            "wall": [
+              375,
+              875
+            ]
+          },
+          "sealer_new": {
+            "outside_cpu": [
+              10038,
+              10630
+            ],
+            "thread_cpu": [
+              115526787,
+              115526795
+            ],
+            "wall": [
+              115536833,
+              115537417
+            ]
+          },
+          "sealer_new_own": {
+            "outside_cpu": [
+              0,
+              886
+            ],
+            "thread_cpu": [
+              1572,
+              1596
+            ],
+            "wall": [
+              832,
+              2458
+            ]
+          },
+          "setup_sealer": {
+            "outside_cpu": [
+              10039,
+              10630
+            ],
+            "thread_cpu": [
+              115528662,
+              115528670
+            ],
+            "wall": [
+              115538709,
+              115539292
+            ]
+          },
+          "setup_sealer_own": {
+            "outside_cpu": [
+              0,
+              592
+            ],
+            "thread_cpu": [
+              1867,
+              1883
+            ],
+            "wall": [
+              1292,
+              2459
+            ]
+          }
+        },
+        "disjoint_wire_ns": {
+          "agree_own": [
+            28542,
+            29584
+          ],
+          "constructor_own": [
+            2625,
+            7041
+          ],
+          "ech_hello_own": [
+            9042,
+            10208
+          ],
+          "ech_state_own": [
+            1750,
+            2833
+          ],
+          "emit_client_hello_own": [
+            6208,
+            7208
+          ],
+          "encap_own": [
+            1959,
+            5542
+          ],
+          "encap_result": [
+            208,
+            708
+          ],
+          "extract_expand": [
+            7250,
+            7792
+          ],
+          "hello_input": [
+            2500,
+            3167
+          ],
+          "hpke_info": [
+            2416,
+            3042
+          ],
+          "hpke_public_clone": [
+            250,
+            917
+          ],
+          "hpke_seal": [
+            8709,
+            9375
+          ],
+          "hpke_setup_own": [
+            1166,
+            3583
+          ],
+          "initial_key_share": [
+            24667,
+            25333
+          ],
+          "kem_context": [
+            750,
+            1208
+          ],
+          "key_schedule": [
+            4334,
+            4834
+          ],
+          "keygen": [
+            115487958,
+            115489041
+          ],
+          "outside_constructor": [
+            103918,
+            110041
+          ],
+          "public_key": [
+            375,
+            875
+          ],
+          "sealer_new_own": [
+            832,
+            2458
+          ],
+          "setup_sealer_own": [
+            1292,
+            2459
+          ]
+        },
+        "dns_order": [
+          "192.0.2.3",
+          "192.0.2.2"
+        ],
+        "endpoint_width_ns": [
+          208,
+          1833
+        ],
+        "group": 4,
+        "id": "block1-hpke-04-4-D-on",
+        "inclusive_wire_ns": {
+          "agree": [
+            36334,
+            36834
+          ],
+          "constructor": [
+            115604000,
+            115606041
+          ],
+          "ech_hello": [
+            18417,
+            18917
+          ],
+          "ech_state": [
+            115546708,
+            115547250
+          ],
+          "emit_client_hello": [
+            25125,
+            25625
+          ],
+          "encap": [
+            115530625,
+            115531167
+          ],
+          "encap_result": [
+            208,
+            708
+          ],
+          "extract_expand": [
+            7250,
+            7792
+          ],
+          "hello_input": [
+            2500,
+            3167
+          ],
+          "hpke_info": [
+            2416,
+            3042
+          ],
+          "hpke_public_clone": [
+            250,
+            917
+          ],
+          "hpke_seal": [
+            8709,
+            9375
+          ],
+          "hpke_setup": [
+            115544417,
+            115544958
+          ],
+          "initial_key_share": [
+            24667,
+            25333
+          ],
+          "kem_context": [
+            750,
+            1208
+          ],
+          "key_schedule": [
+            4334,
+            4834
+          ],
+          "keygen": [
+            115487958,
+            115489041
+          ],
+          "public_key": [
+            375,
+            875
+          ],
+          "sealer_new": [
+            115536833,
+            115537417
+          ],
+          "setup_sealer": [
+            115538709,
+            115539292
+          ]
+        },
+        "instrumented": true,
+        "kind": "probe",
+        "mode": "D",
+        "order": "D-off,A-on,A-off,D-on",
+        "pid": 3197,
+        "position": 4,
+        "probe": true,
+        "readiness": "fast",
+        "socket": [
+          "192.0.2.3:4433",
+          "192.0.2.1:37991"
+        ],
+        "structurally_absent": [],
+        "suite": [
+          32,
+          1,
+          1
+        ],
+        "tid": 3212,
+        "tls": {
+          "cipher_suite": "0x1302",
+          "version": "TLS1.3"
+        },
+        "wire_ns": [
+          115709959,
+          115714041
+        ],
+        "workload": "short"
+      }
+    ]
+  },
+  "reasons": [],
+  "reference": {
+    "raw.tar.gz": "864927db1d53cdbb2a85deabc07b89e10875f9fd16f6f01a0eabb6a424a59a41",
+    "registration.json": "923e6fa1b1fe967071786351461f75ed5e620fa4464fedd5bd8f2038a12205b6",
+    "result.json": "72e6b33ce9858dae2179d09e698d2269e95a854cbc4563a75b14ebf378bab033"
+  },
+  "registered_slots": 16,
+  "registration_sha256": "9894373306b6c1e845840efd2d9d6c5a06fe78b5607dde0816246d8cc862a6cd",
+  "slots_delivered": 16,
+  "slots_verified": 16,
+  "stage": null,
+  "tolerance_ns": 4,
+  "verified_deliveries": {
+    "block1": [
+      "block1-hpke-01-1-A-off",
+      "block1-hpke-01-2-D-off",
+      "block1-hpke-01-3-D-on",
+      "block1-hpke-01-4-A-on",
+      "block1-hpke-02-1-D-on",
+      "block1-hpke-02-2-A-off",
+      "block1-hpke-02-3-A-on",
+      "block1-hpke-02-4-D-off",
+      "block1-hpke-03-1-A-on",
+      "block1-hpke-03-2-D-on",
+      "block1-hpke-03-3-D-off",
+      "block1-hpke-03-4-A-off",
+      "block1-hpke-04-1-D-off",
+      "block1-hpke-04-2-A-on",
+      "block1-hpke-04-3-A-off",
+      "block1-hpke-04-4-D-on"
+    ]
+  }
+}

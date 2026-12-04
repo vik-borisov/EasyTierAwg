@@ -1,0 +1,20 @@
+{
+  "scope": "02-11 measurement-only build",
+  "changes_before_first_release_attempt": [
+    {
+      "observation": "Pinned Rustls forbids unsafe_code and uses no_std even with std enabled",
+      "resolution": "Keep the bracketed FFI clock implementation exclusively in private EasyTier source and the standalone calibration helper. Pass field-for-field values into a safe Rustls Snapshot. Compile the observer with an explicit no_std wrapper before the integrated build."
+    },
+    {
+      "observation": "The key_schedule source expression appears in more than one HPKE constructor",
+      "resolution": "Require an exact Sealer::new context match for the incremental patch; leave opener and test-only constructors unchanged. The source-match guard rejected the initial ambiguous pattern before generating the public patch."
+    }
+  ],
+  "observer_unit_tests": 6,
+  "complete_ech_records": 20,
+  "complete_ech_max_depth": 7,
+  "record_capacity": 32,
+  "depth_limit": 8,
+  "prior_archives_modified": false,
+  "runtime_measurements_by_builder_agent": false
+}

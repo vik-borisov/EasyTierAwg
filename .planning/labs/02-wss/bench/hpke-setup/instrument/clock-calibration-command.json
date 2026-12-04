@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "rustc",
+    "--edition=2021",
+    "--target",
+    "aarch64-unknown-linux-musl",
+    "--sysroot",
+    "/private/tmp/wsslabbld-1201-0909/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl",
+    "-C",
+    "linker=/private/tmp/wsslabbld-1201-0909/zigcc",
+    "-C",
+    "target-feature=+crt-static",
+    "-O",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/clock-calibration.rs",
+    "-o",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/clock-calibration"
+  ]
+}

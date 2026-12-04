@@ -1,0 +1,213 @@
+--- a/src/lab_constructor_probe.rs
++++ b/src/lab_constructor_probe.rs
+@@ -4,10 +4,16 @@
+ 
+ #[derive(Clone, Copy, Debug, Default)]
+ pub struct Snapshot {
+-    pub mono_ns: u64,
++    pub pid: u64,
++    pub mono_before_ns: u64,
+     pub cpu_ns: u64,
+-    pub thread_id: u64,
+-    pub valid: bool,
++    pub mono_after_ns: u64,
++    pub tid_before: u64,
++    pub tid_after: u64,
++    pub error_mask: u32,
++    pub mono_before_errno: i32,
++    pub cpu_errno: i32,
++    pub mono_after_errno: i32,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -18,6 +24,7 @@
+     pub depth: usize,
+     pub start: Snapshot,
+     pub end: Snapshot,
++    pub suite: Option<(u16,u16,u16)>,
+ }
+ 
+ struct State {
+@@ -26,6 +33,7 @@
+     stack: Vec<(usize, &'static str, Snapshot)>,
+     next: usize,
+     invalid: bool,
++    suite: Option<(u16,u16,u16)>,
+ }
+ 
+ std::thread_local! {
+@@ -43,7 +51,7 @@
+         }
+         *active = Some(State {
+             clock, spans: Vec::with_capacity(32), stack: Vec::with_capacity(8),
+-            next: 0, invalid: false,
++            next: 0, invalid: false, suite: None,
+         });
+         Ok(Guard { _thread: std::marker::PhantomData })
+     })
+@@ -56,6 +64,7 @@
+             if state.invalid || !state.stack.is_empty() {
+                 return Err("invalid constructor probe nesting or capacity");
+             }
++            for span in &mut state.spans { span.suite=state.suite; }
+             state.spans.sort_by_key(|span| span.seq);
+             Ok(state.spans)
+         });
+@@ -96,7 +105,7 @@
+                 if state.stack.pop().map(|(id, name, _)| (id, name)) != Some((seq, stage)) {
+                     state.invalid = true;
+                 }
+-                state.spans.push(Span { stage, parent, seq, depth, start, end });
++                state.spans.push(Span { stage, parent, seq, depth, start, end, suite: None });
+             }
+         });
+     }
+@@ -106,7 +115,7 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+-    fn clock() -> Snapshot { Snapshot { mono_ns: 7, cpu_ns: 3, thread_id: 1, valid: true } }
++    fn clock() -> Snapshot { Snapshot { pid:1,mono_before_ns:7,mono_after_ns:7,cpu_ns:3,tid_before:1,tid_after:1,..Snapshot::default() } }
+ 
+     #[test]
+     fn inactive_preserves_return_and_error() {
+@@ -122,7 +131,7 @@
+         assert_eq!(rows.len(), 2);
+         assert_eq!((rows[0].seq, rows[0].depth, rows[0].parent), (0, 0, "root"));
+         assert_eq!((rows[1].seq, rows[1].depth, rows[1].parent), (1, 1, "constructor"));
+-        assert_eq!(rows[1].start.thread_id, rows[1].end.thread_id);
++        assert_eq!(rows[1].start.tid_before, rows[1].end.tid_after);
+     }
+     #[test]
+     fn nested_activation_fails_without_losing_outer_state() {
+@@ -147,3 +156,43 @@
+         assert!(activate(clock).is_ok());
+     }
+ }
++
++pub fn set_suite(kem:u16,kdf:u16,aead:u16) {
++    ACTIVE.with(|active| {
++        if let Some(state)=active.borrow_mut().as_mut() {
++            if state.suite.is_some_and(|s|s!=(kem,kdf,aead)) { state.invalid=true; }
++            state.suite=Some((kem,kdf,aead));
++        }
++    });
++}
++
++#[cfg(test)]
++mod hpke_tests {
++    use super::*;
++    fn clock()->Snapshot { Snapshot::default() }
++    #[test]
++    fn complete_tree_capacity_and_suite_propagation() {
++        let guard=activate(clock).unwrap();
++        measure("constructor",|| {
++            measure("hello_input",||()); measure("initial_key_share",||());
++            measure("ech_state",||measure("hpke_setup",|| {
++                measure("hpke_info",||());measure("hpke_public_clone",||());
++                measure("setup_sealer",|| {
++                    set_suite(32,1,1);
++                    measure("sealer_new",|| {
++                        measure("encap",|| {
++                            measure("keygen",||());measure("public_key",||());measure("kem_context",||());
++                            measure("agree",||measure("extract_expand",||()));measure("encap_result",||());
++                        });
++                        measure("key_schedule",||());
++                    });
++                });
++            }));
++            measure("emit_client_hello",||measure("ech_hello",||measure("hpke_seal",||())));
++        });
++        let rows=guard.finish().unwrap();
++        assert_eq!(rows.len(),20);assert_eq!(rows.iter().map(|s|s.depth).max(),Some(7));
++        assert!(rows.iter().all(|s|s.suite==Some((32,1,1))));
++        assert!(rows.iter().enumerate().all(|(i,s)|i==s.seq));
++    }
++}
+--- a/src/client/ech.rs
++++ b/src/client/ech.rs
+@@ -349,10 +349,9 @@
+         // Encapsulate a secret for the server's public key, and set up a sender context
+         // we can use to seal messages.
+         let (enc, sender) = crate::lab_constructor_probe::measure("hpke_setup", || {
+-            config.suite.setup_sealer(
+-                &config.hpke_info(),
+-                &HpkePublicKey(key_config.public_key.0.clone()),
+-            )
++            let info=crate::lab_constructor_probe::measure("hpke_info",||config.hpke_info());
++            let public=crate::lab_constructor_probe::measure("hpke_public_clone",||HpkePublicKey(key_config.public_key.0.clone()));
++            crate::lab_constructor_probe::measure("setup_sealer",||config.suite.setup_sealer(&info,&public))
+         })?;
+ 
+         // Start a new transcript buffer for the inner hello.
+--- a/src/crypto/aws_lc_rs/hpke.rs
++++ b/src/crypto/aws_lc_rs/hpke.rs
+@@ -332,7 +332,8 @@
+         info: &[u8],
+         pub_key: &HpkePublicKey,
+     ) -> Result<(EncapsulatedSecret, Box<dyn HpkeSealer + 'static>), Error> {
+-        let (encap, sealer) = Sealer::new(self, info, pub_key)?;
++        crate::lab_constructor_probe::set_suite(self.suite.kem.into(),self.suite.sym.kdf_id.into(),self.suite.sym.aead_id.into());
++        let (encap, sealer) = crate::lab_constructor_probe::measure("sealer_new",||Sealer::new(self, info, pub_key))?;
+         Ok((encap, Box::new(sealer)))
+     }
+ 
+@@ -408,8 +409,8 @@
+         //   return enc, KeyScheduleS(mode_base, shared_secret, info,
+         //                            default_psk, default_psk_id)
+ 
+-        let (shared_secret, enc) = suite.dh_kem.encap(pub_key)?;
+-        let key_schedule = suite.key_schedule(shared_secret, info)?;
++        let (shared_secret, enc) = crate::lab_constructor_probe::measure("encap",||suite.dh_kem.encap(pub_key))?;
++        let key_schedule = crate::lab_constructor_probe::measure("key_schedule",||suite.key_schedule(shared_secret, info))?;
+         Ok((enc, Self { key_schedule }))
+     }
+ 
+@@ -545,8 +546,8 @@
+         // def Encap(pkR):
+         //   skE, pkE = GenerateKeyPair()
+ 
+-        let sk_e =
+-            agreement::PrivateKey::generate(self.agreement_algorithm).map_err(unspecified_err)?;
++        let sk_e = crate::lab_constructor_probe::measure("keygen",||
++            agreement::PrivateKey::generate(self.agreement_algorithm)).map_err(unspecified_err)?;
+         self.encap_impl(recipient, sk_e)
+     }
+ 
+@@ -580,21 +581,21 @@
+         //   shared_secret = ExtractAndExpand(dh, kem_context)
+         //   return shared_secret, enc
+ 
+-        let enc = sk_e
+-            .compute_public_key()
+-            .map_err(unspecified_err)?;
+-        let pk_r = agreement::UnparsedPublicKey::new(self.agreement_algorithm, &recipient.0);
+-        let kem_context = [enc.as_ref(), pk_r.bytes()].concat();
+-
+-        let shared_secret = agreement::agree(&sk_e, pk_r, aws_lc_rs::error::Unspecified, |dh| {
+-            Ok(self.extract_and_expand(dh, &kem_context))
+-        })
+-        .map_err(unspecified_err)?;
+-
+-        Ok((
+-            KemSharedSecret(shared_secret),
+-            EncapsulatedSecret(enc.as_ref().into()),
+-        ))
++        let enc = crate::lab_constructor_probe::measure("public_key",||sk_e.compute_public_key()).map_err(unspecified_err)?;
++        let (pk_r,kem_context) = crate::lab_constructor_probe::measure("kem_context",|| {
++            let pk_r=agreement::UnparsedPublicKey::new(self.agreement_algorithm,&recipient.0);
++            let context=[enc.as_ref(),pk_r.bytes()].concat();
++            (pk_r,context)
++        });
++
++        let shared_secret = crate::lab_constructor_probe::measure("agree",|| {
++            agreement::agree(&sk_e,pk_r,aws_lc_rs::error::Unspecified,|dh| {
++                crate::lab_constructor_probe::measure("extract_expand",||Ok(self.extract_and_expand(dh,&kem_context)))
++            })
++        }).map_err(unspecified_err)?;
++        crate::lab_constructor_probe::measure("encap_result",||Ok((
++            KemSharedSecret(shared_secret),EncapsulatedSecret(enc.as_ref().into()),
++        )))
+     }
+ 
+     /// See [RFC 9180 §4.1 "DH-Based KEM (DHKEM)"][0].

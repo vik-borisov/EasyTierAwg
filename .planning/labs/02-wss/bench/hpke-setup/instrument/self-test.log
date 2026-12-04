@@ -1,0 +1,22 @@
+patch --dry-run --batch -p1 -i /Users/viborisov/github/easytier-awg/easytier/EasyTier/.planning/labs/02-wss/bench/hpke-setup/instrument/client.patch
+patching file 'easytier/src/tunnel/tls_transport.rs'
+patching file 'easytier/src/tunnel/lab_hpke_clock.rs'
+patch --batch -p1 -i /Users/viborisov/github/easytier-awg/easytier/EasyTier/.planning/labs/02-wss/bench/hpke-setup/instrument/rustls.patch
+patching file 'src/lab_constructor_probe.rs'
+patching file 'src/client/ech.rs'
+patching file 'src/crypto/aws_lc_rs/hpke.rs'
+rustc --edition=2021 --crate-type lib /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-check-ds8ea0wf/no_std.rs -o /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-check-ds8ea0wf/no_std.rlib
+rustc --edition=2021 --test /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-check-ds8ea0wf/rustls/src/lab_constructor_probe.rs -o /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-check-ds8ea0wf/probe-tests
+/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup-check-ds8ea0wf/probe-tests
+
+running 6 tests
+test tests::capacity_is_bounded_and_fails_closed ... ok
+test tests::capture_is_entry_ordered_and_nested ... ok
+test tests::inactive_preserves_return_and_error ... ok
+test hpke_tests::complete_tree_capacity_and_suite_propagation ... ok
+test tests::nested_activation_fails_without_losing_outer_state ... ok
+test tests::drop_clears_state_after_unwind ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Parent provenance, source checksums, both patches and six observer unit tests passed.

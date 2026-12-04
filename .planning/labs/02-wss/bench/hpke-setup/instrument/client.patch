@@ -1,0 +1,155 @@
+--- a/easytier/src/tunnel/tls_transport.rs
++++ b/easytier/src/tunnel/tls_transport.rs
+@@ -269,29 +269,11 @@
+     }
+ }
+ 
+-#[cfg(target_os = "linux")]
++#[path="lab_hpke_clock.rs"]
++mod lab_hpke_clock;
+ fn tls_constructor_snapshot() -> rustls::lab_constructor_probe::Snapshot {
+-    fn read(clock: nix::libc::clockid_t) -> Option<u64> {
+-        let mut stamp = nix::libc::timespec { tv_sec: 0, tv_nsec: 0 };
+-        // SAFETY: stamp is valid; both clock identifiers are provided by Linux.
+-        if unsafe { nix::libc::clock_gettime(clock, &mut stamp) } != 0 { return None; }
+-        u64::try_from(stamp.tv_sec).ok()?.checked_mul(1_000_000_000)?
+-            .checked_add(u64::try_from(stamp.tv_nsec).ok()?)
+-    }
+-    // SAFETY: SYS_gettid takes no arguments and returns the calling Linux TID.
+-    let tid = unsafe { nix::libc::syscall(nix::libc::SYS_gettid) };
+-    let mono = read(nix::libc::CLOCK_MONOTONIC);
+-    let cpu = read(nix::libc::CLOCK_THREAD_CPUTIME_ID);
+-    rustls::lab_constructor_probe::Snapshot {
+-        mono_ns: mono.unwrap_or(0), cpu_ns: cpu.unwrap_or(0),
+-        thread_id: u64::try_from(tid).unwrap_or(0),
+-        valid: mono.is_some() && cpu.is_some() && tid > 0,
+-    }
+-}
+-
+-#[cfg(not(target_os = "linux"))]
+-fn tls_constructor_snapshot() -> rustls::lab_constructor_probe::Snapshot {
+-    rustls::lab_constructor_probe::Snapshot::default()
++    let s=lab_hpke_clock::snapshot();
++    rustls::lab_constructor_probe::Snapshot {pid:s.pid,mono_before_ns:s.mono_before_ns,cpu_ns:s.cpu_ns,mono_after_ns:s.mono_after_ns,tid_before:s.tid_before,tid_after:s.tid_after,error_mask:s.error_mask,mono_before_errno:s.mono_before_errno,cpu_errno:s.cpu_errno,mono_after_errno:s.mono_after_errno}
+ }
+ 
+ pub(crate) fn tls_constructor_measure<T>(
+@@ -313,21 +295,18 @@
+     require_ech: bool,
+ ) {
+     for span in spans {
+-        let stage = span.stage;
+-        let parent = span.parent;
+-        let seq = span.seq;
+-        let depth = span.depth;
+-        let start_ns = span.start.mono_ns;
+-        let end_ns = span.end.mono_ns;
+-        let cpu_start_ns = span.start.cpu_ns;
+-        let cpu_end_ns = span.end.cpu_ns;
+-        let thread_start = span.start.thread_id;
+-        let thread_end = span.end.thread_id;
+-        let clock_valid = span.start.valid && span.end.valid && thread_start == thread_end
+-            && end_ns >= start_ns && cpu_end_ns >= cpu_start_ns;
+-        let ech = u8::from(require_ech);
++        let stage=span.stage; let parent=span.parent; let seq=span.seq; let depth=span.depth;
++        let s=&span.start; let e=&span.end;
++        let pid=s.pid;
++        let clock_valid=s.error_mask==0 && e.error_mask==0 && s.pid==e.pid
++            && s.tid_before==e.tid_after && s.mono_after_ns<=e.mono_before_ns && s.cpu_ns<=e.cpu_ns;
++        let ech=u8::from(require_ech);
++        let suite_present=span.suite.is_some();
++        let (kem_id,kdf_id,aead_id)=span.suite.unwrap_or((0,0,0));
+         tracing::info!(
+-            "wss_tls_constructor_probe=stage role=client local_addr={local_addr} peer_addr={peer_addr} ech={ech} stage={stage} parent={parent} seq={seq} depth={depth} clock=CLOCK_MONOTONIC cpu_clock=CLOCK_THREAD_CPUTIME_ID start_ns={start_ns} end_ns={end_ns} cpu_start_ns={cpu_start_ns} cpu_end_ns={cpu_end_ns} thread_start={thread_start} thread_end={thread_end} clock_valid={clock_valid}"
++            "wss_hpke_setup_probe=stage role=client local_addr={local_addr} peer_addr={peer_addr} ech={ech} pid={pid} stage={stage} parent={parent} seq={seq} depth={depth} clock=CLOCK_MONOTONIC cpu_clock=CLOCK_THREAD_CPUTIME_ID start_mono_before_ns={} start_cpu_ns={} start_mono_after_ns={} start_tid_before={} start_tid_after={} start_error_mask={} start_mono_before_errno={} start_cpu_errno={} start_mono_after_errno={} end_mono_before_ns={} end_cpu_ns={} end_mono_after_ns={} end_tid_before={} end_tid_after={} end_error_mask={} end_mono_before_errno={} end_cpu_errno={} end_mono_after_errno={} clock_valid={clock_valid} suite_present={suite_present} kem_id={kem_id} kdf_id={kdf_id} aead_id={aead_id}",
++            s.mono_before_ns,s.cpu_ns,s.mono_after_ns,s.tid_before,s.tid_after,s.error_mask,s.mono_before_errno,s.cpu_errno,s.mono_after_errno,
++            e.mono_before_ns,e.cpu_ns,e.mono_after_ns,e.tid_before,e.tid_after,e.error_mask,e.mono_before_errno,e.cpu_errno,e.mono_after_errno
+         );
+     }
+ }
+--- a/easytier/src/tunnel/lab_hpke_clock.rs
++++ b/easytier/src/tunnel/lab_hpke_clock.rs
+@@ -0,0 +1,83 @@
++//! Identical native bracketed clock code for the TLS callback and calibrator.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Snapshot {
++    pub pid: u64,
++    pub mono_before_ns: u64,
++    pub cpu_ns: u64,
++    pub mono_after_ns: u64,
++    pub tid_before: u64,
++    pub tid_after: u64,
++    pub error_mask: u32,
++    pub mono_before_errno: i32,
++    pub cpu_errno: i32,
++    pub mono_after_errno: i32,
++}
++
++#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
++mod native {
++    #[repr(C)]
++    struct Timespec { sec: std::ffi::c_long, nsec: std::ffi::c_long }
++    unsafe extern "C" {
++        fn clock_gettime(clock: std::ffi::c_int, stamp: *mut Timespec) -> std::ffi::c_int;
++        fn clock_getres(clock: std::ffi::c_int, stamp: *mut Timespec) -> std::ffi::c_int;
++        fn gettid() -> std::ffi::c_int;
++        fn getpid() -> std::ffi::c_int;
++        fn __errno_location() -> *mut std::ffi::c_int;
++    }
++    pub fn read(clock: i32, resolution: bool) -> (u64, i32) {
++        let mut stamp = Timespec { sec: 0, nsec: 0 };
++        // SAFETY: Linux 64-bit time_t/long timespec layout and a valid output pointer.
++        let rc = unsafe {
++            if resolution { clock_getres(clock, &mut stamp) }
++            else { clock_gettime(clock, &mut stamp) }
++        };
++        if rc != 0 {
++            // SAFETY: Linux libc provides this thread's valid errno pointer.
++            return (0, unsafe { *__errno_location() });
++        }
++        if stamp.sec < 0 || stamp.nsec < 0 || stamp.nsec >= 1_000_000_000 { return (0, 22); }
++        match (stamp.sec as u64).checked_mul(1_000_000_000).and_then(|s| s.checked_add(stamp.nsec as u64)) {
++            Some(value) => (value, 0), None => (0, 75),
++        }
++    }
++    pub fn tid() -> u64 { u64::try_from(unsafe { gettid() }).unwrap_or(0) }
++    pub fn pid() -> u64 { u64::try_from(unsafe { getpid() }).unwrap_or(0) }
++}
++
++#[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
++mod native {
++    pub fn read(_: i32, _: bool) -> (u64, i32) { (0, 38) }
++    pub fn tid() -> u64 { 0 }
++    pub fn pid() -> u64 { 0 }
++}
++
++pub fn snapshot() -> Snapshot {
++    let pid = native::pid();
++    let tid_before = native::tid();
++    let (mono_before_ns, mono_before_errno) = native::read(1, false);
++    let (cpu_ns, cpu_errno) = native::read(3, false);
++    let (mono_after_ns, mono_after_errno) = native::read(1, false);
++    let tid_after = native::tid();
++    let error_mask = u32::from(mono_before_errno != 0)
++        | (u32::from(cpu_errno != 0) << 1)
++        | (u32::from(mono_after_errno != 0) << 2)
++        | (u32::from(tid_before == 0) << 3)
++        | (u32::from(tid_after == 0) << 4)
++        | (u32::from(pid == 0) << 5)
++        | (u32::from(tid_before != tid_after) << 6)
++        | (u32::from(mono_after_ns < mono_before_ns) << 7);
++    Snapshot { pid, mono_before_ns, cpu_ns, mono_after_ns, tid_before, tid_after,
++               error_mask, mono_before_errno, cpu_errno, mono_after_errno }
++}
++
++pub fn resolution() -> (u64, u64, i32, i32) {
++    let (mono, me) = native::read(1, true);
++    let (cpu, ce) = native::read(3, true);
++    (mono, cpu, me, ce)
++}
++
++pub fn json(s: &Snapshot) -> std::string::String {
++    std::format!("{{\"pid\":{},\"mono_before_ns\":{},\"cpu_ns\":{},\"mono_after_ns\":{},\"tid_before\":{},\"tid_after\":{},\"error_mask\":{},\"mono_before_errno\":{},\"cpu_errno\":{},\"mono_after_errno\":{}}}",
++        s.pid,s.mono_before_ns,s.cpu_ns,s.mono_after_ns,s.tid_before,s.tid_after,s.error_mask,
++        s.mono_before_errno,s.cpu_errno,s.mono_after_errno)
++}

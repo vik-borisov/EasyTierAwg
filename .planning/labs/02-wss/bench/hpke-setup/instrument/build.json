@@ -1,0 +1,476 @@
+{
+  "boringssl": {
+    "crypto_sha256": "496be9baaefa66a9ecc78c6993699b0ba2cb66162481537096af2d9a000f02eb",
+    "ssl_sha256": "f61f855ca7d66b7f5c7e0ee23b94a7bbe98dccd082c2435bda62cf2e42746b2f"
+  },
+  "buffer_builder_sha256": "50481bf6914293dae4ab8e902b56e863923ba9490402b1c7110346380808dedc",
+  "build_command_sha256": "81d52f985f57beaf1e8d87c8f377df6e52c0e77f0c143b090eeb8b4c829ecf0b",
+  "build_elapsed_seconds": null,
+  "build_log_sha256": "044c0102b6e46d0b71da7b560aa9f03e02513513872e378ec6f40299b0fa2ead",
+  "builder_sha256": "2543b2ff8b7ca8d3fb7745ebe7425b25c4fb613f37e28d8d708c99b59a7edfb1",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_configs_sha256": {
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml": "b9c1ae29eb47569e44d0ee52a5584f9881519fd51063fd0a514f733e95fd0f49",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml": "4a732a1d8c2fef676ef7934757af3f3512e7c1601c4ae36b87a9ab7f93c943e4",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/rustls-override.toml": "98bf7067a5b3a4b8d53046a7b816d6e7266fca6f21672b4198c8f32993750370",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2"
+  },
+  "cargo_lock_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "cargo_lock_parent_sha256": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+  "cargo_lock_sha256": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+  "cargo_metadata_sha256": "6ba6cf69eaca16fb3b3cc332ad28ba88e0322d9d37993bf4f7eea234e96c2a74",
+  "cargo_tree_sha256": "e6bb21140ab921f13b8e0aa24ebcdff3cff469d06973527ea3c352f3f861c6df",
+  "causal_control": {
+    "accepted_input_core_sha256": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620",
+    "disabled": {
+      "environment": [
+        "absent",
+        "off"
+      ],
+      "logged_capacity": 0
+    },
+    "enabled": {
+      "environment": "16384",
+      "logged_capacity": 16384
+    },
+    "environment": "EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER",
+    "invalid_value": "reject after ECH acceptance and before WebSocket Upgrade",
+    "marker": "wss_server_write_buffer=<0|16384> role=server local_addr=... peer_addr=...",
+    "scope": "accepted native ECH server plaintext writes"
+  },
+  "client_probe": {
+    "alignment_clock": "Linux CLOCK_MONOTONIC",
+    "disabled": [
+      "absent",
+      "off"
+    ],
+    "duration_clock": "std::time::Instant",
+    "ech_off_stages": [
+      "config_total",
+      "connect_constructor",
+      "tls_await"
+    ],
+    "emission": "after successful TLS and required ECH acceptance",
+    "enabled": "on",
+    "environment": "EASYTIER_LAB_WSS_CLIENT_SETUP_PROBE",
+    "invalid_value": "reject before TLS",
+    "nested_stages": {
+      "config_total": [
+        "ca_load",
+        "ech_file_read",
+        "ech_config_new",
+        "config_build"
+      ]
+    },
+    "parent_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+    "parent_manifest_sha256": "b3ddbc91d157884e985930efb06a76e5ea4db728cd94539f1d4be3585036320e",
+    "prefix": "wss_client_probe=stage",
+    "span_fields": [
+      "role",
+      "local_addr",
+      "peer_addr",
+      "ech",
+      "stage",
+      "clock",
+      "start_ns",
+      "end_ns",
+      "elapsed_ns",
+      "clock_valid"
+    ],
+    "stages": [
+      "ca_load",
+      "ech_file_read",
+      "ech_config_new",
+      "config_build",
+      "config_total",
+      "connect_constructor",
+      "tls_await"
+    ]
+  },
+  "clock_calibration": {
+    "arguments": [],
+    "build_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "command_sha256": "f6419e3bf1559bcff2b1e31a198c52a6f6f33557420db69412bd44a4bde96edd",
+    "counts": {
+      "compute": 8,
+      "fast": 128,
+      "sleep": 8
+    },
+    "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "native_clock_used_by": "EasyTier callback converted field-for-field into safe Rustls Snapshot; helper compiles identical source by path",
+    "requested_ns": 100000000,
+    "schema": 1,
+    "sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+    "snapshot_fields": [
+      "pid",
+      "mono_before_ns",
+      "cpu_ns",
+      "mono_after_ns",
+      "tid_before",
+      "tid_after",
+      "error_mask",
+      "mono_before_errno",
+      "cpu_errno",
+      "mono_after_errno"
+    ],
+    "source_sha256": "b63c842d766f76f8cd757c7c88691dfefdfe2b9a5592497858261e3329b7b824"
+  },
+  "executables": {
+    "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "easytier-core": "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "wss-ech-lab",
+    "wss-ech-server-lab"
+  ],
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "helper_recovery": {
+    "command": [
+      "--resume-helper",
+      "--expected-core",
+      "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48"
+    ],
+    "completed_core_sha256": "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48",
+    "core_build_finish_line": "    Finished `release` profile [optimized] target(s) in 7m 07s",
+    "core_recompiled": false,
+    "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "preserved_failed_files_sha256": {
+      "builder": "08339c54038a15a2c76afca9a1a0fdab3f5ccc4e36cfe6dc61483f4cd1215c6e",
+      "clock-calibration-build.log.failed02": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "clock-calibration.rs.failed02": "545dc318a7bf7ba1c93aa0ed0273d50abdf7062c6a93a6b83cda81cbc83e0df5"
+    },
+    "previous_recovery": {
+      "command": [
+        "--resume-helper",
+        "--expected-core",
+        "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48"
+      ],
+      "completed_core_sha256": "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48",
+      "core_build_finish_line": "    Finished `release` profile [optimized] target(s) in 7m 07s",
+      "core_recompiled": false,
+      "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+      "preserved_failed_files_sha256": {
+        "builder": "08339c54038a15a2c76afca9a1a0fdab3f5ccc4e36cfe6dc61483f4cd1215c6e",
+        "clock-calibration-build.log": "e157318a6c6af0ddb1372e7e93cdc8935698393fa261268caabe896077b8d473",
+        "clock-calibration.rs": "a3fa6590a0f3193bf86dbab8a7a87ce20c813d1fb13b411cc5f3ae272a752ca5"
+      },
+      "reason": "E0753 inner doc comment followed the generated module item"
+    },
+    "reason": "E0753 inner doc comment followed the generated module item"
+  },
+  "instrument_sources_sha256": {
+    "build.py": "2543b2ff8b7ca8d3fb7745ebe7425b25c4fb613f37e28d8d708c99b59a7edfb1",
+    "client.patch": "16cc03e5059dcdd7d89b1f8e1edf7a990450fd6a42c6cdb057971def7c07a591",
+    "clock-calibration.rs": "b63c842d766f76f8cd757c7c88691dfefdfe2b9a5592497858261e3329b7b824",
+    "make-builder.py": "508306b86275dadab4d39f683c0370361a10bdb68c72f4a761f7fbda7a0e4e8b",
+    "native-clock.rs": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "prepare.py": "1c4e02795a86e37b9a505bdf257e1f9f50dc889beca1a5cb2ca117942fa56b48",
+    "rustls.patch": "8d4ce971d95620144cd63fb1dfc2af68d9ddcc10cae05205729554413fb6e4f9"
+  },
+  "locked": true,
+  "native_builder_sha256": "fc31476418490a89d17efa495355b1ba36ccf00083d0655c4ebda4dcf58563bd",
+  "offline": true,
+  "parent_core_sha256": "a5cb56cf29cccc1c276d5faa9378ccb5c663046d84f5b878939b3d5000c963ab",
+  "parent_manifest_sha256": "84d08cf83c9155eea2744bebf7c341f069f3b35ed1cf81ee25bd375f73ca7b59",
+  "patched_tls_transport_sha256": "44bf1acb1bb9c43435eb8631e69d94e2638a4c70997aab3e1539d9359856fbf7",
+  "patched_websocket_adapter_sha256": "5f9639fde1ad2d45b0e21e6f610c45ad1401a83ca1c58974afe874e8c36ba03d",
+  "patched_websocket_sha256": "aa0b020308b540c2ff17503fcec1bf4f4f19a1197278ef7ac91d2bd030d5a594",
+  "patches_sha256": {
+    "bench/first-byte/client-probe/client-setup.patch": "d53dd80232858160241dfbad5c33d491a424d2cf17583641472718de717b7e88",
+    "bench/socket-profile/control/server-buffer.patch": "d02dbbd44f333568feafc66c36f1dff43bcd0df2c2b925f2e19aec1fdc8a06a5",
+    "client/native-client.patch": "25d2a39b27ce56f298ad7465ff0ff57740738f246165e88ee939870f0d4d3986",
+    "dependencies.patch": "c226e94b0b810754967bc89fa41d70db27fd0e84dc6197f05dd87c64e162df5e",
+    "server/integration.patch": "f863098a5c504462bfff191c061b2c227b2b3f6076a8ae6b22718a83ca79cee3",
+    "server/wss_ech_server.rs": "bed029eb601b7df5fac029a1b0b4c6eede4ef6ac37f8adc2c5b035fea0c037c4"
+  },
+  "probe_builder_sha256": "2ac7d2460646148e118259e6170adb9b372191960343ab71f212c626c3a3e671",
+  "profile": "release",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "rustls_override": {
+    "lock_change": "remove only Rustls registry source and checksum, no version/features/provider changes",
+    "name": "rustls",
+    "original_crate_sha256": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
+    "original_files": {
+      ".cargo_vcs_info.json": "1e72d988fea6fb071c9f55949e54ec08e0c7235d4a5389dc3d40fcaea01849cf",
+      ".clippy.toml": "9b9db19a4fa5a982c6af00c29aaabb16edd8d3b72ac00ad60edd78ace574b281",
+      "Cargo.lock": "8fb66853b333f7bb99c0d1c0cfcecf15d1a08940f09c7ce26eb3626af81ee6fa",
+      "Cargo.toml": "ef983ace35d7ad699e22682ee0ee45211f805b074fc9e84190b62f200259070f",
+      "Cargo.toml.orig": "279a804f483d7e4ac77a56dcb58cef9832b71e48af4280d5473945a81e93b2e8",
+      "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "LICENSE-ISC": "7cfafc877eccc46c0e346ccbaa5c51bb6b894d2b818e617d970211e232785ad4",
+      "LICENSE-MIT": "709e3175b4212f7b13aa93971c9f62ff8c69ec45ad8c6532a7e0c41d7a7d6f8c",
+      "README.md": "8908158d30b2641561f3d8b76f6cfeb95bc3e4c9ea2686e594f9867200423f2d",
+      "benches/benchmarks.rs": "4a249cd0b24459845608f2741f3cb70df1396a94b1e6532ab7854d1b12001bc9",
+      "build.rs": "380b9a051325baa7d4957bd9a4f1a637c27a663610b1b502f9524530f6995f4d",
+      "examples/internal/test_ca.rs": "bcb952d082cc46e53e8ef0ac547cda0cd990e7d36f0e9512448aa5ef4dd5e056",
+      "src/bs_debug.rs": "4e4ff4ee2d1db612ba7367e88ee587d525a973167c87b28bb2b35555a9eda27b",
+      "src/builder.rs": "3cfebc1faeb5e2b7fbb8ede68aca1240c7ba69061f3381a1a4ded87f11bf5d6a",
+      "src/check.rs": "8e5b8a35aebe931c60afa009159a398cf81f300c21898d2002fec88b42d13ad7",
+      "src/client/builder.rs": "aa2df5ce333599e3acd9cbf6f7758eb5444f6d9cf4b66c0a84130fc7e6a55f4b",
+      "src/client/client_conn.rs": "7cf3803f3b95e078743d687ab08b8c1d183c0c27a502a2a3d4403a512874b92d",
+      "src/client/common.rs": "3a7485fc2ccc54e19c4e619654b854277b624dd53b4d0d7991b1a0ff546f621d",
+      "src/client/ech.rs": "8ccfd8a3280164f44672e54ff09351b21a9b4c1c40737a1a9b3b49b046176505",
+      "src/client/handy.rs": "92ed69e812dffa183ffaaba5f0dfd11abff2bd71b953ce5b3f8680d063f3d114",
+      "src/client/hs.rs": "bf1dbd6a981a0b71a1df8a357146debf8372c1e5907ecb62cc2b869dd3ba439a",
+      "src/client/test.rs": "9c87ffa57d2160fa42f9b9f1c941c3a2b570e0a548033032b659e68fa7ffd93a",
+      "src/client/tls12.rs": "169295b363f745d24a7887521f6055161e40a2e91612bf0d1b92645062d9a8d3",
+      "src/client/tls13.rs": "33cb7515303a456e47d0aeac5c89bfd9f9706f347ec95e4cadc658b0bad0c1ce",
+      "src/common_state.rs": "f47f795cd2f8b393971e9896dfbf69c38d78aef9610797cc4534d61b0c16491f",
+      "src/compress.rs": "c886ac583015ee53dccbbdc7958ad63d16ff276b8f2afc56011c282d16e2b438",
+      "src/conn.rs": "60b4bf4186776efe7df71c43be3aef44027cfde06f393e1238efbb9d1cfdfcf9",
+      "src/conn/kernel.rs": "ecdbb41cd6e4aa95c33a16584723befe6b310754452174cee9ab201917ffb87e",
+      "src/conn/unbuffered.rs": "b8ce65bf1b2fb4067f2ab9d5e417189989d125e20dd1d0ab7a5ff6d32730f3c7",
+      "src/crypto/aws_lc_rs/hpke.rs": "1cf05be7c5c65fbdcaae50dbdb1e66edaaf95db87e8868777048defe79c6c4f7",
+      "src/crypto/aws_lc_rs/mod.rs": "e50e9f80fff948d5ed959c408ba89558dc99892fa6297d73fad3062b595db018",
+      "src/crypto/aws_lc_rs/pq/hybrid.rs": "a1ac53e228fe7bb6851b3a73b1ba4aa64f09bdbc77a09053f59ae89c8ea152b8",
+      "src/crypto/aws_lc_rs/pq/mlkem.rs": "431389d968ac98aba0a7c6b480d7379a788ac5a6eb77c11cc6df41054515e8b7",
+      "src/crypto/aws_lc_rs/pq/mod.rs": "91edf8221f00d573151bb064badee925afb98a86cb37c1aaf7e23014f3956bf7",
+      "src/crypto/aws_lc_rs/sign.rs": "8163d1a10e5ce0d729af920ba8b5ad9096a0553a3b2b7798fb400bfc422f23b9",
+      "src/crypto/aws_lc_rs/ticketer.rs": "f1efbe8da00c2053dec3ce74b4aa904fcc5db500a93da2a99c0b5770313c81e1",
+      "src/crypto/aws_lc_rs/tls12.rs": "9e3a9220b68ce2a340d2289d376107bf4b75bc73319d1562c2800c5c01476d28",
+      "src/crypto/aws_lc_rs/tls13.rs": "e9998aa39049aa886c34c7ffb0da3b8d74388ce823bd310d07e1cd83b3559857",
+      "src/crypto/cipher.rs": "067842d11b0f2d373ced097392503c36eb318e685d85e1147048c7fbad421672",
+      "src/crypto/hash.rs": "eaa21b2d8f11afb9f5e41794e3461bcc18c950c53153d1fc37dfd23e3bdc1094",
+      "src/crypto/hmac.rs": "82ac9b1da0295b0ab70adec4ce321fb87d7873f530652a8b86397655042d035b",
+      "src/crypto/hpke.rs": "b65ace9c09cc0f83888c000b369376d8b8ca8a49e016d1aa0a9691c7921fdfbc",
+      "src/crypto/mod.rs": "46cb1c195e52824c98ea11129c93cbab03d06fb0c3a6daed81a3bab6f9f79e12",
+      "src/crypto/ring/hash.rs": "d4b594369971c8e8dc275a85beea83b51f5134174a4b37f620e130a51266d6ea",
+      "src/crypto/ring/hmac.rs": "7df8a4c33176c4e53306c23285ed965c9e35e0aebcc6fd03f1cd68759122ae94",
+      "src/crypto/ring/kx.rs": "d385431f42e76b7aa8bd0749ea256da268239d762114b40a37bee8306b07229d",
+      "src/crypto/ring/mod.rs": "0548e46ea13e22f6f6f7918d99f68d724d1d7a3e6f3a5a8171c5c6741c2e88e3",
+      "src/crypto/ring/quic.rs": "5f6df314c0d7a3988a2cfb4e98a910bf5926b11a4771a4a420a2205274ab8967",
+      "src/crypto/ring/sign.rs": "751b1ae4a16cd88bf9f9c450af043722f0e9eee19ba95ad51f3fd1893432b779",
+      "src/crypto/ring/ticketer.rs": "2ec1193097d3032fc31dda08277cfb0fcb8defc6667af09d4ff1bd16be95eba4",
+      "src/crypto/ring/tls12.rs": "a3a65ebd7cf6fe7157dd19500d35ac7a948970fc64f94909ec4cc22e889e3a44",
+      "src/crypto/ring/tls13.rs": "2d093ce74d9ad824ed15f0a18abf5d845fd701a5b8de2d7db088e706dd49ab62",
+      "src/crypto/signer.rs": "b097775c0b30d507255824a8ac65d8d7440e723b16a9e91036e0d096a3d7b071",
+      "src/crypto/tls12.rs": "b729e02f64415570ba68fdde0a17cfaa60062f4d694001658b0467672a4e626d",
+      "src/crypto/tls13.rs": "feec69f36dcc738ccf735bc69e12a767857d8b52ad9af139b2b8584990b651d3",
+      "src/enums.rs": "80b561e128596558a05b480cf8fe6295ea74e0d14e7a61d50b3f9e620e16a308",
+      "src/error.rs": "08ddfada2a3473d853cbe7634e65c2c26e5545eff7902a7fca70b536dc2b94a6",
+      "src/hash_hs.rs": "6a03da8c8aea2f44f162843bc803a0dfb683b4b99137e5e5f5a6dd7978b02849",
+      "src/key_log.rs": "6aeb8c45365e6d53c51246fe8773243096b8c6806274cdcc3ffd1bb82fe360e9",
+      "src/key_log_file.rs": "87ca50736aafa3463ea752ee7ed69d92f3b22fb56e505534fda82fb0376736ef",
+      "src/lib.rs": "7bd4855fe9628a0d596e89edf8130a6c099a14a0b7f7bbb28953b53c01810502",
+      "src/limited_cache.rs": "0ed052d4cef6645e8e530eb17beb6a203ff26735236f91f6fb4a23fff19e74d2",
+      "src/lock.rs": "a4d9befd9a53e7dfbd7fb5d30ca16bcdd54e61f3fc9b353992cd45928818d70e",
+      "src/manual/defaults.rs": "71e854184d355b71a96280d82f3e83224491300e861655916d76f44325bf626a",
+      "src/manual/features.rs": "a7fecd590287388215fa6bcc6403f425897f3d4ea4f44b72a5dee9bfa2ee8345",
+      "src/manual/fips.rs": "1e2cd9db42896c0504ae229190f5dca8b540ef5939c5382a5b718b6fc94abe45",
+      "src/manual/howto.rs": "df03dcc9abd0e8c11c13573680d43c84fd92876e4b128fb8bd881a58e07a0ae2",
+      "src/manual/implvulns.rs": "b42abb13ce142e83da012f7fa47759091c43216628abd46563de9910748efe5b",
+      "src/manual/mod.rs": "45e5d510140d668553030695a45e6ad50da2274e097e3e8fa8900446944a7576",
+      "src/manual/tlsvulns.rs": "9d2dc1d4f8f5703b67eb159d698325788863795848a246e36bef779dbba252be",
+      "src/msgs/alert.rs": "cf85febb6f1bd2719dd4767f6dea61468e2cee211f507956e93cfe79a9139afc",
+      "src/msgs/base.rs": "74d54b3a3180a280a929f382cf9ca2792a739f5ddecfc5432238e34bbb0d77c0",
+      "src/msgs/ccs.rs": "61117e8e8cc2fb7b030360f959b66d6392d34a601f4ae1dc7276bb444462a742",
+      "src/msgs/codec.rs": "fa53201ef4387a453c626c37138a6a2de2d2ff13d85c0ec34f8b13ee20daeeaf",
+      "src/msgs/deframer/buffers.rs": "48bb18eff4e5859ec56aba8910488a791457afabc79feba0b09375e11bcca459",
+      "src/msgs/deframer/handshake.rs": "8b72e2864ef0de161b47c23c1c7bd50d4d39c2354813be920af66f13139b638d",
+      "src/msgs/deframer/mod.rs": "bab59c49aa59b4d44e49928ab3aa6b58a5d167412585017bdae88cd32ce23847",
+      "src/msgs/enums.rs": "fa69d49afaa482dfff9cbd061dc7be25b72d2ac206c11b6d8939984a8def182d",
+      "src/msgs/ffdhe_groups.rs": "22a2abdede92e082300998e0b0d49cc915a995713db2cdd811b4ff3502c1c619",
+      "src/msgs/fragmenter.rs": "c324f9ac144999ec36673736d0ef026122be9d4f6eb1f2908c01461cebe1122d",
+      "src/msgs/handshake.rs": "9f9d9d4686e4a3f4433edf5fcc17c224155fa3eef747363bfa53802fd67dda7d",
+      "src/msgs/handshake_test.rs": "52b2a5e1c375af5cd1e12c856fa8b2ba572314245c51ff71e1d11c69c129978c",
+      "src/msgs/macros.rs": "f8f99b70d11e611eba54fbfd599f6df9bd1072dd099aeb1a954352373cc18617",
+      "src/msgs/message/inbound.rs": "fabb29f7bc17a3098583a7d76fcf73515ea164943301714776aa0c794c712525",
+      "src/msgs/message/mod.rs": "f1bdfa1ee08e31e54c85dd1c47d090afee672bd50bb6074aaa9c51d08feae3bf",
+      "src/msgs/message/outbound.rs": "fb214090aff53ea7228519feeac4444fa4b0f389c9af6dc062bf6efbe6c8a8ff",
+      "src/msgs/message_test.rs": "d5b8c7572a0b8bbba9741f581d30a3db9629e2893b8dc69cf8d6ecefc6b3a80a",
+      "src/msgs/mod.rs": "39c54a233a8bd46497c27b3e2626d8aee173d4c41ec8670386bb8c1f19249d07",
+      "src/msgs/persist.rs": "2d88c8855a11c6ced38f4688da8cc772c2c41f84a165ba77c9f8bde30ff96891",
+      "src/polyfill.rs": "a6c6dcb5c42aa481099e60b85fd16d84559daa68bbef215c5cb02f93d5c65bec",
+      "src/quic.rs": "d84b2a42a37a0286966eaadfc716578697a515100c31a0d8814e006b3a80c6d7",
+      "src/rand.rs": "c0c55d130516c8415836187c9050ecb5269ed7b51f65d70b40305f05f9ba57fb",
+      "src/record_layer.rs": "949fa2a34f9ec44c6fe074adc035c1c09398126131fedd155fac856a703af412",
+      "src/server/builder.rs": "4ec5532bbaaf9d60ae2fb577e8f463e2f3f6915aa80d0f11627829214fa7eb8c",
+      "src/server/common.rs": "aef13bfc295f17218aa9b157f69c6fdfb9802ee90263acd43e880465a707bb20",
+      "src/server/handy.rs": "b3a6d338ee0fe635190b2d14094ebf5cfcb5dbdf34568e7f4cf431e0867104ff",
+      "src/server/hs.rs": "b1ed14e5e36ee46bfb843b86af58efda01cdaa71a7f25a2f647da21f52529f91",
+      "src/server/server_conn.rs": "603cddb8a3a415737b7e047deedd32a2a6e4f918c2372af0bfb50ebb04de2163",
+      "src/server/test.rs": "8cc4a71aa463829d6b2bd8878e9ca2a4a595e3bcc6983a196e59ee3249dbdf47",
+      "src/server/tls12.rs": "b7d083644d3be9bb6bf6cca4c654537cd22d3bc545f932ab2c9354503ebd7056",
+      "src/server/tls13.rs": "bd2482dad0811a179ea55af468f59d567e520a533a021a0e2f99c3b2afdbf18c",
+      "src/stream.rs": "c66b3e178560d8b6c61bc2ca40fc67546185d5255b8d7e527598b478a4c03935",
+      "src/suites.rs": "a39b270c0341c0bcd3e97e600c132eaa0918a2ef08e99497b160c08d215fda25",
+      "src/test_macros.rs": "e5f98aa388375cc195cef7bae2cdba8b33c795ce48e8ff228fbfef153a493c47",
+      "src/ticketer.rs": "b722e6be43f8920ca495e4a3cbd624a4e69d61e1ad7584cfae0d8bc06429290a",
+      "src/time_provider.rs": "cdc75369bb353ca1edfb1d700a6467e42779c1c0cba5d5bd7d9f67f392ea92b1",
+      "src/tls12/mod.rs": "159fb6a519534986e1d1fd2326d30ffa0422650d9fe636c3dac8a5bd113c7c8b",
+      "src/tls13/key_schedule.rs": "58a1c9c2d9352492eeadacefa9546c6bd641db6a99a7cec944d8a2e33015cc85",
+      "src/tls13/mod.rs": "f22e73dd261d1cc94076a9d3e0147352d7aa4c86872566bb79c93a8ad9f1c1a7",
+      "src/vecbuf.rs": "ab3129d12dbf01c946586f83ebf4fa00c5aac778315948e000f595f14a77ff6c",
+      "src/verify.rs": "b663615e265fede551c613f20e187d08ce6975c9ab4465e5538add685ea75de7",
+      "src/verifybench.rs": "f4ef5158bc5e86fb160f9d3fdab34d6a56d731440d422f6dfdd3f9ec5949a5a2",
+      "src/versions.rs": "125d9981b8c02ed6dcbabfdd76721fef3537f41d424ac1fb79e088331061fb22",
+      "src/webpki/anchors.rs": "1caba02e098ff418429943b0ae8bc178af4994152a3d2a18327ac73392e4f4bd",
+      "src/webpki/client_verifier.rs": "c6051e79858a70ce746fb55208751a429c691c1bb76bcaca238be310ae11d652",
+      "src/webpki/mod.rs": "eeb6747164b7a1776afebb6e50bc400a8dc0a9cbe327a5beabdfcc0a276fd768",
+      "src/webpki/server_verifier.rs": "1678d02f7fa352b990915de691959e1d90309ba631b714992afd1e98600cb301",
+      "src/webpki/verify.rs": "ed787e7e7ddd2819a0e47f2c8569fdddafc4a2ec9add4db9b1d5a22afeed131d",
+      "src/x509.rs": "e036e80ceb688d1b7ff2ff82a63e99545678b262cf5af0c331fbebc714db4444"
+    },
+    "original_package_checksum": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
+    "patched_files_sha256": {
+      "src/client/client_conn.rs": "48ed7f3e83b1591da231186db5f6d7ab881158de1f32845df8363945ac8efe37",
+      "src/client/ech.rs": "e5cbd46bae5fb8427c1e69fe8dd5424819d4784296005a7824b35c018081e63b",
+      "src/client/hs.rs": "4ef4d912648d4c901544da723e67f7dc76d15b15cbde71dc9afb5eeb7639f4f2",
+      "src/crypto/aws_lc_rs/hpke.rs": "23ac5dd2be0f71ef4869807d12fa03d941b574d4b9fe108aeea3e16e0e58a5a4",
+      "src/lab_constructor_probe.rs": "964171b3cd95992621937153f9455fb3c6ba031a02a401ece08046879b7f91b8",
+      "src/lib.rs": "276dda98249a053ffa5085c213efbad14b23dc41ee22f095dff30093e06ce186"
+    },
+    "version": "0.23.46"
+  },
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "tls_constructor_probe": {
+    "absence": "ECH-only spans structurally absent in strict mode",
+    "capacity": 32,
+    "clock": "CLOCK_MONOTONIC",
+    "clock_valid": "native error masks zero, identical PID/TID at both snapshots, ordered monotonic brackets, nondecreasing CPU",
+    "cpu_clock": "CLOCK_THREAD_CPUTIME_ID",
+    "disabled": [
+      "absent",
+      "off"
+    ],
+    "ech_off_stages": [
+      "constructor",
+      "hello_input",
+      "initial_key_share",
+      "emit_client_hello"
+    ],
+    "emission": "after successful TLS and required ECH accepted; same socket tuple",
+    "enabled": "on",
+    "environment": "EASYTIER_LAB_WSS_TLS_CONSTRUCTOR_PROBE",
+    "invalid_value": "reject before constructor",
+    "max_depth": 8,
+    "prefix": "wss_hpke_setup_probe=stage",
+    "scope": "bounded non-Send thread-local guard active only in synchronous connect, cleared before await",
+    "seq": "entry order, zero-based; emitted sorted by seq",
+    "span_fields": [
+      "role",
+      "local_addr",
+      "peer_addr",
+      "ech",
+      "stage",
+      "parent",
+      "seq",
+      "depth",
+      "clock",
+      "cpu_clock",
+      "pid",
+      "start_mono_before_ns",
+      "start_cpu_ns",
+      "start_mono_after_ns",
+      "start_tid_before",
+      "start_tid_after",
+      "start_error_mask",
+      "start_mono_before_errno",
+      "start_cpu_errno",
+      "start_mono_after_errno",
+      "end_mono_before_ns",
+      "end_cpu_ns",
+      "end_mono_after_ns",
+      "end_tid_before",
+      "end_tid_after",
+      "end_error_mask",
+      "end_mono_before_errno",
+      "end_cpu_errno",
+      "end_mono_after_errno",
+      "clock_valid",
+      "suite_present",
+      "kem_id",
+      "kdf_id",
+      "aead_id"
+    ],
+    "stages": {
+      "agree": {
+        "depth": 6,
+        "parent": "encap"
+      },
+      "constructor": {
+        "depth": 0,
+        "parent": "root"
+      },
+      "ech_hello": {
+        "depth": 2,
+        "parent": "emit_client_hello"
+      },
+      "ech_state": {
+        "depth": 1,
+        "parent": "constructor"
+      },
+      "emit_client_hello": {
+        "depth": 1,
+        "parent": "constructor"
+      },
+      "encap": {
+        "depth": 5,
+        "parent": "sealer_new"
+      },
+      "encap_result": {
+        "depth": 6,
+        "parent": "encap"
+      },
+      "extract_expand": {
+        "depth": 7,
+        "parent": "agree"
+      },
+      "hello_input": {
+        "depth": 1,
+        "parent": "constructor"
+      },
+      "hpke_info": {
+        "depth": 3,
+        "parent": "hpke_setup"
+      },
+      "hpke_public_clone": {
+        "depth": 3,
+        "parent": "hpke_setup"
+      },
+      "hpke_seal": {
+        "depth": 3,
+        "parent": "ech_hello"
+      },
+      "hpke_setup": {
+        "depth": 2,
+        "parent": "ech_state"
+      },
+      "initial_key_share": {
+        "depth": 1,
+        "parent": "constructor"
+      },
+      "kem_context": {
+        "depth": 6,
+        "parent": "encap"
+      },
+      "key_schedule": {
+        "depth": 5,
+        "parent": "sealer_new"
+      },
+      "keygen": {
+        "depth": 6,
+        "parent": "encap"
+      },
+      "public_key": {
+        "depth": 6,
+        "parent": "encap"
+      },
+      "sealer_new": {
+        "depth": 4,
+        "parent": "setup_sealer"
+      },
+      "setup_sealer": {
+        "depth": 3,
+        "parent": "hpke_setup"
+      }
+    },
+    "thread_identity": "Linux libc gettid before/after CPU bracket",
+    "units": "nanoseconds; no nanosecond accuracy claim"
+  },
+  "zig": "0.14.1"
+}

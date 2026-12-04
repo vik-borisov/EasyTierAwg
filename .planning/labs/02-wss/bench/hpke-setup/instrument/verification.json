@@ -1,0 +1,25 @@
+{
+  "build_completed": true,
+  "build_log_sha256": "044c0102b6e46d0b71da7b560aa9f03e02513513872e378ec6f40299b0fa2ead",
+  "calibrator_sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+  "cli_sha256": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+  "core_sha256": "5701f60a8924a629723bd4d57b67b1d1f24db74d049c3a64754986ee2062ba48",
+  "elf_machine": 183,
+  "integrated_release_compile_passed": true,
+  "manifest_sha256": "8f6e4d90236c915a35663c0ceb73f27ff3632ca8d1ada542b023d8e27039f137",
+  "native_calibrator_link_passed": true,
+  "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+  "no_std_wrapper_compile_passed": true,
+  "observer_unit_tests_passed": 6,
+  "public_artifacts_sha256": {
+    "Cargo.lock.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "Cargo.lock.instrument": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+    "Cargo.lock.parent": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+    "build-command.json": "81d52f985f57beaf1e8d87c8f377df6e52c0e77f0c143b090eeb8b4c829ecf0b",
+    "cargo-tree.txt": "e6bb21140ab921f13b8e0aa24ebcdff3cff469d06973527ea3c352f3f861c6df",
+    "clock-calibration-command.json": "f6419e3bf1559bcff2b1e31a198c52a6f6f33557420db69412bd44a4bde96edd"
+  },
+  "runtime_verified": false,
+  "self_test_log_sha256": "83281421de3db6e0dffdee0fed49d8312b057c29291b9d84648607909563858b",
+  "target": "aarch64-unknown-linux-musl"
+}

@@ -77,7 +77,7 @@
 - [x] 02-10 — [Решение о повторной приёмке WSS](phases/02-ustoychivost-wss/02-10-SUMMARY.md). Зафиксирована остановка до серий бюджета.
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 02-11 — [Проверить часы и измерить операции подготовки HPKE](phases/02-ustoychivost-wss/02-11-PLAN.md).
+- [x] 02-11 — [Измерены операции подготовки HPKE](phases/02-ustoychivost-wss/02-11-SUMMARY.md). Все 64 замера пригодны, задержка локализована в генерации временного ключа.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -125,7 +125,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 9/11 | In Progress | — |
+| 2. Устойчивость WSS | 10/11 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 
