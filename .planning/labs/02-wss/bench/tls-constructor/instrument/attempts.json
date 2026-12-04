@@ -1,0 +1,78 @@
+{
+  "attempts": [
+    {
+      "compiled": false,
+      "phase": "preparation",
+      "reason": "strict path-only lock guard rejected unrelated getrandom binding change",
+      "relevant_lines": [
+        "- \"getrandom 0.4.3\",",
+        "+ \"getrandom 0.3.4\","
+      ],
+      "sha256": {
+        "Cargo.lock.diff": "21397f08503b711423185bcbebc64fa746a7a02100696f16ad415d7ffb2b65f5",
+        "Cargo.lock.instrument": "c6103aa7ae0684c856e2837a10d6d1ffe4e8c943811043e319414dc276faff35",
+        "Cargo.lock.parent": "b902938da28da10ba8da2a26b1efb0b8226de4e8751b0e11b3e44f79fcc47d4b"
+      },
+      "tool_archive_id": "20c08b7c86ae9a7c",
+      "work": "target/dpi-phase2-build/tls-constructor01"
+    },
+    {
+      "automatically_unpacked_common_source_packages": 50,
+      "common_cache_cleanup_performed": false,
+      "compiled": false,
+      "phase": "preparation",
+      "reason": "full workspace metadata requires uncached package outside relevant core graph",
+      "relevant_lines": [
+        "error: failed to download `c2rust-bitfields v0.18.0`",
+        "",
+        "Caused by:",
+        "  unable to get packages from source",
+        "",
+        "Caused by:",
+        "  failed to download replaced source registry `crates-io`",
+        "",
+        "Caused by:",
+        "  failed to open file `/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/registry/c2rust-bitfields-0.18.0.crate`",
+        "",
+        "Caused by:",
+        "  No such file or directory (os error 2)"
+      ],
+      "sha256": {
+        "Cargo.lock.diff": "28fb4bbc2c115fa4c53b5d628624572bc4a96dcc1a02c9f917574dfc4eb8b338",
+        "Cargo.lock.instrument": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+        "Cargo.lock.parent": "b902938da28da10ba8da2a26b1efb0b8226de4e8751b0e11b3e44f79fcc47d4b",
+        "cargo-metadata.json": "a55fbb1852db9c74e028e4ea049095522616c254a450643726780e917bc28b67"
+      },
+      "tool_archive_id": "0268d1b6551c12ea",
+      "work": "target/dpi-phase2-build/tls-constructor02"
+    },
+    {
+      "compiled": true,
+      "phase": "integration_compile",
+      "reason": "Rustls uses no_std even with std feature; observer required explicit Vec import, unlike the standalone unit test prelude",
+      "recovery": "explicit std::vec::Vec import, successful no_std wrapper compile check and repeated five unit checks; actual integrated build continues in work04 with existing private caches",
+      "relevant_lines": [
+        "error[E0425]: cannot find type `Vec` in this scope",
+        " 2 + use std::vec::Vec;",
+        "error[E0425]: cannot find type `Vec` in this scope",
+        " 2 + use std::vec::Vec;",
+        "error[E0433]: cannot find type `Vec` in this scope",
+        " 2 + use std::vec::Vec;",
+        "error[E0433]: cannot find type `Vec` in this scope",
+        " 2 + use std::vec::Vec;",
+        "error[E0425]: cannot find type `Vec` in this scope",
+        " 2 + use std::vec::Vec;",
+        "error: could not compile `rustls` (lib) due to 5 previous errors"
+      ],
+      "sha256": {
+        "Cargo.lock.diff": "28fb4bbc2c115fa4c53b5d628624572bc4a96dcc1a02c9f917574dfc4eb8b338",
+        "build-command.json": "9ed030f4809fd50ccd70ce98d12716d548a8c5fc6bb2f480c075187e2f6f86d0",
+        "build.log": "f7857d27c017d29ba2a3bcb898f08cc258886b98a4ed71628d0e44f0dc3f0d35",
+        "rustls-0.23.46/src/lab_constructor_probe.rs": "4f4f8fd1e3eee0da65ed404796d04407ccd2cbb2ab02ae01721efca9cdbabb71"
+      },
+      "success": false,
+      "work": "target/dpi-phase2-build/tls-constructor03"
+    }
+  ],
+  "recovery": "third attempt uses private CARGO_HOME registry/git CoW copies and independent target cache, no-deps metadata, selected easytier core graph, locked offline release build"
+}

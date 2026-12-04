@@ -1,0 +1,23 @@
+patch --dry-run --batch -p1 -i /Users/viborisov/github/easytier-awg/easytier/EasyTier/.planning/labs/02-wss/bench/tls-constructor/instrument/client.patch
+patching file 'easytier/src/tunnel/tls_transport.rs'
+patching file 'easytier/src/tunnel/websocket.rs'
+patch --batch -p1 -i /Users/viborisov/github/easytier-awg/easytier/EasyTier/.planning/labs/02-wss/bench/tls-constructor/instrument/rustls.patch
+patching file 'src/lib.rs'
+patching file 'src/lab_constructor_probe.rs'
+patching file 'src/client/client_conn.rs'
+patching file 'src/client/hs.rs'
+patching file 'src/client/ech.rs'
+rustc --edition=2021 --crate-type lib /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor-check-cwny10bf/no_std.rs -o /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor-check-cwny10bf/no_std.rlib
+rustc --edition=2021 --test /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor-check-cwny10bf/rustls/src/lab_constructor_probe.rs -o /Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor-check-cwny10bf/probe-tests
+/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/tls-constructor-check-cwny10bf/probe-tests
+
+running 5 tests
+test tests::capture_is_entry_ordered_and_nested ... ok
+test tests::capacity_is_bounded_and_fails_closed ... ok
+test tests::inactive_preserves_return_and_error ... ok
+test tests::nested_activation_fails_without_losing_outer_state ... ok
+test tests::drop_clears_state_after_unwind ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Parent provenance, source checksums, both patches and five observer unit tests passed.

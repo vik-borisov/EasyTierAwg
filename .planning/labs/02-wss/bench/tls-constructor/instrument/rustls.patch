@@ -1,0 +1,255 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -716,3 +716,8 @@
+     #[cfg(all(not(feature = "std"), feature = "hashbrown"))]
+     pub(crate) use hashbrown::hash_map::Entry;
+ }
++
++#[cfg(feature = "std")]
++#[doc(hidden)]
++#[allow(missing_docs)]
++pub mod lab_constructor_probe;
+--- a/src/lab_constructor_probe.rs
++++ b/src/lab_constructor_probe.rs
+@@ -0,0 +1,149 @@
++//! Bounded laboratory observations of one synchronous TLS constructor.
++use std::cell::RefCell;
++use std::vec::Vec;
++
++#[derive(Clone, Copy, Debug, Default)]
++pub struct Snapshot {
++    pub mono_ns: u64,
++    pub cpu_ns: u64,
++    pub thread_id: u64,
++    pub valid: bool,
++}
++
++#[derive(Clone, Debug)]
++pub struct Span {
++    pub stage: &'static str,
++    pub parent: &'static str,
++    pub seq: usize,
++    pub depth: usize,
++    pub start: Snapshot,
++    pub end: Snapshot,
++}
++
++struct State {
++    clock: fn() -> Snapshot,
++    spans: Vec<Span>,
++    stack: Vec<(usize, &'static str, Snapshot)>,
++    next: usize,
++    invalid: bool,
++}
++
++std::thread_local! {
++    static ACTIVE: RefCell<Option<State>> = const { RefCell::new(None) };
++}
++
++/// A synchronous, thread-local scope. It must end before polling any future.
++pub struct Guard { _thread: std::marker::PhantomData<std::rc::Rc<()>> }
++
++pub fn activate(clock: fn() -> Snapshot) -> Result<Guard, &'static str> {
++    ACTIVE.with(|active| {
++        let mut active = active.borrow_mut();
++        if active.is_some() {
++            return Err("nested constructor probe activation");
++        }
++        *active = Some(State {
++            clock, spans: Vec::with_capacity(32), stack: Vec::with_capacity(8),
++            next: 0, invalid: false,
++        });
++        Ok(Guard { _thread: std::marker::PhantomData })
++    })
++}
++
++impl Guard {
++    pub fn finish(self) -> Result<Vec<Span>, &'static str> {
++        let result = ACTIVE.with(|active| {
++            let mut state = active.borrow_mut().take().ok_or("missing constructor probe")?;
++            if state.invalid || !state.stack.is_empty() {
++                return Err("invalid constructor probe nesting or capacity");
++            }
++            state.spans.sort_by_key(|span| span.seq);
++            Ok(state.spans)
++        });
++        drop(self);
++        result
++    }
++}
++
++impl Drop for Guard {
++    fn drop(&mut self) {
++        ACTIVE.with(|active| { active.borrow_mut().take(); });
++    }
++}
++
++/// Observe an operation without changing its arguments, return value or errors.
++pub fn measure<T>(stage: &'static str, operation: impl FnOnce() -> T) -> T {
++    let token = ACTIVE.with(|active| {
++        let mut active = active.borrow_mut();
++        let state = active.as_mut()?;
++        if state.next >= 32 || state.stack.len() >= 8 {
++            state.invalid = true;
++            return None;
++        }
++        let seq = state.next;
++        state.next += 1;
++        let depth = state.stack.len();
++        let parent = state.stack.last().map(|(_, name, _)| *name).unwrap_or("root");
++        let start = (state.clock)();
++        state.stack.push((seq, stage, start));
++        Some((seq, depth, parent, start))
++    });
++    let result = operation();
++    if let Some((seq, depth, parent, start)) = token {
++        ACTIVE.with(|active| {
++            let mut active = active.borrow_mut();
++            if let Some(state) = active.as_mut() {
++                let end = (state.clock)();
++                if state.stack.pop().map(|(id, name, _)| (id, name)) != Some((seq, stage)) {
++                    state.invalid = true;
++                }
++                state.spans.push(Span { stage, parent, seq, depth, start, end });
++            }
++        });
++    }
++    result
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn clock() -> Snapshot { Snapshot { mono_ns: 7, cpu_ns: 3, thread_id: 1, valid: true } }
++
++    #[test]
++    fn inactive_preserves_return_and_error() {
++        assert_eq!(measure("ignored", || 17), 17);
++        assert_eq!(measure("ignored", || Err::<(), _>("expected")), Err("expected"));
++    }
++    #[test]
++    fn capture_is_entry_ordered_and_nested() {
++        let guard = activate(clock).unwrap();
++        let result = measure("constructor", || measure("hello_input", || 23));
++        assert_eq!(result, 23);
++        let rows = guard.finish().unwrap();
++        assert_eq!(rows.len(), 2);
++        assert_eq!((rows[0].seq, rows[0].depth, rows[0].parent), (0, 0, "root"));
++        assert_eq!((rows[1].seq, rows[1].depth, rows[1].parent), (1, 1, "constructor"));
++        assert_eq!(rows[1].start.thread_id, rows[1].end.thread_id);
++    }
++    #[test]
++    fn nested_activation_fails_without_losing_outer_state() {
++        let guard = activate(clock).unwrap();
++        assert!(activate(clock).is_err());
++        measure("constructor", || ());
++        assert_eq!(guard.finish().unwrap().len(), 1);
++    }
++    #[test]
++    fn drop_clears_state_after_unwind() {
++        let _ = std::panic::catch_unwind(|| {
++            let _guard = activate(clock).unwrap();
++            measure("constructor", || panic!("expected"));
++        });
++        assert!(activate(clock).unwrap().finish().unwrap().is_empty());
++    }
++    #[test]
++    fn capacity_is_bounded_and_fails_closed() {
++        let guard = activate(clock).unwrap();
++        for _ in 0..33 { measure("test", || ()); }
++        assert!(guard.finish().is_err());
++        assert!(activate(clock).is_ok());
++    }
++}
+--- a/src/client/client_conn.rs
++++ b/src/client/client_conn.rs
+@@ -888,7 +888,8 @@
+             sendable_plaintext: None,
+         };
+ 
+-        let input = ClientHelloInput::new(name, &extra_exts, &mut cx, config)?;
++        let input = crate::lab_constructor_probe::measure("hello_input", ||
++            ClientHelloInput::new(name, &extra_exts, &mut cx, config))?;
+         let state = input.start_handshake(extra_exts, &mut cx)?;
+         Ok(Self::new(state, data, common_state))
+     }
+--- a/src/client/hs.rs
++++ b/src/client/hs.rs
+@@ -154,22 +154,21 @@
+         }
+ 
+         let key_share = if self.config.needs_key_share() {
+-            Some(tls13::initial_key_share(
+-                &self.config,
+-                &self.server_name,
+-                &mut cx.common.kx_state,
+-            )?)
++            Some(crate::lab_constructor_probe::measure("initial_key_share", ||
++                tls13::initial_key_share(&self.config, &self.server_name, &mut cx.common.kx_state))?)
+         } else {
+             None
+         };
+ 
+         let ech_state = match self.config.ech_mode.as_ref() {
+             Some(EchMode::Enable(ech_config)) => {
+-                Some(ech_config.state(self.server_name.clone(), &self.config)?)
++                Some(crate::lab_constructor_probe::measure("ech_state", ||
++                    ech_config.state(self.server_name.clone(), &self.config))?)
+             }
+             _ => None,
+         };
+ 
++        crate::lab_constructor_probe::measure("emit_client_hello", || {
+         emit_client_hello_for_retry(
+             transcript_buffer,
+             None,
+@@ -180,6 +179,7 @@
+             cx,
+             ech_state,
+         )
++        })
+     }
+ }
+ 
+@@ -419,7 +419,8 @@
+         // we need to replace the client hello payload with an ECH client hello payload.
+         (EchStatus::NotOffered | EchStatus::Offered, Some(ech_state)) => {
+             // Replace the client hello payload with an ECH client hello payload.
+-            chp_payload = ech_state.ech_hello(chp_payload, retryreq, &tls13_session)?;
++            chp_payload = crate::lab_constructor_probe::measure("ech_hello", ||
++                ech_state.ech_hello(chp_payload, retryreq, &tls13_session))?;
+             cx.data.ech_status = EchStatus::Offered;
+             // Store the ECH extension in case we need to carry it forward in a subsequent hello.
+             input.prev_ech_ext = chp_payload
+--- a/src/client/ech.rs
++++ b/src/client/ech.rs
+@@ -348,10 +348,12 @@
+ 
+         // Encapsulate a secret for the server's public key, and set up a sender context
+         // we can use to seal messages.
+-        let (enc, sender) = config.suite.setup_sealer(
+-            &config.hpke_info(),
+-            &HpkePublicKey(key_config.public_key.0.clone()),
+-        )?;
++        let (enc, sender) = crate::lab_constructor_probe::measure("hpke_setup", || {
++            config.suite.setup_sealer(
++                &config.hpke_info(),
++                &HpkePublicKey(key_config.public_key.0.clone()),
++            )
++        })?;
+ 
+         // Start a new transcript buffer for the inner hello.
+         let mut inner_hello_transcript = HandshakeHashBuffer::new();
+@@ -439,9 +441,9 @@
+             Some(outer_hello_ext(self, enc.clone(), vec![0; payload_len]));
+ 
+         // Next we compute the proper extension payload.
+-        let payload = self
+-            .sender
+-            .seal(&outer_hello.get_encoding(), &encoded_inner_hello)?;
++        let payload = crate::lab_constructor_probe::measure("hpke_seal", || {
++            self.sender.seal(&outer_hello.get_encoding(), &encoded_inner_hello)
++        })?;
+ 
+         // And then we replace the placeholder extension with the real one.
+         outer_hello.encrypted_client_hello = Some(outer_hello_ext(self, enc, payload));
