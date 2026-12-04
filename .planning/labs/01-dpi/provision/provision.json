@@ -1,0 +1,22 @@
+{
+  "apt_origin": "https://ppa.launchpadcontent.net/oisf/suricata-stable/ubuntu",
+  "base_sha256": "50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+  "cloud_signer": "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81",
+  "guest": {
+    "arch": "aarch64",
+    "config_sha256": "81556ec62c5cc8aee3aafd44d884e41fe7070927f70ef37fae224f0f67463f2a",
+    "engine": "8.0.8",
+    "engine_sha256": "2badab739b7a5c3087c383c5628120fb9e0012573cd4bbcf8989b992ac024d8a",
+    "kernel": "6.8.0-147-generic",
+    "nfqueue": true,
+    "package": "1:8.0.8-0ubuntu0",
+    "package_sha256": "441098339179dccafda358fd66c2a39a25a9068e123afb390bf8971769f24244",
+    "tun": true,
+    "wireguard": true
+  },
+  "image_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "oisf_signer": "B36FDAF2607E10E8FFA89E5E2BA9C98CCDF1E93A",
+  "ppa_signer": "121504ADE276E141AD704A75AC10378CF205C960",
+  "source_commit": "89d2ac5e371873c32c8acbd7a02170a99c39bb0c",
+  "source_sha256": "bb56bbaeb4da81b4c90e61148f93b789ea924412207388bc9cba0a7ac6a24a8f"
+}

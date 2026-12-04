@@ -1,0 +1,2 @@
+drop http any any -> any any (msg:"DPI lab HTTP control"; flow:to_server; http.uri; content:"/dpi-control/match"; bsize:18; sid:9901001; rev:1;)
+drop udp any any -> any any (msg:"DPI lab plain WireGuard initiation shape"; dsize:148; content:"|01 00 00 00|"; startswith; sid:9901004; rev:1;)
