@@ -1,0 +1,195 @@
+{
+  "builds": {
+    "candidate": {
+      "executables_sha256": {
+        "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+        "easytier-core": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+      },
+      "revision": "f3aae41ab55964847e90047597aa58452755aed6"
+    },
+    "main": {
+      "executables_sha256": {
+        "easytier-cli": "201137c54bc4ae9d13d2b8bcf5a94f673781c79c39734f8ab6f0de3fc23bf6d1",
+        "easytier-core": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+      },
+      "revision": "33aa1cecb4b62fd90fee953bc4a23c4bc97b05f4"
+    }
+  },
+  "inputs_sha256": {
+    "build.log": "b809ac3617ede05c1d38790ed374905ec3b468648d5a3f184a426c276a66d3f2",
+    "controls.tar.gz": "7cbd16d094a485ec7b6cc948f66dac2cd919c3bd008af228fe938e091023c15a",
+    "cost.tar.gz": "152f5eae13fb4ff0af488e9c771eb7874b18c3e5066fc5398cb23105497d81de",
+    "matrix.tar.gz": "17387c6fd7d5ac1497157953932facd99ebcc31dbeac5f75b6bb8c351c452aaf",
+    "merged-build.json": "81a9bc7f3d1cdbceee46908cb6ca273dbb658426ccfb1f62b96298f084c719d3",
+    "verification.json": "8503217eaf81091ef8aeb5d12c2445ccd35a33607a9d62ac4ebcf5343095a042"
+  },
+  "limits": {
+    "first_byte_p95_ms_max": 1.25,
+    "goodput_median_mbps_min": 0.85,
+    "wire_median_bytes_max": 1.2
+  },
+  "payload_bytes_per_direction": {
+    "bulk": 268435456,
+    "short": 262144
+  },
+  "sampling_note": "Bulk p95 equals the maximum of five (main) or two (replay) trials per build.",
+  "scope": "GSD 014 historical WSS clean-path method verification",
+  "series": {
+    "main": {
+      "bulk": {
+        "builds": {
+          "candidate": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+          "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.0108179174838694,
+          "goodput_median_mbps": 0.9999447123318851,
+          "wire_median_bytes": 0.9993844353831708
+        },
+        "first_in_pair": {
+          "candidate": 2,
+          "main": 3
+        },
+        "gates": {
+          "first_byte_p95_ms": true,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": true,
+        "per_build": {
+          "candidate": {
+            "attempted": 5,
+            "delivered": 5,
+            "first_byte_p95_ms": 150.004916,
+            "goodput_median_mbps": 2484.3196638073878,
+            "wire_median_bytes": 603818105
+          },
+          "main": {
+            "attempted": 5,
+            "delivered": 5,
+            "first_byte_p95_ms": 148.399542,
+            "goodput_median_mbps": 2484.4570236427567,
+            "wire_median_bytes": 604190023
+          }
+        },
+        "seed": 20261215
+      },
+      "short": {
+        "builds": {
+          "candidate": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+          "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.004407501930591,
+          "goodput_median_mbps": 1.002546898724953,
+          "wire_median_bytes": 0.9974401955812657
+        },
+        "first_in_pair": {
+          "candidate": 50,
+          "main": 50
+        },
+        "gates": {
+          "first_byte_p95_ms": true,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": true,
+        "per_build": {
+          "candidate": {
+            "attempted": 100,
+            "delivered": 100,
+            "first_byte_p95_ms": 149.796916,
+            "goodput_median_mbps": 949.0774773832487,
+            "wire_median_bytes": 637280.5
+          },
+          "main": {
+            "attempted": 100,
+            "delivered": 100,
+            "first_byte_p95_ms": 149.139583,
+            "goodput_median_mbps": 946.6664139007291,
+            "wire_median_bytes": 638916.0
+          }
+        },
+        "seed": 20261215
+      }
+    },
+    "replay": {
+      "bulk": {
+        "builds": {
+          "candidate": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+          "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.0093578026526624,
+          "goodput_median_mbps": 1.0092683716397497,
+          "wire_median_bytes": 0.9997705639215417
+        },
+        "first_in_pair": {
+          "candidate": 1,
+          "main": 1
+        },
+        "gates": {
+          "first_byte_p95_ms": true,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": true,
+        "per_build": {
+          "candidate": {
+            "attempted": 2,
+            "delivered": 2,
+            "first_byte_p95_ms": 149.565,
+            "goodput_median_mbps": 2514.4059141360804,
+            "wire_median_bytes": 603990440.5
+          },
+          "main": {
+            "attempted": 2,
+            "delivered": 2,
+            "first_byte_p95_ms": 148.178376,
+            "goodput_median_mbps": 2491.315476428679,
+            "wire_median_bytes": 604129049.5
+          }
+        },
+        "seed": 20261216
+      },
+      "short": {
+        "builds": {
+          "candidate": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+          "main": "ab158ab0ca80889127ef8bb19a54dce6b84d8f0d54dd25b5d0870cb9ea180aac"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 0.9856214394369592,
+          "goodput_median_mbps": 1.0499219679977425,
+          "wire_median_bytes": 0.9992602642248609
+        },
+        "first_in_pair": {
+          "candidate": 10,
+          "main": 10
+        },
+        "gates": {
+          "first_byte_p95_ms": true,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": true,
+        "per_build": {
+          "candidate": {
+            "attempted": 20,
+            "delivered": 20,
+            "first_byte_p95_ms": 147.920875,
+            "goodput_median_mbps": 1022.6944320819026,
+            "wire_median_bytes": 638944.5
+          },
+          "main": {
+            "attempted": 20,
+            "delivered": 20,
+            "first_byte_p95_ms": 150.078792,
+            "goodput_median_mbps": 974.0670861780668,
+            "wire_median_bytes": 639417.5
+          }
+        },
+        "seed": 20261216
+      }
+    }
+  }
+}
