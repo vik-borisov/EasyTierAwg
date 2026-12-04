@@ -1,0 +1,1010 @@
+[
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-wss-before-http-match-off",
+    "pair": "b1-wss-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-wss-before-http-match-on",
+    "pair": "b1-wss-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-wss-before-http-pass-off",
+    "pair": "b1-wss-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-wss-before-http-pass-on",
+    "pair": "b1-wss-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-match",
+    "id": "b1-wss-before-tls-match-off",
+    "pair": "b1-wss-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-match",
+    "id": "b1-wss-before-tls-match-on",
+    "pair": "b1-wss-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-pass",
+    "id": "b1-wss-before-tls-pass-off",
+    "pair": "b1-wss-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-pass",
+    "id": "b1-wss-before-tls-pass-on",
+    "pair": "b1-wss-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-near",
+    "id": "b1-wss-before-tls-near-off",
+    "pair": "b1-wss-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-near",
+    "id": "b1-wss-before-tls-near-on",
+    "pair": "b1-wss-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-before-http-match-off",
+    "pair": "b1-quic-before-http-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-before-http-match-on",
+    "pair": "b1-quic-before-http-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-before-http-pass-off",
+    "pair": "b1-quic-before-http-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-before-http-pass-on",
+    "pair": "b1-quic-before-http-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-before-quic-match-off",
+    "pair": "b1-quic-before-quic-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-before-quic-match-on",
+    "pair": "b1-quic-before-quic-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-before-udp-pass-off",
+    "pair": "b1-quic-before-udp-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-before-udp-pass-on",
+    "pair": "b1-quic-before-udp-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-awg-before-http-match-off",
+    "pair": "b1-awg-before-http-match",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-awg-before-http-match-on",
+    "pair": "b1-awg-before-http-match",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-awg-before-http-pass-off",
+    "pair": "b1-awg-before-http-pass",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-awg-before-http-pass-on",
+    "pair": "b1-awg-before-http-pass",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "wg-match",
+    "id": "b1-awg-before-wg-match-off",
+    "pair": "b1-awg-before-wg-match",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "wg-match",
+    "id": "b1-awg-before-wg-match-on",
+    "pair": "b1-awg-before-wg-match",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-awg-before-udp-pass-off",
+    "pair": "b1-awg-before-udp-pass",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-awg-before-udp-pass-on",
+    "pair": "b1-awg-before-udp-pass",
+    "position": "before",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-08-off",
+    "pair": "b1-awg-pair-08",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-08-on",
+    "pair": "b1-awg-pair-08",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-07-off",
+    "pair": "b1-quic-pair-07",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-07-on",
+    "pair": "b1-quic-pair-07",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-01-off",
+    "pair": "b1-awg-pair-01",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-01-on",
+    "pair": "b1-awg-pair-01",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-10-on",
+    "pair": "b1-wss-pair-10",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-10-off",
+    "pair": "b1-wss-pair-10",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-04-on",
+    "pair": "b1-quic-pair-04",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-04-off",
+    "pair": "b1-quic-pair-04",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-10-on",
+    "pair": "b1-quic-pair-10",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-10-off",
+    "pair": "b1-quic-pair-10",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-04-on",
+    "pair": "b1-wss-pair-04",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-04-off",
+    "pair": "b1-wss-pair-04",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-02-off",
+    "pair": "b1-quic-pair-02",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-02-on",
+    "pair": "b1-quic-pair-02",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-04-off",
+    "pair": "b1-awg-pair-04",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-04-on",
+    "pair": "b1-awg-pair-04",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-03-on",
+    "pair": "b1-quic-pair-03",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-03-off",
+    "pair": "b1-quic-pair-03",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-01-off",
+    "pair": "b1-wss-pair-01",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-01-on",
+    "pair": "b1-wss-pair-01",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-08-off",
+    "pair": "b1-wss-pair-08",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-08-on",
+    "pair": "b1-wss-pair-08",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-02-on",
+    "pair": "b1-awg-pair-02",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-02-off",
+    "pair": "b1-awg-pair-02",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-05-on",
+    "pair": "b1-awg-pair-05",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-05-off",
+    "pair": "b1-awg-pair-05",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-07-on",
+    "pair": "b1-awg-pair-07",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-07-off",
+    "pair": "b1-awg-pair-07",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-03-on",
+    "pair": "b1-wss-pair-03",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-03-off",
+    "pair": "b1-wss-pair-03",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-03-on",
+    "pair": "b1-awg-pair-03",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-03-off",
+    "pair": "b1-awg-pair-03",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-05-off",
+    "pair": "b1-wss-pair-05",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-05-on",
+    "pair": "b1-wss-pair-05",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-09-off",
+    "pair": "b1-awg-pair-09",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-09-on",
+    "pair": "b1-awg-pair-09",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-07-off",
+    "pair": "b1-wss-pair-07",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-07-on",
+    "pair": "b1-wss-pair-07",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-02-off",
+    "pair": "b1-wss-pair-02",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-02-on",
+    "pair": "b1-wss-pair-02",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-05-off",
+    "pair": "b1-quic-pair-05",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-05-on",
+    "pair": "b1-quic-pair-05",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-10-on",
+    "pair": "b1-awg-pair-10",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-10-off",
+    "pair": "b1-awg-pair-10",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-01-on",
+    "pair": "b1-quic-pair-01",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-01-off",
+    "pair": "b1-quic-pair-01",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-06-off",
+    "pair": "b1-awg-pair-06",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-awg-pair-06-on",
+    "pair": "b1-awg-pair-06",
+    "position": "measurement",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-08-off",
+    "pair": "b1-quic-pair-08",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-08-on",
+    "pair": "b1-quic-pair-08",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-09-on",
+    "pair": "b1-quic-pair-09",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-09-off",
+    "pair": "b1-quic-pair-09",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-06-off",
+    "pair": "b1-quic-pair-06",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-06-on",
+    "pair": "b1-quic-pair-06",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-09-on",
+    "pair": "b1-wss-pair-09",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-09-off",
+    "pair": "b1-wss-pair-09",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-06-on",
+    "pair": "b1-wss-pair-06",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-wss-pair-06-off",
+    "pair": "b1-wss-pair-06",
+    "position": "measurement",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-wss-after-http-match-off",
+    "pair": "b1-wss-after-http-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-wss-after-http-match-on",
+    "pair": "b1-wss-after-http-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-wss-after-http-pass-off",
+    "pair": "b1-wss-after-http-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-wss-after-http-pass-on",
+    "pair": "b1-wss-after-http-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-match",
+    "id": "b1-wss-after-tls-match-off",
+    "pair": "b1-wss-after-tls-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-match",
+    "id": "b1-wss-after-tls-match-on",
+    "pair": "b1-wss-after-tls-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-pass",
+    "id": "b1-wss-after-tls-pass-off",
+    "pair": "b1-wss-after-tls-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-pass",
+    "id": "b1-wss-after-tls-pass-on",
+    "pair": "b1-wss-after-tls-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "tls-near",
+    "id": "b1-wss-after-tls-near-off",
+    "pair": "b1-wss-after-tls-near",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "tls-near",
+    "id": "b1-wss-after-tls-near-on",
+    "pair": "b1-wss-after-tls-near",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-after-http-match-off",
+    "pair": "b1-quic-after-http-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-after-http-match-on",
+    "pair": "b1-quic-after-http-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-after-http-pass-off",
+    "pair": "b1-quic-after-http-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-after-http-pass-on",
+    "pair": "b1-quic-after-http-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-after-quic-match-off",
+    "pair": "b1-quic-after-quic-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-after-quic-match-on",
+    "pair": "b1-quic-after-quic-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-after-udp-pass-off",
+    "pair": "b1-quic-after-udp-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-after-udp-pass-on",
+    "pair": "b1-quic-after-udp-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-awg-after-http-match-off",
+    "pair": "b1-awg-after-http-match",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-awg-after-http-match-on",
+    "pair": "b1-awg-after-http-match",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-awg-after-http-pass-off",
+    "pair": "b1-awg-after-http-pass",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-awg-after-http-pass-on",
+    "pair": "b1-awg-after-http-pass",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "wg-match",
+    "id": "b1-awg-after-wg-match-off",
+    "pair": "b1-awg-after-wg-match",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "wg-match",
+    "id": "b1-awg-after-wg-match-on",
+    "pair": "b1-awg-after-wg-match",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-awg-after-udp-pass-off",
+    "pair": "b1-awg-after-udp-pass",
+    "position": "after",
+    "protocol": "awg"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-awg-after-udp-pass-on",
+    "pair": "b1-awg-after-udp-pass",
+    "position": "after",
+    "protocol": "awg"
+  }
+]

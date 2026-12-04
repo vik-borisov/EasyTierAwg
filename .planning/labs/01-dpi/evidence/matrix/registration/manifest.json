@@ -1,0 +1,14 @@
+{
+  "deadline_ns": 4000000000,
+  "measurement_pairs_per_protocol_per_block": 10,
+  "schedules_sha256": {
+    "block-1.json": "614ed43006440663893d77018aeda7370758ed756aea2163d8b2e8ea8e58ebe8",
+    "block-2.json": "8f5a4de941c6850245a166f24a4bdc4309817e8c9bb8bd3577d5e69752b04386"
+  },
+  "schema": 1,
+  "seeds": {
+    "1": 2026120401,
+    "2": 2026120402
+  },
+  "size_per_direction": 262144
+}
