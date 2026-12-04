@@ -1,0 +1,46 @@
+{
+  "build_log_sha256": "9d2f5f44433332536e65740db8f2f2f54d467c61ff63663d60b92c85bc429680",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_config_sha256": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2",
+  "cargo_lock_sha256": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+  "executables": {
+    "easytier-core": "ece7a0b4df30d8789dff0827cf0650b912d68289dd570a1109923e14b28ac749"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "quic-v2-lab"
+  ],
+  "features_default_enabled": true,
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "interop_sha256": "f907bd34d6f988c6b64cdda1874dac33794f798b775369b513ee006d886c20cb",
+  "locked": true,
+  "offline": true,
+  "patched_files_sha256": {
+    "Cargo.lock": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+    "Cargo.toml": "28e62505a7d2bfb57a53d48b4e0ea7dabf4a1f3d7f0f500c4b6728e7a88aea84",
+    "easytier-core/src/socket/udp/packet.rs": "36c76c25a5cc29ae480e5f2fd3fbce7dc5ff39f94a51ee570651ab5334c0804d",
+    "easytier/Cargo.toml": "63d6f1e57998d17e00873a06e6b65d213946d515402741297203b931fdff1056",
+    "easytier/src/tunnel/quic.rs": "e9bb995dc01a34843c45fdbb2fbdd5cff5cc56eb54a9bf6e9d101f13f0c0d018"
+  },
+  "patches_sha256": {
+    "native/easytier-v2.patch": "a7fbe1bafd8078864bf6e38f375ae037c3ca37444e88055f03170e030b843390",
+    "native/quinn-v2.patch": "efa7f508c557171839ae565ff14303b5c0f89610dfdd1af8792cc5da4f11e2c0"
+  },
+  "profile": "release",
+  "quinn_crate_sha256": "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc",
+  "quinn_patched_files_sha256": {
+    "src/crypto/rustls.rs": "79930e15bcc91e902f03e0b27ede41b5a274a4329fbcb75c8191f12e75a2a738",
+    "src/lib.rs": "9243171cda4e8b629028187e2d8dba32ff575f400e82e1303e5cf2cdb6542245",
+    "src/packet.rs": "21c534d04a7b25044e0d75d5a8f68cb1f62263e7e10cd9867deb7ac027399356"
+  },
+  "quinn_proto": "quinn-proto-0.11.18",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "rustls": "0.23.46",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "udp_receiver_regression_sha256": "54451acfb2cfb218d0764d4427be1cb2feb5b10740bac37fa95918b5496b5435",
+  "wire_version": "0x6b3343cf",
+  "zig": "0.14.1"
+}

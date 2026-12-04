@@ -1,0 +1,38 @@
+[
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "pilot-stock-v1",
+    "pair": "pilot-stock",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "pilot-stock-v2",
+    "pair": "pilot-stock",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "valid-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "pilot-valid-pin-v2",
+    "pair": "pilot-valid-pin",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "wrong-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "pilot-wrong-pin-v2",
+    "pair": "pilot-wrong-pin",
+    "protocol": "quic",
+    "variant": "v2"
+  }
+]

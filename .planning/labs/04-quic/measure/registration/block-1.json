@@ -1,0 +1,182 @@
+[
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-01-v1",
+    "pair": "block-1-pair-01",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-01-v2",
+    "pair": "block-1-pair-01",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-02-v1",
+    "pair": "block-1-pair-02",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-02-v2",
+    "pair": "block-1-pair-02",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-03-v2",
+    "pair": "block-1-pair-03",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-03-v1",
+    "pair": "block-1-pair-03",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-04-v2",
+    "pair": "block-1-pair-04",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-04-v1",
+    "pair": "block-1-pair-04",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-05-v2",
+    "pair": "block-1-pair-05",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-05-v1",
+    "pair": "block-1-pair-05",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-06-v1",
+    "pair": "block-1-pair-06",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-06-v2",
+    "pair": "block-1-pair-06",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-07-v1",
+    "pair": "block-1-pair-07",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-07-v2",
+    "pair": "block-1-pair-07",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-08-v1",
+    "pair": "block-1-pair-08",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-08-v2",
+    "pair": "block-1-pair-08",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-09-v2",
+    "pair": "block-1-pair-09",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-09-v1",
+    "pair": "block-1-pair-09",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-10-v2",
+    "pair": "block-1-pair-10",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "network-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "block-1-pair-10-v1",
+    "pair": "block-1-pair-10",
+    "protocol": "quic",
+    "variant": "v1"
+  }
+]

@@ -1,0 +1,81 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,3 +1,6 @@
++[patch.crates-io]
++quinn-proto = { path = "../quinn-proto-0.11.18" }
++
+ [workspace]
+ resolver = "2"
+ members = [
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7466,8 +7466,6 @@
+ [[package]]
+ name = "quinn-proto"
+ version = "0.11.18"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc"
+ dependencies = [
+  "aws-lc-rs",
+  "bytes",
+--- a/easytier/Cargo.toml
++++ b/easytier/Cargo.toml
+@@ -377,6 +377,7 @@
+ wireguard = ["vpn-portal", "dep:boringtun", "dep:hkdf", "dep:sha2", "ring-crypto", "easytier-proto/wireguard"]
+ amneziawg = ["dep:boringtun-amneziawg", "dep:chacha20", "dep:hkdf", "dep:sha2", "rustls/std"]
+ quic = ["wrapped-transport", "transport-tls", "easytier-core/proxy-packet", "dep:quinn", "dep:quinn-proto", "dep:seahash", "dep:rustls", "dep:rcgen", "dep:webpki-roots", "easytier-proto/quic"]
++quic-v2-lab = ["quic"]
+ transport-tls = ["dep:tokio-rustls", "dep:rustls", "dep:rcgen", "dep:webpki-roots", "dep:rustls-pemfile", "easytier-core/proxy-packet"]
+ kcp = ["wrapped-transport", "easytier-core/proxy-packet", "dep:kcp-sys"]
+ mimalloc = ["dep:mimalloc"]
+--- a/easytier/src/tunnel/quic.rs
++++ b/easytier/src/tunnel/quic.rs
+@@ -453,8 +453,14 @@
+ 
+ const QUIC_ACCEPT_COMPLETION_TIMEOUT: Duration = Duration::from_secs(10);
+ 
++const NATIVE_TUNNEL_VERSION: u32 = if cfg!(feature = "quic-v2-lab") {
++    quinn_proto::QUIC_VERSION_2
++} else {
++    1
++};
++
+ fn tunnel_endpoint_config() -> EndpointConfig {
+-    endpoint_config_with_versions(vec![1])
++    endpoint_config_with_versions(vec![NATIVE_TUNNEL_VERSION])
+ }
+ 
+ fn tunnel_client_config(verify_tls: bool) -> anyhow::Result<ClientConfig> {
+@@ -465,7 +471,7 @@
+     };
+     let crypto = quinn::crypto::rustls::QuicClientConfig::try_from(tls)?;
+     let mut config = ClientConfig::new(Arc::new(crypto));
+-    config.version(1);
++    config.version(NATIVE_TUNNEL_VERSION);
+     config.transport_config(transport_config());
+     Ok(config)
+ }
+--- a/easytier-core/src/socket/udp/packet.rs
++++ b/easytier-core/src/socket/udp/packet.rs
+@@ -262,14 +262,18 @@
+ 
+     let first = *data.first()?;
+     if (first & QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT) != QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT
+-        || (first & QUIC_LONG_PACKET_TYPE_MASK) != 0
+         || data.len() < QUIC_MIN_INITIAL_DATAGRAM_LEN
+     {
+         return None;
+     }
+ 
+-    let version = data.get(1..5)?;
+-    if version == [0, 0, 0, 0] {
++    let version = u32::from_be_bytes(data.get(1..5)?.try_into().ok()?);
++    let initial_type = match version {
++        0 => return None, // Version Negotiation has no Initial packet type.
++        0x6b33_43cf => 0x10, // RFC 9369 section 3.2.
++        _ => 0, // Retain the existing layout for v1 and other version numbers.
++    };
++    if first & QUIC_LONG_PACKET_TYPE_MASK != initial_type {
+         return None;
+     }
+ 

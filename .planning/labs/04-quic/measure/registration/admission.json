@@ -1,0 +1,74 @@
+[
+  {
+    "authentication": "valid-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-valid-pin-v1",
+    "pair": "admission-valid-pin",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "valid-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-valid-pin-v2",
+    "pair": "admission-valid-pin",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "wrong-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-wrong-pin-v1",
+    "pair": "admission-wrong-pin",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "wrong-pin",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-wrong-pin-v2",
+    "pair": "admission-wrong-pin",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "matching-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-matching-secret-v1",
+    "pair": "admission-matching-secret",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "matching-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-matching-secret-v2",
+    "pair": "admission-matching-secret",
+    "protocol": "quic",
+    "variant": "v2"
+  },
+  {
+    "authentication": "wrong-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-wrong-secret-v1",
+    "pair": "admission-wrong-secret",
+    "protocol": "quic",
+    "variant": "v1"
+  },
+  {
+    "authentication": "wrong-secret",
+    "case": "overlay",
+    "condition": "clean",
+    "id": "admission-wrong-secret-v2",
+    "pair": "admission-wrong-secret",
+    "protocol": "quic",
+    "variant": "v2"
+  }
+]
