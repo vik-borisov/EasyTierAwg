@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 2 of 4 · 25% · executing"
+    "command": "$gsd-plan-phase 02 --gaps",
+    "label": "Спланировать полную приёмку WSS",
+    "reason": "Фаза 2 из 4 · причина просадки подтверждена, WSS-01 открыт"
   },
-  "updated_at": "2026-12-04T10:29:50.520Z"
+  "updated_at": "2026-12-04T11:12:28Z"
 }

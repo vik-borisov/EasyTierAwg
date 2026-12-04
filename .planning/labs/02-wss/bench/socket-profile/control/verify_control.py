@@ -151,7 +151,7 @@ def evaluate(blocks, reference):
         previous = reference["blocks"][block]["untraced_goodput_c_over_b"]["median"]
         require(0 < previous < 1 and fresh > 0, "invalid reference for estimated recovered gap")
         timing[block] = {"untraced_median_D_over_C": fresh, "previous_untraced_median_C_over_B": previous,
-                         "expected_recovered_fraction_of_prior_gap": (fresh - 1) / (1 / previous - 1),
+                         "estimated_recovered_fraction_of_prior_gap": (fresh - 1) / (1 / previous - 1),
                          "meets_prespecified_threshold": fresh >= CRITERIA["min_block_median_untraced_goodput_D_over_C"]}
         speeds = {}
         for label, series, modes in (("primary", reference["blocks"][block], "BC"), ("control", result, "CD")):

@@ -59,7 +59,7 @@
 - [x] 02-04 — [Повторная сверка приёмки WSS-01](phases/02-ustoychivost-wss/02-04-SUMMARY.md). Остановка по результатам диагностики.
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02-05 — [Размеры и результаты операций на серверном сокете WSS](phases/02-ustoychivost-wss/02-05-PLAN.md).
+- [x] 02-05 — [Подтверждена причина просадки на чистом стенде](phases/02-ustoychivost-wss/02-05-SUMMARY.md).
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -106,7 +106,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 3/5 | In Progress | — |
+| 2. Устойчивость WSS | 4/5 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 
