@@ -62,7 +62,7 @@
 - [x] 02-05 — [Подтверждена причина просадки на чистом стенде](phases/02-ustoychivost-wss/02-05-SUMMARY.md).
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 02-06 — [Бюджеты WSS с буфером 16 КиБ и повторная проверка допуска](phases/02-ustoychivost-wss/02-06-PLAN.md).
+- [x] 02-06 — [Бюджеты WSS с буфером 16 КиБ и повторная проверка допуска](phases/02-ustoychivost-wss/02-06-SUMMARY.md). Допуск подтверждён, бюджет p95 нарушен.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -109,7 +109,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 4/6 | In Progress | — |
+| 2. Устойчивость WSS | 5/6 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 

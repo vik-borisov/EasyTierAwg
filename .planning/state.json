@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 2 of 4 · 25% · executing"
+    "command": "$gsd-plan-phase 02 --gaps",
+    "label": "Спланировать сверку задержки WSS",
+    "reason": "Фаза 2 из 4 · нарушение бюджета p95 первого байта, WSS-01 открыт"
   },
-  "updated_at": "2026-12-04T11:42:45.534Z"
+  "updated_at": "2026-12-04T11:59:00Z"
 }

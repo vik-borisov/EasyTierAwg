@@ -1,0 +1,220 @@
+{
+  "accepted_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+  "admission": {
+    "archive_sha256": "2f5c5eb6087d267fef12155f066f2d5dac62c56b386a3d9064f2d2d211c82533",
+    "core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+    "path": "evidence/buffered-cost/admission/result.json",
+    "registration_sha256": "54aff9e23f28cda23c8b5ff5df07075056d5c73778f929854d76598cd832a0e1",
+    "result_sha256": "b6bc90333ed23e65666728af8670dcc243b984dccaf03ddbba30ec4dff31e2dd"
+  },
+  "archive_sha256": "68840acb957ac52b1d3f78ac69da24fe8eec00a3ff2300d6e470ee84b7b75996",
+  "baseline_core_sha256": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+  "candidate_build_differences": {
+    "cargo_lock_sha256": [
+      "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+      "b902938da28da10ba8da2a26b1efb0b8226de4e8751b0e11b3e44f79fcc47d4b"
+    ],
+    "features": [
+      [
+        "default",
+        "mimalloc",
+        "amneziawg"
+      ],
+      [
+        "default",
+        "mimalloc",
+        "amneziawg",
+        "wss-ech-lab",
+        "wss-ech-server-lab"
+      ]
+    ],
+    "zig": [
+      "zig 0.14.1",
+      "0.14.1"
+    ]
+  },
+  "cli_sha256": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+  "decision": "FAIL",
+  "gates_passed": 8,
+  "gates_total": 12,
+  "limits": {
+    "first_byte_p95_ms": 1.25,
+    "goodput_median_mbps": 0.85,
+    "wire_median_bytes": 1.2
+  },
+  "registration_sha256": "4dc2dabf360e7ad149babee6f5dc2ee2af5b51c16cabd46297466885d35acd18",
+  "runtime": {
+    "distinct_network_secrets": {
+      "main": 105,
+      "replay": 22
+    },
+    "distinct_peer_pins": {
+      "main": 105,
+      "replay": 22
+    },
+    "runtime_verified_attempts": 254,
+    "vm_boot_ids": {
+      "main": "cc779c3f-89d6-4660-ba72-229cbae0b0ef",
+      "replay": "f1afaedb-3ffb-4857-a004-2474a795afee"
+    }
+  },
+  "scope": "native clean WSS, admitted ECH and 16384-byte server buffer",
+  "series": {
+    "main": {
+      "bulk": {
+        "builds": {
+          "candidate": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+          "main": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.7719622113039681,
+          "goodput_median_mbps": 0.9853557356631273,
+          "wire_median_bytes": 1.0005333411895176
+        },
+        "first_in_pair": {
+          "candidate": 3,
+          "main": 2
+        },
+        "gates": {
+          "first_byte_p95_ms": false,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": false,
+        "per_build": {
+          "candidate": {
+            "attempted": 5,
+            "delivered": 5,
+            "first_byte_p95_ms": 261.368709,
+            "goodput_median_mbps": 2421.6123326046954,
+            "wire_median_bytes": 604177541
+          },
+          "main": {
+            "attempted": 5,
+            "delivered": 5,
+            "first_byte_p95_ms": 147.502417,
+            "goodput_median_mbps": 2457.6021075018075,
+            "wire_median_bytes": 603855480
+          }
+        },
+        "seed": 2026120403
+      },
+      "short": {
+        "builds": {
+          "candidate": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+          "main": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.661943236607322,
+          "goodput_median_mbps": 0.9333622706762664,
+          "wire_median_bytes": 1.0001647842033154
+        },
+        "first_in_pair": {
+          "candidate": 50,
+          "main": 50
+        },
+        "gates": {
+          "first_byte_p95_ms": false,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": false,
+        "per_build": {
+          "candidate": {
+            "attempted": 100,
+            "delivered": 100,
+            "first_byte_p95_ms": 251.256042,
+            "goodput_median_mbps": 877.9069785134192,
+            "wire_median_bytes": 637302.0
+          },
+          "main": {
+            "attempted": 100,
+            "delivered": 100,
+            "first_byte_p95_ms": 151.182084,
+            "goodput_median_mbps": 940.5854576458644,
+            "wire_median_bytes": 637197.0
+          }
+        },
+        "seed": 2026120403
+      }
+    },
+    "replay": {
+      "bulk": {
+        "builds": {
+          "candidate": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+          "main": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.640158042847265,
+          "goodput_median_mbps": 0.9877957144795136,
+          "wire_median_bytes": 1.0004761520517973
+        },
+        "first_in_pair": {
+          "candidate": 1,
+          "main": 1
+        },
+        "gates": {
+          "first_byte_p95_ms": false,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": false,
+        "per_build": {
+          "candidate": {
+            "attempted": 2,
+            "delivered": 2,
+            "first_byte_p95_ms": 247.834167,
+            "goodput_median_mbps": 2452.361261957549,
+            "wire_median_bytes": 604454976.5
+          },
+          "main": {
+            "attempted": 2,
+            "delivered": 2,
+            "first_byte_p95_ms": 151.103833,
+            "goodput_median_mbps": 2482.6603578147124,
+            "wire_median_bytes": 604167301.0
+          }
+        },
+        "seed": 2026120404
+      },
+      "short": {
+        "builds": {
+          "candidate": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+          "main": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+        },
+        "candidate_over_main": {
+          "first_byte_p95_ms": 1.6472197724647057,
+          "goodput_median_mbps": 0.9365129174086447,
+          "wire_median_bytes": 0.9965718348592244
+        },
+        "first_in_pair": {
+          "candidate": 10,
+          "main": 10
+        },
+        "gates": {
+          "first_byte_p95_ms": false,
+          "goodput_median_mbps": true,
+          "wire_median_bytes": true
+        },
+        "pass": false,
+        "per_build": {
+          "candidate": {
+            "attempted": 20,
+            "delivered": 20,
+            "first_byte_p95_ms": 248.521333,
+            "goodput_median_mbps": 873.9159986470056,
+            "wire_median_bytes": 636345.0
+          },
+          "main": {
+            "attempted": 20,
+            "delivered": 20,
+            "first_byte_p95_ms": 150.873209,
+            "goodput_median_mbps": 933.1595778359936,
+            "wire_median_bytes": 638534.0
+          }
+        },
+        "seed": 2026120404
+      }
+    }
+  }
+}
