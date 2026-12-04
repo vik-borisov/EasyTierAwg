@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-plan-phase 02 --gaps",
-    "label": "Спланировать дополнительную диагностику WSS",
-    "reason": "Фаза 2 из 4 · WSS-01 открыт после исполнения 02-03 и 02-04"
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 2 of 4 · 25% · executing"
   },
-  "updated_at": "2026-12-04T10:05:55.688Z"
+  "updated_at": "2026-12-04T10:29:50.520Z"
 }
