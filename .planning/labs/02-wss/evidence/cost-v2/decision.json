@@ -1,0 +1,49 @@
+{
+  "requirement": "WSS-01",
+  "diagnosis": "inconclusive",
+  "diagnosis_result": {
+    "path": "evidence/cost-diagnosis/result.json",
+    "sha256": "03762d15b22e90465ce0b6e379f0b4f34f61d1cf35e98b0aef3e1a2bb7359c62"
+  },
+  "previous": {
+    "core_sha256": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620",
+    "manifest": {
+      "path": "build.json",
+      "sha256": "d8a382f369f073a851cbdb4ba3e0f5a072080adcf93b14416465e249a0abeb50"
+    },
+    "admission": "pass",
+    "admission_results": [
+      {
+        "path": "interop/result.json",
+        "sha256": "c14aa8e780581ef0afea74812c9ad51ee9f434519e6c64de47e58a80641f4c09"
+      },
+      {
+        "path": "interop/wire/result.json",
+        "sha256": "4a721b37ca1f79543759bfcb04fb5d99a0cca03563bb9a4340aefd9878579a90"
+      }
+    ],
+    "cost": "fail",
+    "cost_result": {
+      "path": "evidence/cost-clean/result.json",
+      "sha256": "d389740b812fd8697e3b7d8048c2b4ff48287d1b13623b22218508ffbd027983"
+    }
+  },
+  "repair": {
+    "status": "not_built",
+    "admission": "not_run",
+    "cost": "not_run"
+  },
+  "delivery_core_sha256": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620",
+  "delivery_status": "unmeasured",
+  "delivery": {
+    "block-1": {
+      "status": "unmeasured",
+      "delta_pp": null
+    },
+    "block-2": {
+      "status": "unmeasured",
+      "delta_pp": null
+    }
+  },
+  "status": "open"
+}

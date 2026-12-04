@@ -53,10 +53,10 @@
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 02-02 — [Два сравнения доставки и стоимость на чистом пути](phases/02-ustoychivost-wss/02-02-PLAN.md).
-- [ ] 02-03 — [Локализация потери скорости WSS на чистом маршруте](phases/02-ustoychivost-wss/02-03-PLAN.md).
+- [x] 02-03 — [Диагностика потери скорости WSS на чистом маршруте](phases/02-ustoychivost-wss/02-03-SUMMARY.md).
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-04 — [Проверка исправления, бюджета скорости и приёмки WSS-01](phases/02-ustoychivost-wss/02-04-PLAN.md).
+- [x] 02-04 — [Повторная сверка приёмки WSS-01](phases/02-ustoychivost-wss/02-04-SUMMARY.md). Остановка по результатам диагностики.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -103,7 +103,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 1/4 | In Progress | — |
+| 2. Устойчивость WSS | 3/4 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 

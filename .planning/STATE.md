@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: executing
-last_updated: "2026-12-04T09:33:14.479Z"
+status: verifying
+last_updated: "2026-12-04T10:05:55.688Z"
 last_activity: 2026-12-04
-last_activity_desc: Подготовлены планы 02-03 и 02-04 для диагностики и повторной приёмки WSS.
-state_head: db9caf8529ad0528d78e272b181fd1aedbc48319
+state_head: eb3b3136ca998c963f9309c502664fe67238be6d
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 9
-  completed_plans: 6
+  completed_plans: 8
   percent: 25
-stopped_at: Готов план 02-03. У прежней сборки нарушен бюджет скорости WSS, доставка кандидата при включённом правиле остаётся неизмеренной.
+stopped_at: Планы 02-03 и 02-04 выполнены. Потеря скорости связана с переключением режима TLS, конкретное исправление требует более точного профиля. WSS-01 открыт.
+last_activity_desc: Пересчитаны 96 чистых опытов WSS и обновлена приёмка WSS-01.
 ---
 
 # Project State
@@ -25,14 +25,14 @@ stopped_at: Готов план 02-03. У прежней сборки наруш
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Результаты стендовой приёмки сохранены. У нативного WSS с ECH нарушен бюджет скорости. Нативный QUICv2 прошёл доставку и допуск на чистом пути. Прирост при включённом правиле для этих кандидатов остаётся неизмеренным.
+**Current focus:** У WSS подтверждена просадка скорости при совместном включении ECH и серверного BoringSSL. Для выбора исправления нужны возвращённые длины и статусы операций на сокете. Прирост WSS и QUICv2 при включённом правиле остаётся неизмеренным. Для AWG остаётся необходим воспроизводимый отказ исходного профиля.
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
-Plan: 3 of 4 — диагностика потери скорости WSS
-Status: Ready to execute
-Last activity: 2026-12-04 — подготовлены планы 02-03 и 02-04. Следующий шаг — `$gsd-execute-phase 02 --gaps-only`.
+Phase: 02 (Устойчивость WSS)
+Plan: 4 of 4 — повторная сверка приёмки WSS
+Status: Verifying Phase 2
+Last activity: 2026-12-04
 
 Progress: [███░░░░░░░] 25%
 
