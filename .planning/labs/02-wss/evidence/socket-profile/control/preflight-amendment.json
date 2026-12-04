@@ -1,0 +1,24 @@
+{
+  "changed_registration_fields": [
+    "builds",
+    "control_build_sha256"
+  ],
+  "corrected_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+  "corrected_preflight": "preflight-02",
+  "corrected_registration_sha256": "20f8622083ad061a0b68907e06d3844ec46dd3588013071036ef79d1363155dc",
+  "correction": "Flush the buffered HTTP Upgrade response in D immediately after WebSocket accept, before peer admission.",
+  "previous_archive_sha256": "ab1305d9e9168a69be50f15bbeae665abb6342e6a8ea46d9cc5f6f91eedc207f",
+  "previous_core_sha256": "a026879440d64be3b020d684d0e274447a691b6a95c3cd31efa3847c7e112fac",
+  "previous_preflight": "preflight-01",
+  "previous_registration_sha256": "8c230f5d1be54b50fff0164cd130cfd22c23e2fe49c084353a9222c9a13b9007",
+  "reason": "The original D accepted ECH on both reached server sockets and selected 16384, then reported no overlay peer or TUN transfer.",
+  "reused": [
+    "measurement scripts",
+    "schedule",
+    "seeds",
+    "public credentials",
+    "guest image",
+    "CLI",
+    "decision criteria"
+  ]
+}

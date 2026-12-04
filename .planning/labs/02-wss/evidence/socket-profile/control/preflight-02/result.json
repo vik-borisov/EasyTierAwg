@@ -1,0 +1,587 @@
+{
+  "archive_sha256": "afd9896884c3915c562ad19b07e8e6629167dd354c2171739ffca81807c25c77",
+  "blocks": {
+    "block1": {
+      "boot_id": "3e466bac-6ea2-4015-932c-989ba0a0826d",
+      "cipher_suites": [
+        "0x1302"
+      ],
+      "slots": {
+        "block1-profile-short-1-1-C": {
+          "admission_ms": 216.949209,
+          "block": "block1",
+          "dns_order": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "first_byte_ms": 382.146125,
+          "goodput_mbps": 698.6478961545336,
+          "group": 1,
+          "id": "block1-profile-short-1-1-C",
+          "kind": "profile",
+          "mode": "C",
+          "ok": true,
+          "order": "CD",
+          "position": 1,
+          "profile": {
+            "client": {
+              "clock_ticks": 100,
+              "cpu_seconds_per_delivered_gib": 20.48,
+              "deltas": {
+                "stime": 1,
+                "syscr": 438,
+                "syscw": 481,
+                "utime": 0
+              },
+              "socket_ops": {
+                "read": 0,
+                "readv": 0,
+                "recvfrom": 198,
+                "recvmsg": 0,
+                "sendmsg": 0,
+                "sendto": 115,
+                "write": 0,
+                "writev": 0
+              },
+              "trace_limitation": null
+            },
+            "server": {
+              "clock_ticks": 100,
+              "cpu_seconds_per_delivered_gib": 20.48,
+              "deltas": {
+                "stime": 0,
+                "syscr": 408,
+                "syscw": 483,
+                "utime": 1
+              },
+              "socket_ops": {
+                "read": 0,
+                "readv": 0,
+                "recvfrom": 255,
+                "recvmsg": 0,
+                "sendmsg": 0,
+                "sendto": 783,
+                "write": 0,
+                "writev": 0
+              },
+              "trace_limitation": null
+            }
+          },
+          "server_io": {
+            "actual_buffer_kib_per_cpu": 131073,
+            "all_fd_pairs": {
+              "recvfrom": 255,
+              "sendto": 783
+            },
+            "denominator_delivered_bytes_both_directions": 524288,
+            "fd": 21,
+            "inode": "socket:[11526]",
+            "kernel_event_count": 2076,
+            "other_operations_in_wider_window": {},
+            "pid": 995,
+            "positive_full_sendto_by_size": {
+              "24": 171,
+              "26": 220
+            },
+            "receive": {
+              "calls": 255,
+              "calls_per_delivered_gib": 522240.0,
+              "errno_counts": {
+                "11": 25
+              },
+              "most_frequent_pairs": [
+                {
+                  "count": 115,
+                  "requested": 5,
+                  "returned": 5
+                },
+                {
+                  "count": 25,
+                  "requested": 5,
+                  "returned": -11
+                },
+                {
+                  "count": 24,
+                  "requested": 1321,
+                  "returned": 1321
+                },
+                {
+                  "count": 23,
+                  "requested": 119,
+                  "returned": 119
+                },
+                {
+                  "count": 23,
+                  "requested": 9145,
+                  "returned": 9145
+                },
+                {
+                  "count": 10,
+                  "requested": 221,
+                  "returned": 221
+                },
+                {
+                  "count": 9,
+                  "requested": 833,
+                  "returned": 833
+                },
+                {
+                  "count": 6,
+                  "requested": 425,
+                  "returned": 425
+                },
+                {
+                  "count": 4,
+                  "requested": 323,
+                  "returned": 323
+                },
+                {
+                  "count": 4,
+                  "requested": 2625,
+                  "returned": 2625
+                },
+                {
+                  "count": 3,
+                  "requested": 629,
+                  "returned": 629
+                },
+                {
+                  "count": 2,
+                  "requested": 3929,
+                  "returned": 3929
+                }
+              ],
+              "outcomes": {
+                "eagain": 25,
+                "positive_full": 230
+              },
+              "positive_bytes": 306022,
+              "positive_bytes_p50": 5,
+              "positive_bytes_p95": 9145,
+              "positive_bytes_per_delivered_gib": 626733056.0,
+              "positive_bytes_per_successful_call": 1330.5304347826086,
+              "positive_size_distribution_calls": {
+                "1-7": 115,
+                "128-511": 20,
+                "1501-4096": 6,
+                "32-127": 24,
+                "4097-16384": 27,
+                "512-1500": 38
+              },
+              "request_bytes_p50": 5,
+              "request_bytes_p95": 9145,
+              "requested_bytes": 306147,
+              "requested_size_distribution_calls": {
+                "1-7": 140,
+                "128-511": 20,
+                "1501-4096": 6,
+                "32-127": 24,
+                "4097-16384": 27,
+                "512-1500": 38
+              },
+              "successful_calls": 230
+            },
+            "send": {
+              "calls": 783,
+              "calls_per_delivered_gib": 1603584.0,
+              "errno_counts": {
+                "11": 1
+              },
+              "most_frequent_pairs": [
+                {
+                  "count": 220,
+                  "requested": 26,
+                  "returned": 26
+                },
+                {
+                  "count": 217,
+                  "requested": 1318,
+                  "returned": 1318
+                },
+                {
+                  "count": 171,
+                  "requested": 24,
+                  "returned": 24
+                },
+                {
+                  "count": 170,
+                  "requested": 118,
+                  "returned": 118
+                },
+                {
+                  "count": 1,
+                  "requested": 118,
+                  "returned": -11
+                },
+                {
+                  "count": 1,
+                  "requested": 126,
+                  "returned": 126
+                },
+                {
+                  "count": 1,
+                  "requested": 374,
+                  "returned": 374
+                },
+                {
+                  "count": 1,
+                  "requested": 662,
+                  "returned": 662
+                },
+                {
+                  "count": 1,
+                  "requested": 1062,
+                  "returned": 1062
+                }
+              ],
+              "outcomes": {
+                "eagain": 1,
+                "positive_full": 782
+              },
+              "positive_bytes": 318114,
+              "positive_bytes_p50": 26,
+              "positive_bytes_p95": 1318,
+              "positive_bytes_per_delivered_gib": 651497472.0,
+              "positive_bytes_per_successful_call": 406.79539641943734,
+              "positive_size_distribution_calls": {
+                "128-511": 1,
+                "32-127": 171,
+                "512-1500": 219,
+                "8-31": 391
+              },
+              "request_bytes_p50": 118,
+              "request_bytes_p95": 1318,
+              "requested_bytes": 318232,
+              "requested_size_distribution_calls": {
+                "128-511": 1,
+                "32-127": 172,
+                "512-1500": 219,
+                "8-31": 391
+              },
+              "successful_calls": 782
+            },
+            "server_cpu_seconds_per_delivered_gib": 20.48,
+            "server_socket": [
+              "192.0.2.2:4433",
+              "192.0.2.1:43203"
+            ],
+            "wide_fd_counts": {
+              "read": 0,
+              "readv": 0,
+              "recvfrom": 255,
+              "recvmsg": 0,
+              "sendmsg": 0,
+              "sendto": 783,
+              "write": 0,
+              "writev": 0
+            }
+          },
+          "server_write_buffer": null,
+          "tls": {
+            "cipher_suite": "0x1302",
+            "version": "TLS1.3"
+          },
+          "transfer_ms": 6.003459,
+          "wire_bytes": 713378,
+          "workload": "short"
+        },
+        "block1-profile-short-1-2-D": {
+          "admission_ms": 230.332042,
+          "block": "block1",
+          "dns_order": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "first_byte_ms": 368.170625,
+          "goodput_mbps": 896.2986659281394,
+          "group": 1,
+          "id": "block1-profile-short-1-2-D",
+          "kind": "profile",
+          "mode": "D",
+          "ok": true,
+          "order": "CD",
+          "position": 2,
+          "profile": {
+            "client": {
+              "clock_ticks": 100,
+              "cpu_seconds_per_delivered_gib": 0.0,
+              "deltas": {
+                "stime": 0,
+                "syscr": 421,
+                "syscw": 456,
+                "utime": 0
+              },
+              "socket_ops": {
+                "read": 0,
+                "readv": 0,
+                "recvfrom": 100,
+                "recvmsg": 0,
+                "sendmsg": 0,
+                "sendto": 88,
+                "write": 0,
+                "writev": 0
+              },
+              "trace_limitation": null
+            },
+            "server": {
+              "clock_ticks": 100,
+              "cpu_seconds_per_delivered_gib": 0.0,
+              "deltas": {
+                "stime": 0,
+                "syscr": 411,
+                "syscw": 461,
+                "utime": 0
+              },
+              "socket_ops": {
+                "read": 0,
+                "readv": 0,
+                "recvfrom": 195,
+                "recvmsg": 0,
+                "sendmsg": 0,
+                "sendto": 96,
+                "write": 0,
+                "writev": 0
+              },
+              "trace_limitation": null
+            }
+          },
+          "server_io": {
+            "actual_buffer_kib_per_cpu": 131073,
+            "all_fd_pairs": {
+              "recvfrom": 195,
+              "sendto": 96
+            },
+            "denominator_delivered_bytes_both_directions": 524288,
+            "fd": 21,
+            "inode": "socket:[12486]",
+            "kernel_event_count": 582,
+            "other_operations_in_wider_window": {},
+            "pid": 1090,
+            "positive_full_sendto_by_size": {
+              "24": 0,
+              "26": 0
+            },
+            "receive": {
+              "calls": 195,
+              "calls_per_delivered_gib": 399360.0,
+              "errno_counts": {
+                "11": 19
+              },
+              "most_frequent_pairs": [
+                {
+                  "count": 88,
+                  "requested": 5,
+                  "returned": 5
+                },
+                {
+                  "count": 23,
+                  "requested": 1321,
+                  "returned": 1321
+                },
+                {
+                  "count": 22,
+                  "requested": 9145,
+                  "returned": 9145
+                },
+                {
+                  "count": 19,
+                  "requested": 5,
+                  "returned": -11
+                },
+                {
+                  "count": 17,
+                  "requested": 833,
+                  "returned": 833
+                },
+                {
+                  "count": 5,
+                  "requested": 119,
+                  "returned": 119
+                },
+                {
+                  "count": 4,
+                  "requested": 425,
+                  "returned": 425
+                },
+                {
+                  "count": 3,
+                  "requested": 221,
+                  "returned": 221
+                },
+                {
+                  "count": 3,
+                  "requested": 2625,
+                  "returned": 2625
+                },
+                {
+                  "count": 2,
+                  "requested": 527,
+                  "returned": 527
+                },
+                {
+                  "count": 1,
+                  "requested": 127,
+                  "returned": 127
+                },
+                {
+                  "count": 1,
+                  "requested": 323,
+                  "returned": 323
+                }
+              ],
+              "outcomes": {
+                "eagain": 19,
+                "positive_full": 176
+              },
+              "positive_bytes": 305634,
+              "positive_bytes_p50": 5,
+              "positive_bytes_p95": 9145,
+              "positive_bytes_per_delivered_gib": 625938432.0,
+              "positive_bytes_per_successful_call": 1736.5568181818182,
+              "positive_size_distribution_calls": {
+                "1-7": 88,
+                "128-511": 8,
+                "1501-4096": 3,
+                "32-127": 6,
+                "4097-16384": 28,
+                "512-1500": 43
+              },
+              "request_bytes_p50": 5,
+              "request_bytes_p95": 9145,
+              "requested_bytes": 305729,
+              "requested_size_distribution_calls": {
+                "1-7": 107,
+                "128-511": 8,
+                "1501-4096": 3,
+                "32-127": 6,
+                "4097-16384": 28,
+                "512-1500": 43
+              },
+              "successful_calls": 176
+            },
+            "send": {
+              "calls": 96,
+              "calls_per_delivered_gib": 196608.0,
+              "errno_counts": {},
+              "most_frequent_pairs": [
+                {
+                  "count": 25,
+                  "requested": 1322,
+                  "returned": 1322
+                },
+                {
+                  "count": 23,
+                  "requested": 9122,
+                  "returned": 9122
+                },
+                {
+                  "count": 12,
+                  "requested": 120,
+                  "returned": 120
+                },
+                {
+                  "count": 12,
+                  "requested": 806,
+                  "returned": 806
+                },
+                {
+                  "count": 4,
+                  "requested": 316,
+                  "returned": 316
+                },
+                {
+                  "count": 3,
+                  "requested": 218,
+                  "returned": 218
+                },
+                {
+                  "count": 3,
+                  "requested": 512,
+                  "returned": 512
+                },
+                {
+                  "count": 3,
+                  "requested": 708,
+                  "returned": 708
+                },
+                {
+                  "count": 3,
+                  "requested": 2622,
+                  "returned": 2622
+                },
+                {
+                  "count": 2,
+                  "requested": 414,
+                  "returned": 414
+                },
+                {
+                  "count": 1,
+                  "requested": 128,
+                  "returned": 128
+                },
+                {
+                  "count": 1,
+                  "requested": 610,
+                  "returned": 610
+                }
+              ],
+              "outcomes": {
+                "positive_full": 96
+              },
+              "positive_bytes": 303610,
+              "positive_bytes_p50": 1322,
+              "positive_bytes_p95": 9122,
+              "positive_bytes_per_delivered_gib": 621793280.0,
+              "positive_bytes_per_successful_call": 3162.6041666666665,
+              "positive_size_distribution_calls": {
+                "128-511": 10,
+                "1501-4096": 3,
+                "32-127": 12,
+                "4097-16384": 27,
+                "512-1500": 44
+              },
+              "request_bytes_p50": 1322,
+              "request_bytes_p95": 9122,
+              "requested_bytes": 303610,
+              "requested_size_distribution_calls": {
+                "128-511": 10,
+                "1501-4096": 3,
+                "32-127": 12,
+                "4097-16384": 27,
+                "512-1500": 44
+              },
+              "successful_calls": 96
+            },
+            "server_cpu_seconds_per_delivered_gib": 0.0,
+            "server_socket": [
+              "192.0.2.2:4433",
+              "192.0.2.1:32975"
+            ],
+            "wide_fd_counts": {
+              "read": 0,
+              "readv": 0,
+              "recvfrom": 195,
+              "recvmsg": 0,
+              "sendmsg": 0,
+              "sendto": 96,
+              "write": 0,
+              "writev": 0
+            }
+          },
+          "server_write_buffer": "16384",
+          "tls": {
+            "cipher_suite": "0x1302",
+            "version": "TLS1.3"
+          },
+          "transfer_ms": 4.679583,
+          "wire_bytes": 639567,
+          "workload": "short"
+        }
+      }
+    }
+  },
+  "preflight": true,
+  "preflight_passed": true,
+  "registration_sha256": "20f8622083ad061a0b68907e06d3844ec46dd3588013071036ef79d1363155dc",
+  "scope": "native clean WSS, same-ELF admitted ECH server write-buffer control"
+}
