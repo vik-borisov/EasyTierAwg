@@ -1,0 +1,56 @@
+{
+  "accepted": true,
+  "accepted_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+  "archive_sha256": "2f5c5eb6087d267fef12155f066f2d5dac62c56b386a3d9064f2d2d211c82533",
+  "baseline_core_sha256": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+  "candidate_build_sha256": "b3ddbc91d157884e985930efb06a76e5ea4db728cd94539f1d4be3585036320e",
+  "cli_sha256": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+  "registration_sha256": "54aff9e23f28cda23c8b5ff5df07075056d5c73778f929854d76598cd832a0e1",
+  "scope": "buffered native WSS admission on an isolated clean link",
+  "trials": [
+    {
+      "ech_accepted_both": false,
+      "live_core_sha256": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+      "result": "admitted",
+      "server_write_buffer": 0,
+      "trial": "interop-baseline-valid",
+      "verified_bytes_per_direction": 262144
+    },
+    {
+      "ech_accepted_both": true,
+      "live_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+      "result": "admitted",
+      "server_write_buffer": 16384,
+      "trial": "interop-candidate-valid",
+      "verified_bytes_per_direction": 262144
+    },
+    {
+      "ech_accepted_both": false,
+      "endpoint_reason": "invalid peer certificate",
+      "live_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+      "payload_bytes": 0,
+      "result": "rejected",
+      "server_write_buffer": 16384,
+      "trial": "interop-candidate-wrong-ca"
+    },
+    {
+      "ech_accepted_both": false,
+      "endpoint_reason": "ServerRejectedEncryptedClientHello",
+      "live_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+      "payload_bytes": 0,
+      "result": "rejected",
+      "server_write_buffer": 16384,
+      "trial": "interop-candidate-stale"
+    },
+    {
+      "ech_accepted_both": true,
+      "endpoint_reason": "pinned remote static pubkey mismatch",
+      "live_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+      "payload_bytes": 0,
+      "result": "rejected",
+      "server_write_buffer": 16384,
+      "trial": "interop-candidate-wrong-peer"
+    }
+  ],
+  "verified": true
+}
