@@ -1,0 +1,121 @@
+--- a/easytier/Cargo.toml
++++ b/easytier/Cargo.toml
+@@ -386,6 +386,7 @@
+ tun = ["dep:tun", "dep:smoltcp", "linux-netlink", "tokio/rt-multi-thread"]
+ linux-netlink = ["dep:netlink-sys"]
+ proxy-cidr-monitor = ["easytier-core/proxy-cidr-monitor"]
++wss-ech-lab = ["websocket", "rustls/aws_lc_rs"]
+ websocket = [
+     "transport-tls",
+     "dep:tokio-websockets",
+--- a/easytier/src/tunnel/tls_transport.rs
++++ b/easytier/src/tunnel/tls_transport.rs
+@@ -26,6 +26,36 @@
+         }
+     }
+     Ok(roots)
++}
++
++#[cfg(feature = "wss-ech-lab")]
++pub(crate) fn wss_ech_client_config(
++    global_ctx: &ArcGlobalCtx,
++    config_list: &Path,
++) -> anyhow::Result<rustls::ClientConfig> {
++    use anyhow::Context as _;
++    use rustls::client::{EchConfig, EchMode};
++    use rustls::crypto::aws_lc_rs::hpke::ALL_SUPPORTED_SUITES;
++
++    let tls = global_ctx.config.transport_tls();
++    let ca = tls
++        .as_ref()
++        .and_then(|tls| tls.ca_certificate.as_deref())
++        .context("required WSS ECH needs [transport_tls].ca_certificate")?;
++    let roots = tls_roots(Some(ca)).context("load WSS CA certificates")?;
++    anyhow::ensure!(
++        roots.len() > webpki_roots::TLS_SERVER_ROOTS.len(),
++        "required WSS ECH needs a nonempty CA certificate file"
++    );
++    let bytes = std::fs::read(config_list).context("read required WSS ECHConfigList")?;
++    let config =
++        EchConfig::new(bytes.into(), ALL_SUPPORTED_SUITES).context("parse WSS ECHConfigList")?;
++    Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
++        rustls::crypto::ring::default_provider(),
++    ))
++    .with_ech(EchMode::Enable(config))?
++    .with_root_certificates(roots)
++    .with_no_client_auth())
+ }
+ 
+ pub(crate) fn client_config(global_ctx: &ArcGlobalCtx) -> anyhow::Result<rustls::ClientConfig> {
+--- a/easytier/src/tunnel/protocol/adapters/websocket.rs
++++ b/easytier/src/tunnel/protocol/adapters/websocket.rs
+@@ -74,7 +74,26 @@
+             easytier_core::connectivity::protocol::is_verified_wss_url(&requested_url);
+         let strict_wss = requested_url.scheme() == "wss"
+             && (endpoint_strict || self.global_ctx.config.transport_tls_configured());
+-        let configured_tls = if strict_wss {
++        let ech_file = std::env::var_os("EASYTIER_LAB_WSS_ECH_CONFIG");
++        let require_ech = ech_file.is_some();
++        let configured_tls = if let Some(path) = ech_file {
++            anyhow::ensure!(
++                strict_wss && requested_url.domain().is_some(),
++                "required WSS ECH needs a strict wss:// DNS endpoint"
++            );
++            #[cfg(feature = "wss-ech-lab")]
++            {
++                Some(tls_transport::wss_ech_client_config(
++                    &self.global_ctx,
++                    path.as_ref(),
++                )?)
++            }
++            #[cfg(not(feature = "wss-ech-lab"))]
++            {
++                let _ = path;
++                anyhow::bail!("required WSS ECH needs the wss-ech-lab build feature");
++            }
++        } else if strict_wss {
+             Some(tls_transport::client_config(&self.global_ctx)?)
+         } else {
+             None
+@@ -94,6 +113,7 @@
+             requested_url,
+             self.verify_tls,
+             configured_tls,
++            require_ech,
+         )
+         .await
+         .map_err(|error| {
+--- a/easytier/src/tunnel/websocket.rs
++++ b/easytier/src/tunnel/websocket.rs
+@@ -300,6 +300,7 @@
+     remote_url: url::Url,
+     verify_tls: bool,
+     configured_tls: Option<rustls::ClientConfig>,
++    require_ech: bool,
+ ) -> Result<Box<dyn Tunnel>, TunnelError>
+ where
+     S: VirtualTcpSocket,
+@@ -335,7 +336,22 @@
+         };
+         let tls = tokio_rustls::TlsConnector::from(Arc::new(config));
+         let server_name = super::tls::server_name(&remote_url)?;
+-        MaybeTlsStream::Rustls(tls.connect(server_name, stream).await?)
++        let connection = tls.connect(server_name, stream).await?;
++        if require_ech {
++            let status = connection.get_ref().1.ech_status();
++            if status != rustls::client::EchStatus::Accepted {
++                return Err(websocket_error(format!(
++                    "required WSS ECH status: {status:?}"
++                )));
++            }
++            let inner_name = remote_url
++                .domain()
++                .ok_or_else(|| websocket_error("required WSS ECH has no inner DNS name"))?;
++            tracing::info!(
++                "wss_ech=accepted role=client local_addr={local_addr} peer_addr={resolved_remote_addr} inner_name={inner_name}"
++            );
++        }
++        MaybeTlsStream::Rustls(connection)
+     } else {
+         MaybeTlsStream::Plain(stream)
+     };

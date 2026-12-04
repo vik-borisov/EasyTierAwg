@@ -1,0 +1,108 @@
+diff --git a/easytier/Cargo.toml b/easytier/Cargo.toml
+index bc6d0e7..20b3602 100644
+--- a/easytier/Cargo.toml
++++ b/easytier/Cargo.toml
+@@ -110,6 +110,8 @@ http = { version = "1", default-features = false, features = [
+     "std",
+ ], optional = true }
+ rcgen = { version = "0.14.10", optional = true }
++boring = { version = "=5.6.1", optional = true }
++tokio-boring = { version = "=5.6.1", optional = true }
+ tokio-rustls = { workspace = true, optional = true }
+ webpki-roots = { version = "1.0", optional = true }
+ rustls-pemfile = { version = "2", optional = true }
+@@ -398,6 +400,7 @@ websocket = [
+     "easytier-proto/websocket",
+ ]
+ smoltcp = ["easytier-core/proxy-smoltcp-stack"]
++wss-ech-server-lab = ["websocket", "dep:boring", "dep:tokio-boring"]
+ icmp-proxy = ["easytier-core/proxy-packet"]
+ socks5 = ["smoltcp"]
+ ffi-dataplane = ["socks5"]
+diff --git a/easytier/src/tunnel/mod.rs b/easytier/src/tunnel/mod.rs
+index 7e058e6..86b529f 100644
+--- a/easytier/src/tunnel/mod.rs
++++ b/easytier/src/tunnel/mod.rs
+@@ -31,6 +31,9 @@ mod quic_datagram;
+ #[cfg(feature = "websocket")]
+ pub mod websocket;
+ 
++#[cfg(feature = "wss-ech-server-lab")]
++mod wss_ech_server;
++
+ pub fn build_url_from_socket_addr(addr: &String, scheme: &str) -> url::Url {
+     if let Ok(sock_addr) = addr.parse::<SocketAddr>() {
+         let url_str = format!("{}://0.0.0.0", scheme);
+diff --git a/easytier/src/tunnel/protocol/adapters/websocket.rs b/easytier/src/tunnel/protocol/adapters/websocket.rs
+index c5d33b2..c02dfdb 100644
+--- a/easytier/src/tunnel/protocol/adapters/websocket.rs
++++ b/easytier/src/tunnel/protocol/adapters/websocket.rs
+@@ -125,6 +125,25 @@ impl ServerProtocolUpgrader<RuntimeTcpSocket> for WebSocketAdapter {
+     ) -> anyhow::Result<ServerProtocolUpgrade> {
+         Ok(ServerProtocolUpgrade::Tunnel(
+             tokio::time::timeout(SERVER_HANDSHAKE_TIMEOUT, async {
++                #[cfg(not(feature = "wss-ech-server-lab"))]
++                if local_url.scheme() == "wss"
++                    && (std::env::var_os("EASYTIER_WSS_ECH_SERVER_CONFIG").is_some()
++                        || std::env::var_os("EASYTIER_WSS_ECH_SERVER_KEY").is_some())
++                {
++                    anyhow::bail!("WSS ECH server configuration requires wss-ech-server-lab");
++                }
++                #[cfg(feature = "wss-ech-server-lab")]
++                if local_url.scheme() == "wss" {
++                    use crate::tunnel::{websocket::upgrade_ech_accepted, wss_ech_server::EchServer};
++
++                    let tls = self.global_ctx.config.transport_tls();
++                    if let Some(server) = EchServer::from_env(
++                        tls.as_ref().and_then(|config| config.certificate.as_deref()),
++                        tls.as_ref().and_then(|config| config.private_key.as_deref()),
++                    )? {
++                        return Ok(upgrade_ech_accepted(socket, local_url, server).await?);
++                    }
++                }
+                 let configured_tls = match local_url.scheme() {
+                     "wss" => match self.global_ctx.config.transport_tls() {
+                         Some(config)
+diff --git a/easytier/src/tunnel/websocket.rs b/easytier/src/tunnel/websocket.rs
+index 9b6e8e0..2c056dc 100644
+--- a/easytier/src/tunnel/websocket.rs
++++ b/easytier/src/tunnel/websocket.rs
+@@ -152,7 +152,6 @@ where
+     S: VirtualTcpSocket,
+ {
+     let peer_addr = stream.peer_addr()?;
+-    let mut remote_url = socket_url(local_url.scheme(), peer_addr);
+     let stream = if is_wss(&local_url)? {
+         let config = match tls_config {
+             Some(config) => config,
+@@ -164,6 +163,30 @@ where
+         Either::Right(stream)
+     };
+ 
++    finish_server_upgrade(stream, local_url, peer_addr).await
++}
++
++#[cfg(feature = "wss-ech-server-lab")]
++pub(crate) async fn upgrade_ech_accepted<S: VirtualTcpSocket>(
++    stream: S,
++    local_url: url::Url,
++    server: super::wss_ech_server::EchServer,
++) -> Result<Box<dyn Tunnel>, TunnelError> {
++    let local_addr = stream.local_addr()?;
++    let peer_addr = stream.peer_addr()?;
++    let stream = server.accept(stream, local_addr, peer_addr).await?;
++    finish_server_upgrade(stream, local_url, peer_addr).await
++}
++
++async fn finish_server_upgrade<S>(
++    stream: S,
++    local_url: url::Url,
++    peer_addr: SocketAddr,
++) -> Result<Box<dyn Tunnel>, TunnelError>
++where
++    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
++{
++    let mut remote_url = socket_url(local_url.scheme(), peer_addr);
+     let (request, stream) = ServerBuilder::new()
+         .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
+         .max_headers(128)

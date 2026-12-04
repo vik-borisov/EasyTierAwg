@@ -6,7 +6,7 @@
     {
       "number": "1",
       "name": "Исходная доставка и методика измерений",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "2",
@@ -27,7 +27,7 @@
   "next": {
     "command": "$gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 1 of 4 · 0% · executing"
+    "reason": "Phase 2 of 4 · 25% · executing"
   },
-  "updated_at": "2026-12-04T05:52:14.902Z"
+  "updated_at": "2026-12-04T07:17:23.021Z"
 }

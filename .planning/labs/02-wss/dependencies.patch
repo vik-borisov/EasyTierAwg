@@ -1,0 +1,122 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -228,6 +228,12 @@
+  "once_cell_polyfill",
+  "windows-sys 0.61.2",
+ ]
++
++[[package]]
++name = "antidote"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "307f1158c6f649671b2c5b2939b7513de520500dfe92913a49d5d313e44a6ee7"
+ 
+ [[package]]
+ name = "anyhow"
+@@ -985,6 +991,31 @@
+ ]
+ 
+ [[package]]
++name = "boring"
++version = "5.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "093fe0c9f8d2f593cca339fe6cc5a86121bfad806c6430c0d07293f46af00141"
++dependencies = [
++ "bitflags 2.13.2",
++ "boring-sys",
++ "foreign-types 0.5.0",
++ "libc",
++ "openssl-macros",
++]
++
++[[package]]
++name = "boring-sys"
++version = "5.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c3be6e18ffdb4eb2bed4ecafb8cea7bdce3eae02350814035ba62c560ddb959f"
++dependencies = [
++ "bindgen",
++ "cmake",
++ "fs_extra",
++ "fslock",
++]
++
++[[package]]
+ name = "boringtun"
+ version = "0.8.0"
+ source = "git+https://github.com/Wiresock-Foundation/wiresock-boringtun.git?rev=ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d#ea0f5f85946ed69fcb0ad2f4dadfb46a672e1c0d"
+@@ -2553,6 +2584,7 @@
+  "atomic_refcell",
+  "base64 0.22.1",
+  "bon",
++ "boring",
+  "boringtun",
+  "boringtun-easytier",
+  "bytecodec",
+@@ -2643,6 +2675,7 @@
+  "tikv-jemalloc-sys",
+  "tikv-jemallocator",
+  "tokio",
++ "tokio-boring",
+  "tokio-rustls",
+  "tokio-socks",
+  "tokio-util",
+@@ -3529,6 +3562,16 @@
+ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
+ 
+ [[package]]
++name = "fslock"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "04412b8935272e3a9bae6f48c7bfff74c2911f60525404edfdd28e49884c3bfb"
++dependencies = [
++ "libc",
++ "winapi",
++]
++
++[[package]]
+ name = "futures"
+ version = "0.3.34"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -5282,6 +5325,21 @@
+  "cc",
+  "pkg-config",
+  "vcpkg",
++]
++
++[[package]]
++name = "linked-hash-map"
++version = "0.5.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0717cef1bc8b636c6e1c1bbdefc09e6322da8a9321966e8928ef80d20f7f770f"
++
++[[package]]
++name = "linked_hash_set"
++version = "0.1.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "984fb35d06508d1e69fc91050cceba9c0b748f983e6739fa2c7a9237154c52c8"
++dependencies = [
++ "linked-hash-map",
+ ]
+ 
+ [[package]]
+@@ -10160,6 +10218,19 @@
+ ]
+ 
+ [[package]]
++name = "tokio-boring"
++version = "5.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "790ec3d868b9d31b41d8f1cfa51f852d6c083ddd9a6345e1fb08ebcb95a2dbb7"
++dependencies = [
++ "antidote",
++ "boring",
++ "boring-sys",
++ "linked_hash_set",
++ "tokio",
++]
++
++[[package]]
+ name = "tokio-macros"
+ version = "2.7.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"

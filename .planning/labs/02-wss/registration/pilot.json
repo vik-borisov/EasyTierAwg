@@ -1,0 +1,141 @@
+[
+  {
+    "arm": "off",
+    "case": "http-match",
+    "id": "pilot-before-http-match-off",
+    "pair": "pilot-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-match",
+    "id": "pilot-before-http-match-on",
+    "pair": "pilot-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "http-pass",
+    "id": "pilot-before-http-pass-off",
+    "pair": "pilot-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-pass",
+    "id": "pilot-before-http-pass-on",
+    "pair": "pilot-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-match",
+    "id": "pilot-before-tls-match-off",
+    "pair": "pilot-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-match",
+    "id": "pilot-before-tls-match-on",
+    "pair": "pilot-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-pass",
+    "id": "pilot-before-tls-pass-off",
+    "pair": "pilot-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-pass",
+    "id": "pilot-before-tls-pass-on",
+    "pair": "pilot-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-near",
+    "id": "pilot-before-tls-near-off",
+    "pair": "pilot-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-near",
+    "id": "pilot-before-tls-near-on",
+    "pair": "pilot-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "overlay",
+    "id": "pilot-overlay-baseline-off",
+    "pair": "pilot-overlay",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "off",
+    "case": "overlay",
+    "id": "pilot-overlay-candidate-off",
+    "pair": "pilot-overlay",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "pilot-overlay-baseline-on",
+    "pair": "pilot-overlay",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "pilot-overlay-candidate-on",
+    "pair": "pilot-overlay",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "off",
+    "case": "overlay",
+    "id": "pilot-stale-candidate-off",
+    "negative": "stale",
+    "pair": "pilot-stale",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "off",
+    "case": "overlay",
+    "id": "pilot-wrong-ca-candidate-off",
+    "negative": "wrong-ca",
+    "pair": "pilot-wrong-ca",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "off",
+    "case": "overlay",
+    "id": "pilot-wrong-peer-candidate-off",
+    "negative": "wrong-peer",
+    "pair": "pilot-wrong-peer",
+    "protocol": "wss",
+    "variant": "candidate"
+  }
+]

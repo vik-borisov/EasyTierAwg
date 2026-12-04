@@ -1,0 +1,322 @@
+[
+  {
+    "arm": "off",
+    "case": "http-match",
+    "id": "block-2-before-http-match-off",
+    "pair": "block-2-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-match",
+    "id": "block-2-before-http-match-on",
+    "pair": "block-2-before-http-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "http-pass",
+    "id": "block-2-before-http-pass-off",
+    "pair": "block-2-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-pass",
+    "id": "block-2-before-http-pass-on",
+    "pair": "block-2-before-http-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-match",
+    "id": "block-2-before-tls-match-off",
+    "pair": "block-2-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-match",
+    "id": "block-2-before-tls-match-on",
+    "pair": "block-2-before-tls-match",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-pass",
+    "id": "block-2-before-tls-pass-off",
+    "pair": "block-2-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-pass",
+    "id": "block-2-before-tls-pass-on",
+    "pair": "block-2-before-tls-pass",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-near",
+    "id": "block-2-before-tls-near-off",
+    "pair": "block-2-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-near",
+    "id": "block-2-before-tls-near-on",
+    "pair": "block-2-before-tls-near",
+    "position": "before",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-01-candidate-on",
+    "pair": "block-2-pair-01",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-01-baseline-on",
+    "pair": "block-2-pair-01",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-02-baseline-on",
+    "pair": "block-2-pair-02",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-02-candidate-on",
+    "pair": "block-2-pair-02",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-03-baseline-on",
+    "pair": "block-2-pair-03",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-03-candidate-on",
+    "pair": "block-2-pair-03",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-04-candidate-on",
+    "pair": "block-2-pair-04",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-04-baseline-on",
+    "pair": "block-2-pair-04",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-05-candidate-on",
+    "pair": "block-2-pair-05",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-05-baseline-on",
+    "pair": "block-2-pair-05",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-06-baseline-on",
+    "pair": "block-2-pair-06",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-06-candidate-on",
+    "pair": "block-2-pair-06",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-07-baseline-on",
+    "pair": "block-2-pair-07",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-07-candidate-on",
+    "pair": "block-2-pair-07",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-08-candidate-on",
+    "pair": "block-2-pair-08",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-08-baseline-on",
+    "pair": "block-2-pair-08",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-09-candidate-on",
+    "pair": "block-2-pair-09",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-09-baseline-on",
+    "pair": "block-2-pair-09",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-10-baseline-on",
+    "pair": "block-2-pair-10",
+    "protocol": "wss",
+    "variant": "baseline"
+  },
+  {
+    "arm": "on",
+    "case": "overlay",
+    "id": "block-2-pair-10-candidate-on",
+    "pair": "block-2-pair-10",
+    "protocol": "wss",
+    "variant": "candidate"
+  },
+  {
+    "arm": "off",
+    "case": "http-match",
+    "id": "block-2-after-http-match-off",
+    "pair": "block-2-after-http-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-match",
+    "id": "block-2-after-http-match-on",
+    "pair": "block-2-after-http-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "http-pass",
+    "id": "block-2-after-http-pass-off",
+    "pair": "block-2-after-http-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "http-pass",
+    "id": "block-2-after-http-pass-on",
+    "pair": "block-2-after-http-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-match",
+    "id": "block-2-after-tls-match-off",
+    "pair": "block-2-after-tls-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-match",
+    "id": "block-2-after-tls-match-on",
+    "pair": "block-2-after-tls-match",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-pass",
+    "id": "block-2-after-tls-pass-off",
+    "pair": "block-2-after-tls-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-pass",
+    "id": "block-2-after-tls-pass-on",
+    "pair": "block-2-after-tls-pass",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "off",
+    "case": "tls-near",
+    "id": "block-2-after-tls-near-off",
+    "pair": "block-2-after-tls-near",
+    "position": "after",
+    "protocol": "wss"
+  },
+  {
+    "arm": "on",
+    "case": "tls-near",
+    "id": "block-2-after-tls-near-on",
+    "pair": "block-2-after-tls-near",
+    "position": "after",
+    "protocol": "wss"
+  }
+]
