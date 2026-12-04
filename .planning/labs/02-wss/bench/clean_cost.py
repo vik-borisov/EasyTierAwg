@@ -31,6 +31,15 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FIELD = re.compile(r'(?<![\w-])(wss_ech|role|local_addr|peer_addr|inner_name)=("[^"]*"|[^\s,]+)')
 STAGED = {**run_vm.SCRIPTS, "run_lab.py": HERE / "bench_guest.py",
           "historic_lab.py": GSD013 / "run_lab.py", "ech_material.py": HERE.parent / "guest/ech_material.py"}
+SCRATCH = "/dev/shm/dpi-cost-tmp"
+SCRATCH_MIN_BYTES = 768 * 1024 * 1024
+ORIGINAL_RUN = "      /bin/bash /run/lab-seed/runner.sh >evidence/lab.log 2>&1"
+SCRATCH_RUN = f"""      mkdir -m 700 {SCRATCH} &&
+        stat -f -c '%T %S %b %a' {SCRATCH} >evidence/workload-storage.txt &&
+        read storage_type block_size total_blocks available_blocks <evidence/workload-storage.txt &&
+        test "$storage_type" = tmpfs &&
+        test "$((block_size * available_blocks))" -ge {SCRATCH_MIN_BYTES} &&
+        TMPDIR={SCRATCH} /bin/bash /run/lab-seed/runner.sh >evidence/lab.log 2>&1"""
 
 
 def require(condition, message):
@@ -105,6 +114,8 @@ def prepare(args):
 def execute(args):
     registration = prepare(args)
     run_vm.SCRIPTS = STAGED
+    require(run_vm.vm.USER_DATA.count(ORIGINAL_RUN) == 1, "unknown guest launch template")
+    run_vm.vm.USER_DATA = run_vm.vm.USER_DATA.replace(ORIGINAL_RUN, SCRATCH_RUN)
     for series in (args.series,) if args.series else COUNTS:
         output = args.output / series
         require(not output.exists(), f"{output}: existing attempt, use a fresh destination")
@@ -183,6 +194,10 @@ def verify(args):
     configs = {}
     for series, workloads in COUNTS.items():
         series_root = args.output / series / "evidence"
+        fs_type, block_size, blocks, available = (series_root / "workload-storage.txt").read_text().split()
+        block_size, blocks, available = map(int, (block_size, blocks, available))
+        require(fs_type == "tmpfs" and block_size > 0 and blocks >= available > 0 and
+                block_size * available >= SCRATCH_MIN_BYTES, f"{series}: insufficient dedicated fixture storage")
         require((series_root / "series-exit.tsv").read_text().splitlines() ==
                 [f"{series}-{work}\t0" for work in workloads], f"{series}: guest exit incomplete")
         reports[series] = {}

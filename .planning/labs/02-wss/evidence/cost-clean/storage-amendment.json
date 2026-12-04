@@ -1,0 +1,14 @@
+{
+  "applies_to": ["run02/main", "run02/replay"],
+  "first_attempt_archive_sha256": "a3c87ed098d4e380f5b03d41465f6a975090903a2b20772798be80d245821dd6",
+  "host_launcher_sha256": "9d8fb53333c0cf4f96c80e93c793a70d3d818b61564d8eb4a5dd66fd71447eb9",
+  "original_registration_sha256": "5e0943bbe792cad9f19cfdb63dcd1475573d65c15425f978c294537390220c60",
+  "reason": "ENOSPC while provisioning a 256 MiB fixture in main-bulk before the first bulk trial",
+  "storage": {
+    "fixture_tmpdir": "/dev/shm/dpi-cost-tmp",
+    "filesystem": "tmpfs",
+    "guest_ram_mib": 4096,
+    "minimum_free_bytes": 805306368,
+    "recorded_before_each_series": "workload-storage.txt contains filesystem type, block size, total blocks and free blocks"
+  }
+}

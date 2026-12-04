@@ -32,3 +32,12 @@ python3 -B "$bench" --verify --output "$OUT" --candidate-provenance "$CANDIDATE_
 ```
 
 Для продолжения после завершённой основной серии используется `--run --series replay` с тем же каталогом и регистрацией. Материалы каждой VM сохраняются в `$OUT/{main,replay}/evidence/`.
+
+Исходная регистрация обоих расписаний сохранена до запуска VM. После завершения измерений архиватор проверяет её совпадение, включает гостевые свидетельства и сохраняет SHA-256 каждого файла. Повторный запуск в режиме `--compare` пересчитывает все двенадцать отношений из архива. [Регистрация](../evidence/cost-clean/registration.json)
+
+```bash
+archive=.planning/labs/02-wss/bench/archive.py
+evidence=.planning/labs/02-wss/evidence/cost-clean
+python3 -B "$archive" "$evidence/accepted" --pack "$OUT" > "$evidence/result.json"
+python3 -B "$archive" "$evidence/accepted" --compare "$evidence/result.json"
+```

@@ -1,0 +1,68 @@
+{
+  "scope": "partial run; independent diagnostic only",
+  "series": {
+    "main": {
+      "bulk": {
+        "delivery_complete": 0,
+        "recorded": 0,
+        "registered": 10
+      },
+      "short": {
+        "delivery_complete": 200,
+        "public_ech_sha256": "799c032a2e21c6afc5ed283e7c1be7cc16c535f274f7d48d571e823677b84989",
+        "recorded": 200,
+        "registered": 200,
+        "workload": {
+          "builds": {
+            "candidate": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620",
+            "main": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+          },
+          "candidate_over_main": {
+            "first_byte_p95_ms": 0.8692155084016364,
+            "goodput_median_mbps": 0.8377526706107987,
+            "wire_median_bytes": 1.113376166576277
+          },
+          "first_in_pair": {
+            "candidate": 50,
+            "main": 50
+          },
+          "gates": {
+            "first_byte_p95_ms": true,
+            "goodput_median_mbps": false,
+            "wire_median_bytes": true
+          },
+          "pass": false,
+          "per_build": {
+            "candidate": {
+              "attempted": 100,
+              "delivered": 100,
+              "first_byte_p95_ms": 131.332125,
+              "goodput_median_mbps": 883.333491850629,
+              "wire_median_bytes": 710309.5
+            },
+            "main": {
+              "attempted": 100,
+              "delivered": 100,
+              "first_byte_p95_ms": 151.092708,
+              "goodput_median_mbps": 1054.40844635756,
+              "wire_median_bytes": 637978.0
+            }
+          },
+          "seed": 2026120403
+        }
+      }
+    },
+    "replay": {
+      "bulk": {
+        "delivery_complete": 0,
+        "recorded": 0,
+        "registered": 4
+      },
+      "short": {
+        "delivery_complete": 0,
+        "recorded": 0,
+        "registered": 40
+      }
+    }
+  }
+}

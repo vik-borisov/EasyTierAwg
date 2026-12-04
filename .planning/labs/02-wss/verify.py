@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import tarfile
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
@@ -23,7 +24,7 @@ INNER, OUTER = "wss.dpi.test", "public.dpi.test"
 ROLES = ("client", "server")
 ACCEPT = re.compile(r"\bwss_ech=accepted role=(client|server) local_addr=([0-9.]+:\d+) "
                     r"peer_addr=([0-9.]+:\d+) inner_name=([a-z0-9.-]+)\b")
-ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, struct.error)
+ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, struct.error, tarfile.TarError, EOFError)
 require, read, sha = check.require, check.read, check.file_digest
 
 
@@ -210,7 +211,8 @@ def process_proofs(directory, row, inputs, public):
             require(set(re.findall(r"\bpid=(\d+)", line)) == {str(process["pid"])}, f"{role}: extra external listener")
         if role == "server":
             bound = [s for s in listeners if s.split()[0] == "tcp" and
-                     s.split()[4] in (f"{row['server_ip']}:443", "0.0.0.0:443", "*:443", "[::]:443")]
+                     re.sub(r"%dpi-link(?=:\d+$)", "", s.split()[4]) in
+                     (f"{row['server_ip']}:443", "0.0.0.0:443", "*:443", "[::]:443")]
             require(len(bound) == 1 and f"pid={process['pid']}," in bound[0], "native server does not own TCP 443")
     require(peers["client"]["ca_sha256"] == public["wrong-ca.pem" if negative == "wrong-ca" else "ca.pem"]
             and peers["server"]["leaf_sha256"] == public["leaf.pem"], "incorrect CA or leaf")
