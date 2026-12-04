@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: verifying
-stopped_at: Native transport and peer admission checks completed. WSS cost gate failed. Candidate delivery under an active rule remains unmeasured.
-last_updated: "2026-12-04T09:18:00Z"
+status: executing
+last_updated: "2026-12-04T09:33:14.479Z"
 last_activity: 2026-12-04
-last_activity_desc: QUICv2 delivery and admission verified. Native ECH cost measured on both workloads.
-state_head: c0c0654780b05509c6fbb3c251c153dee76f18d0
+last_activity_desc: Подготовлены планы 02-03 и 02-04 для диагностики и повторной приёмки WSS.
+state_head: db9caf8529ad0528d78e272b181fd1aedbc48319
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 7
+  total_plans: 9
   completed_plans: 6
   percent: 25
+stopped_at: Готов план 02-03. У прежней сборки нарушен бюджет скорости WSS, доставка кандидата при включённом правиле остаётся неизмеренной.
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 02 — Устойчивость WSS
-Plan: 2 of 2
-Status: Verifying Phase 2
-Last activity: 2026-12-04 — воспроизведены результаты двух чистых серий QUIC, восьми проверок допуска и 254 передач WSS при измерении стоимости.
+Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
+Plan: 3 of 4 — диагностика потери скорости WSS
+Status: Ready to execute
+Last activity: 2026-12-04 — подготовлены планы 02-03 и 02-04. Следующий шаг — `$gsd-execute-phase 02 --gaps-only`.
 
 Progress: [███░░░░░░░] 25%
 
