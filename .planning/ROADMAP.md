@@ -71,10 +71,10 @@
 - [x] 02-08 — [Проверка исправления задержки и повторная приёмка WSS](phases/02-ustoychivost-wss/02-08-SUMMARY.md). Остановка по результатам диагностики. Бюджет и WSS-01 не приняты.
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 02-09 — [Измерить операции внутри конструктора TLS](phases/02-ustoychivost-wss/02-09-PLAN.md).
+- [x] 02-09 — [Измерены операции внутри конструктора TLS](phases/02-ustoychivost-wss/02-09-SUMMARY.md). Доставлены 64 из 64, пригоден 61 хронометраж. Атрибуция `inconclusive`.
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 02-10 — [Проверить эффект исправления и повторить приёмку WSS](phases/02-ustoychivost-wss/02-10-PLAN.md).
+- [x] 02-10 — [Решение о повторной приёмке WSS](phases/02-ustoychivost-wss/02-10-SUMMARY.md). Зафиксирована остановка до серий бюджета.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -122,7 +122,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 7/10 | In Progress | — |
+| 2. Устойчивость WSS | 9/10 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 

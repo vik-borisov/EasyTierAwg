@@ -1,0 +1,56 @@
+{
+  "WSS-01": "open",
+  "admission": {
+    "reason": "There is no corrected ELF to admit.",
+    "status": "not_run"
+  },
+  "correction": {
+    "accepted_core_sha256": null,
+    "reason": "Preregistered timing checks qualified 61 of 64 scheduled main slots. No specific correction was verified.",
+    "status": "not_run"
+  },
+  "cost": {
+    "reason": "There is no corrected ELF with verified effect and admission.",
+    "status": "not_run"
+  },
+  "decision": "stop_before_acceptance",
+  "delivery": "unmeasured",
+  "diagnosis": {
+    "archive_sha256": "864927db1d53cdbb2a85deabc07b89e10875f9fd16f6f01a0eabb6a424a59a41",
+    "decision": "inconclusive",
+    "main": "incomplete",
+    "path": "evidence/tls-constructor/result.json",
+    "pilot": {
+      "archive_sha256": "19c500c38ae8e8bbc81646b89c7e5886396f3671bab1eee10922474665df0eca",
+      "registration_sha256": "9e34fd98a5198de00fadcac98facc3d80848dcec10fbfe7394d86f8bd1d1a9f6",
+      "result_sha256": "be4d9601e38da774d7b7f48ca5c30de76955a047f7a7a7d20a2cf95a64240676",
+      "tolerance_ns": 584
+    },
+    "registered_slots": 64,
+    "sha256": "72e6b33ce9858dae2179d09e698d2269e95a854cbc4563a75b14ebf378bab033",
+    "slots_delivered": 64,
+    "slots_verified": 61,
+    "stage": null
+  },
+  "gate": {
+    "reason": "No justified correction was selected.",
+    "status": "not_run"
+  },
+  "historical": {
+    "admission": {
+      "core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+      "passed": 5,
+      "path": "evidence/buffered-cost/admission/result.json",
+      "sha256": "b6bc90333ed23e65666728af8670dcc243b984dccaf03ddbba30ec4dff31e2dd",
+      "total": 5
+    },
+    "cost": {
+      "passed": 8,
+      "path": "evidence/buffered-cost/result.json",
+      "sha256": "27b2891ff517a3f9a525a3602baabf7a3105c28381279561354589b830bf870f",
+      "total": 12,
+      "verdict": "FAIL"
+    }
+  },
+  "plan": "02-10"
+}
