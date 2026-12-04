@@ -1,0 +1,22 @@
+{
+  "archive_sha256": "90f486f274fe62ec031a252402bf250f18948b9f035edf03ba6b5570b6a84cee",
+  "boot_ids": {
+    "block1": "ad2cb57a-ffb5-4faf-9144-f27105e1e340"
+  },
+  "calibration": {
+    "effective_margin_ms": 24.989250000000055,
+    "observer_p95_ms": 0.45783,
+    "paired_instrument_medians_ms": {
+      "A-fast": -0.11445900000000009,
+      "A-legacy": -6.481354499999995,
+      "D-fast": 1.3998749999999944,
+      "D-legacy": 12.494625000000028
+    },
+    "precision_ms": 12.494625000000028,
+    "preflight_archive_sha256": "90f486f274fe62ec031a252402bf250f18948b9f035edf03ba6b5570b6a84cee",
+    "wall_alignment_ms": 1.001707
+  },
+  "decision": "calibration",
+  "registration_sha256": "c15fde1bfc90156919acfa9748f1a5cf69e7f4a3b45630e9e9e5b655dcf54357",
+  "slots_verified": 17
+}
