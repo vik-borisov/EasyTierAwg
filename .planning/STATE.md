@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-04T15:11:56.000Z"
+status: executing
+last_updated: "2026-12-04T15:24:57.245Z"
 last_activity: 2026-12-04
-last_activity_desc: Проверены 64 передачи 02-09 и зафиксирована ветвь остановки 02-10 до повторной приёмки.
-state_head: 61e007a43d584c6b224b4cbdb5035c43a6a9de41
+last_activity_desc: Подготовлен и проверен план 02-11. В него включены границы чтения CPU-часов и отдельные замеры операций подготовки HPKE.
+state_head: f5d90d66553392b270c28159e54075ed662513a4
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 15
+  total_plans: 16
   completed_plans: 14
   percent: 25
-stopped_at: 02-09 дал inconclusive при 61 пригодном хронометраже из 64. В 02-10 допуск новой сборки и бюджетные серии имеют статус not_run.
+stopped_at: План 02-11 готов к пилоту из 16 передач на чистом стенде.
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: 10 of 10 — решение о повторной приёмке
-Status: Verifying
-Last activity: 2026-12-04 — пересчитаны обе VM 02-09 и решение 02-10.
+Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
+Plan: 11 of 11 — измерения операций подготовки HPKE
+Status: Ready to execute
+Last activity: 2026-12-04 — GSD проверил план 02-11 для пилота и двух основных серий.
 
 Progress: [███░░░░░░░] 25%
 
