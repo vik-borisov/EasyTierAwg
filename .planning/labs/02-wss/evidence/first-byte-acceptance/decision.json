@@ -1,0 +1,49 @@
+{
+  "plan": "02-08",
+  "recorded_on": "2026-12-04",
+  "decision": "stop_before_acceptance",
+  "historical_measurement": {
+    "diagnosis": {
+      "path": "../first-byte/result.json",
+      "sha256": "c9e7fdeeaf956e4a3cb86e154c6cde9d6cc8a8575b5bbc5c181c4b3537a5c04d",
+      "control_decision": "inconclusive",
+      "wire_interval": "tcp_ack_to_clienthello_start"
+    },
+    "cost": {
+      "path": "../buffered-cost/result.json",
+      "sha256": "27b2891ff517a3f9a525a3602baabf7a3105c28381279561354589b830bf870f",
+      "verifier": "../../bench/buffered-cost/verify.py",
+      "verdict": "fail",
+      "checks_passed": 8,
+      "checks_total": 12
+    },
+    "admission": {
+      "path": "../buffered-cost/admission/result.json",
+      "sha256": "b6bc90333ed23e65666728af8670dcc243b984dccaf03ddbba30ec4dff31e2dd",
+      "checks_passed": 5,
+      "checks_total": 5
+    }
+  },
+  "client_probe": {
+    "path": "../first-byte/client-probe/result.json",
+    "sha256": "c3e90457f902953fcf17c1f70355bad48872cf7fc5c7729677c6afd58557bd77",
+    "core_sha256": "cd7369874c5cfcfabc8e81d0116aee26d3f295af05c24806b5ea715fa30ab19e",
+    "verifier": "../../bench/first-byte/client-probe/verify.py",
+    "decision": "identified",
+    "stage": "connect_constructor",
+    "operation": "tokio_rustls::TlsConnector::connect before awaiting its future",
+    "slots_verified": 32
+  },
+  "correction": {
+    "status": "not_run",
+    "reason": "The experiments bound the regression to the synchronous TLS client constructor. There is no measurement of the operations inside that constructor to select a patch and test its expected effect.",
+    "accepted_core_sha256": null
+  },
+  "admission": "not_run",
+  "cost": {
+    "main": "not_run",
+    "replay": "not_run"
+  },
+  "delivery": "unmeasured",
+  "WSS-01": "open"
+}

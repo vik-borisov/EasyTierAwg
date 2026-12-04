@@ -65,10 +65,10 @@
 - [x] 02-06 — [Бюджеты WSS с буфером 16 КиБ и повторная проверка допуска](phases/02-ustoychivost-wss/02-06-SUMMARY.md). Допуск подтверждён, бюджет p95 нарушен.
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 02-07 — [Диагностика задержки первого полезного байта WSS](phases/02-ustoychivost-wss/02-07-PLAN.md).
+- [x] 02-07 — [Диагностика задержки первого полезного байта WSS](phases/02-ustoychivost-wss/02-07-SUMMARY.md). Подтверждена задержка при синхронном создании клиентского состояния TLS.
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 02-08 — [Проверка исправления задержки и повторная приёмка WSS](phases/02-ustoychivost-wss/02-08-PLAN.md).
+- [x] 02-08 — [Проверка исправления задержки и повторная приёмка WSS](phases/02-ustoychivost-wss/02-08-SUMMARY.md). Остановка по результатам диагностики. Бюджет и WSS-01 не приняты.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -116,7 +116,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 5/8 | In Progress | — |
+| 2. Устойчивость WSS | 7/8 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 

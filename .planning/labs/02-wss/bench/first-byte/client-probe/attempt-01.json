@@ -1,0 +1,11 @@
+{
+  "status": "failed_before_compilation",
+  "stage": "nested_builder_input_validation",
+  "error": "KeyError: bench/socket-profile/control/server-buffer.patch",
+  "compiler_started": false,
+  "native_build_directory_created": false,
+  "tool_failure_archive_id": "5d64094e2a2fafe1",
+  "explanation": "The reused outer buffer builder validated its native-only manifest after the server patch had already been appended. That patch belongs to the buffered parent manifest.",
+  "recovery": "Validate native and buffered parent inputs separately, then invoke the native builder once with both laboratory patches.",
+  "preserved_parent_core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294"
+}
