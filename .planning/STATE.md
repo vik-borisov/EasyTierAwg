@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-04T11:12:28Z"
+status: executing
+last_updated: "2026-12-04T11:42:45.491Z"
 last_activity: 2026-12-04
 last_activity_desc: План 02-05 подтвердил причину просадки WSS и эффект объединения записей перед TLS.
-state_head: e2f2f3174b4609b9635fb4c0d8b834efa1ae3893
+state_head: d520c95f5eac9221aae1046cfb1b1761638dccff
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 10
+  total_plans: 11
   completed_plans: 9
   percent: 25
-stopped_at: План 02-05 завершён. Причинный контроль подтвердил вклад дробления серверных TLS-записей. Для WSS-01 остаются полная проверка бюджета новой сборки и две серии доставки.
+stopped_at: Начат план 02-06. После проверки допуска точного ELF идут две серии проверки бюджета WSS с буфером 16 КиБ.
 ---
 
 # Project State
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: 5 of 5 — профиль операций на серверном сокете WSS
-Status: Verifying Phase 2
+Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
+Plan: 6 of 6 — бюджеты WSS с буфером 16 КиБ
+Status: Executing
 Last activity: 2026-12-04 — независимый пересчёт подтвердил результат причинного контроля.
 
 Progress: [███░░░░░░░] 25%
