@@ -30,7 +30,7 @@
 **Plans**: 3
 **Wave 1**
 - [ ] 01-01 — [Поднять inline-DPI и проверить маршрут, правила и пилотную пару](phases/01-ishodnaya-dostavka-i-metodika-izmereniy/01-01-PLAN.md).
-- [ ] 01-02 — [Пересчитать стоимость на исходных парах GSD 014](phases/01-ishodnaya-dostavka-i-metodika-izmereniy/01-02-PLAN.md).
+- [x] 01-02 — [Пересчитать стоимость на исходных парах GSD 014](phases/01-ishodnaya-dostavka-i-metodika-izmereniy/01-02-PLAN.md).
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-03 — [Измерить WSS, AWG и QUIC в двух блоках и проверить вывод по каждому](phases/01-ishodnaya-dostavka-i-metodika-izmereniy/01-03-PLAN.md).
@@ -83,7 +83,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Исходная доставка и методика измерений | 0/3 | Ready to execute | — |
+| 1. Исходная доставка и методика измерений | 1/3 | Ready to execute | — |
 | 2. Устойчивость WSS | 0/0 | Not started | — |
 | 3. Устойчивость AWG | 0/0 | Not started | — |
 | 4. Устойчивость QUIC | 0/0 | Not started | — |
