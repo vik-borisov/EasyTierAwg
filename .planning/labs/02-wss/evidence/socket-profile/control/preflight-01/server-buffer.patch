@@ -1,0 +1,38 @@
+diff --git a/easytier/src/tunnel/websocket.rs b/easytier/src/tunnel/websocket.rs
+--- a/easytier/src/tunnel/websocket.rs
++++ b/easytier/src/tunnel/websocket.rs
+@@ -175,5 +175,29 @@
+-    let local_addr = stream.local_addr()?;
+-    let peer_addr = stream.peer_addr()?;
+-    let stream = server.accept(stream, local_addr, peer_addr).await?;
+-    finish_server_upgrade(stream, local_url, peer_addr).await
+-}
++    let local_addr = stream.local_addr()?;
++    let peer_addr = stream.peer_addr()?;
++    let stream = server.accept(stream, local_addr, peer_addr).await?;
++    let write_buffer_capacity =
++        match std::env::var("EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER") {
++            Err(std::env::VarError::NotPresent) => 0,
++            Ok(value) if value == "off" => 0,
++            Ok(value) if value == "16384" => 16 * 1024,
++            _ => {
++                return Err(anyhow::anyhow!(
++                    "EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER accepts only off or 16384"
++                )
++                .into());
++            }
++        };
++    tracing::info!(
++        "wss_server_write_buffer={write_buffer_capacity} role=server local_addr={local_addr} peer_addr={peer_addr}"
++    );
++    if write_buffer_capacity == 0 {
++        finish_server_upgrade(stream, local_url, peer_addr).await
++    } else {
++        finish_server_upgrade(
++            tokio::io::BufWriter::with_capacity(write_buffer_capacity, stream),
++            local_url,
++            peer_addr,
++        )
++        .await
++    }
++}

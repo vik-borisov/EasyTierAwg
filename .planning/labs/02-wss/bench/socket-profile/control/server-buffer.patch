@@ -1,0 +1,95 @@
+diff --git a/easytier/src/tunnel/websocket.rs b/easytier/src/tunnel/websocket.rs
+--- a/easytier/src/tunnel/websocket.rs
++++ b/easytier/src/tunnel/websocket.rs
+@@ -166,30 +166,61 @@
+-    finish_server_upgrade(stream, local_url, peer_addr).await
+-}
+-
+-#[cfg(feature = "wss-ech-server-lab")]
+-pub(crate) async fn upgrade_ech_accepted<S: VirtualTcpSocket>(
+-    stream: S,
+-    local_url: url::Url,
+-    server: super::wss_ech_server::EchServer,
+-) -> Result<Box<dyn Tunnel>, TunnelError> {
+-    let local_addr = stream.local_addr()?;
+-    let peer_addr = stream.peer_addr()?;
+-    let stream = server.accept(stream, local_addr, peer_addr).await?;
+-    finish_server_upgrade(stream, local_url, peer_addr).await
+-}
+-
+-async fn finish_server_upgrade<S>(
+-    stream: S,
+-    local_url: url::Url,
+-    peer_addr: SocketAddr,
+-) -> Result<Box<dyn Tunnel>, TunnelError>
+-where
+-    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+-{
+-    let mut remote_url = socket_url(local_url.scheme(), peer_addr);
+-    let (request, stream) = ServerBuilder::new()
+-        .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
+-        .max_headers(128)
+-        .accept(stream)
+-        .await
+-        .map_err(websocket_error)?;
++    finish_server_upgrade(stream, local_url, peer_addr, false).await
++}
++
++#[cfg(feature = "wss-ech-server-lab")]
++pub(crate) async fn upgrade_ech_accepted<S: VirtualTcpSocket>(
++    stream: S,
++    local_url: url::Url,
++    server: super::wss_ech_server::EchServer,
++) -> Result<Box<dyn Tunnel>, TunnelError> {
++    let local_addr = stream.local_addr()?;
++    let peer_addr = stream.peer_addr()?;
++    let stream = server.accept(stream, local_addr, peer_addr).await?;
++    let write_buffer_capacity =
++        match std::env::var("EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER") {
++            Err(std::env::VarError::NotPresent) => 0,
++            Ok(value) if value == "off" => 0,
++            Ok(value) if value == "16384" => 16 * 1024,
++            _ => {
++                return Err(anyhow::anyhow!(
++                    "EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER accepts only off or 16384"
++                )
++                .into());
++            }
++        };
++    tracing::info!(
++        "wss_server_write_buffer={write_buffer_capacity} role=server local_addr={local_addr} peer_addr={peer_addr}"
++    );
++    if write_buffer_capacity == 0 {
++        finish_server_upgrade(stream, local_url, peer_addr, false).await
++    } else {
++        finish_server_upgrade(
++            tokio::io::BufWriter::with_capacity(write_buffer_capacity, stream),
++            local_url,
++            peer_addr,
++            true,
++        )
++        .await
++    }
++}
++
++async fn finish_server_upgrade<S>(
++    stream: S,
++    local_url: url::Url,
++    peer_addr: SocketAddr,
++    flush_upgrade: bool,
++) -> Result<Box<dyn Tunnel>, TunnelError>
++where
++    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
++{
++    let mut remote_url = socket_url(local_url.scheme(), peer_addr);
++    let (request, mut stream) = ServerBuilder::new()
++        .limits(Limits::default().max_payload_len(Some(MAX_HOST_TUNNEL_PAYLOAD_LEN)))
++        .max_headers(128)
++        .accept(stream)
++        .await
++        .map_err(websocket_error)?;
++    if flush_upgrade {
++        tokio::io::AsyncWriteExt::flush(stream.get_mut())
++            .await
++            .map_err(websocket_error)?;
++    }

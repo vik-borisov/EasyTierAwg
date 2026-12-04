@@ -1,0 +1,62 @@
+{
+  "boringssl": {
+    "crypto_sha256": "496be9baaefa66a9ecc78c6993699b0ba2cb66162481537096af2d9a000f02eb",
+    "ssl_sha256": "f61f855ca7d66b7f5c7e0ee23b94a7bbe98dccd082c2435bda62cf2e42746b2f"
+  },
+  "build_elapsed_seconds": 299.9778885,
+  "build_log_sha256": "9a5683c577fef398d9412f20d2f7dbaefbefa567b30607dd8dd4d0e2d1a347ca",
+  "builder_sha256": "50481bf6914293dae4ab8e902b56e863923ba9490402b1c7110346380808dedc",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_configs_sha256": {
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml": "b9c1ae29eb47569e44d0ee52a5584f9881519fd51063fd0a514f733e95fd0f49",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml": "4a732a1d8c2fef676ef7934757af3f3512e7c1601c4ae36b87a9ab7f93c943e4",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2"
+  },
+  "cargo_lock_sha256": "b902938da28da10ba8da2a26b1efb0b8226de4e8751b0e11b3e44f79fcc47d4b",
+  "causal_control": {
+    "accepted_input_core_sha256": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620",
+    "disabled": {
+      "environment": [
+        "absent",
+        "off"
+      ],
+      "logged_capacity": 0
+    },
+    "enabled": {
+      "environment": "16384",
+      "logged_capacity": 16384
+    },
+    "environment": "EASYTIER_LAB_WSS_SERVER_WRITE_BUFFER",
+    "invalid_value": "reject after ECH acceptance and before WebSocket Upgrade",
+    "marker": "wss_server_write_buffer=<0|16384> role=server local_addr=... peer_addr=...",
+    "scope": "accepted native ECH server plaintext writes"
+  },
+  "executables": {
+    "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "easytier-core": "a026879440d64be3b020d684d0e274447a691b6a95c3cd31efa3847c7e112fac"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "wss-ech-lab",
+    "wss-ech-server-lab"
+  ],
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "locked": true,
+  "native_builder_sha256": "fc31476418490a89d17efa495355b1ba36ccf00083d0655c4ebda4dcf58563bd",
+  "offline": true,
+  "patched_websocket_sha256": "9454475e81e24eb26b68d9359cf9617be51115902472398392c265bac39f04b2",
+  "patches_sha256": {
+    "bench/socket-profile/control/server-buffer.patch": "9545f888992e09cce5bbff4e064f8982ca1bef127e355f405424fea77c3c7719",
+    "client/native-client.patch": "25d2a39b27ce56f298ad7465ff0ff57740738f246165e88ee939870f0d4d3986",
+    "dependencies.patch": "c226e94b0b810754967bc89fa41d70db27fd0e84dc6197f05dd87c64e162df5e",
+    "server/integration.patch": "f863098a5c504462bfff191c061b2c227b2b3f6076a8ae6b22718a83ca79cee3",
+    "server/wss_ech_server.rs": "bed029eb601b7df5fac029a1b0b4c6eede4ef6ac37f8adc2c5b035fea0c037c4"
+  },
+  "profile": "release",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "zig": "0.14.1"
+}

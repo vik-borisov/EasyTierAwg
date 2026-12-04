@@ -8,7 +8,6 @@ from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
 import re
-import statistics
 import struct
 import sys
 
@@ -20,8 +19,6 @@ spec.loader.exec_module(diag)
 require = diag.require
 read = diag.read
 
-SCALAR = {"read": "receive", "recvfrom": "receive", "write": "send", "sendto": "send"}
-VECTORED = {"readv": "receive", "recvmsg": "receive", "writev": "send", "sendmsg": "send"}
 GIB = 1024 ** 3
 EVENT = struct.Struct("<IB3xii")
 NAMES = {1: "sendto", 2: "sendto", 3: "recvfrom", 4: "recvfrom"}
@@ -187,11 +184,25 @@ def verify_schedule(reg):
         require(orders == expected, "unbalanced orders")
 
 
+def load_driver(path):
+    """The laboratory drivers decorate a module named host. Isolate that module per experiment."""
+    search_path = sys.path.copy()
+    existing = sys.modules.pop("host", None)
+    spec = spec_from_file_location("wss_measurement_driver", path)
+    driver = module_from_spec(spec)
+    try:
+        spec.loader.exec_module(driver)
+    finally:
+        sys.path[:] = search_path
+        sys.modules.pop("host", None)
+        if existing is not None:
+            sys.modules["host"] = existing
+    return driver
+
+
 def verify_inputs(reg):
     verify_schedule(reg)
-    spec = spec_from_file_location("socket_profile_host", HERE / "host.py")
-    driver = module_from_spec(spec)
-    spec.loader.exec_module(driver)
+    driver = load_driver(HERE / "host.py")
     old = WSS / "evidence/cost-diagnosis"
     prior = read(old / "registration.json")
     require(diag.file_digest(old / "result.json") == reg["prior_diagnosis_sha256"] == OLD_RESULT,
@@ -313,7 +324,7 @@ def block_report(raw, reg, reg_hash, block, modes=("B", "C"), verify_slot=diag.v
                     require((folder / name).is_file() == is_profile, "timed and traced slots mixed")
                 if is_profile:
                     value["server_io"], histograms[slot["mode"]] = verify_trace(folder, row, value, reg)
-                    if not reg["preflight"]:
+                    if not reg["preflight"] or modes == ("C", "D"):
                         sends = histograms[slot["mode"]]["sendto"]
                         value["server_io"]["positive_full_sendto_by_size"] = {
                             str(n): sends[n, n] for n in (24, 26)}

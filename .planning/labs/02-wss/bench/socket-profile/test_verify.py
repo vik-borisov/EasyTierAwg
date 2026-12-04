@@ -137,15 +137,24 @@ def test_control_gates():
 
 def test_control_archive(root):
     reg = verify.read(root / "registration.json")
-    control.verify_inputs(reg, verify.WSS / "evidence/socket-profile")
+    control.verify_inputs(reg, verify.WSS / "evidence/socket-profile", root)
     with verify.diag.evidence_directory(root) as raw:
         verify.diag.verify_files(raw, verify.read(raw / "manifest.json")["sha256"])
         slot = next(s for s in reg["schedule"]["block1"] if s["kind"] == "profile" and s["mode"] == "D")
         evidence = raw / "block1/evidence"
         with tempfile.TemporaryDirectory() as work:
-            folder = Path(work) / slot["id"]
-            shutil.copytree(evidence / "slots" / slot["id"], folder)
-            run = lambda: control.verify_slot(folder, slot, reg, evidence)
+            source = evidence / "slots" / slot["id"]
+            if verify.read(source / "row.json")["ok"] is False:
+                assert reg["preflight"]
+                copy = Path(work) / "block1/evidence"
+                shutil.copytree(evidence, copy)
+                folder = copy / "slots" / slot["id"]
+                reg_hash = verify.diag.file_digest(root / "registration.json")
+                run = lambda: control.preflight_report(Path(work), reg, reg_hash)
+            else:
+                folder = Path(work) / slot["id"]
+                shutil.copytree(source, folder)
+                run = lambda: control.verify_slot(folder, slot, reg, evidence)
             run()
             path = folder / "processes.json"
             proof = verify.read(path)

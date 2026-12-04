@@ -1,0 +1,31 @@
+{
+  "C": {
+    "accepted": true,
+    "each_direction_bytes": 262144,
+    "tls": {
+      "cipher_suite": "0x1302",
+      "version": "TLS1.3"
+    },
+    "trace_verified": true
+  },
+  "D": {
+    "accepted_ech_pairs": [
+      [
+        "192.0.2.2:4433",
+        "192.0.2.1:45965"
+      ],
+      [
+        "192.0.2.3:4433",
+        "192.0.2.1:33567"
+      ]
+    ],
+    "server_buffer_bytes": 16384,
+    "stage": "overlay-admission",
+    "timing_class": "unavailable",
+    "tun_transfer_started": false,
+    "tunnels": []
+  },
+  "archive_sha256": "ab1305d9e9168a69be50f15bbeae665abb6342e6a8ea46d9cc5f6f91eedc207f",
+  "full_series_eligible": false,
+  "registration_sha256": "8c230f5d1be54b50fff0164cd130cfd22c23e2fe49c084353a9222c9a13b9007"
+}
