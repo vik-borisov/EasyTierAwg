@@ -1,0 +1,12 @@
+running 10 tests
+test socket::udp::tests::udp_layer_routes_unclaimed_easy_tier_shaped_wireguard_packet_to_wireguard_session ... ok
+test socket::udp::tests::udp_layer_accepts_unclaimed_easy_tier_shaped_wireguard_packet_when_enabled ... ok
+test socket::udp::tests::udp_layer_drops_oversized_datagram_without_stopping_portable_socket ... ok
+test socket::udp::tests::udp_layer_pre_enabled_classified_accept_queues_first_packet ... ok
+test socket::udp::tests::udp_layer_routes_wireguard_packets_to_registered_wireguard_session ... ok
+test socket::udp::tests::udp_layer_routes_quic_like_easytier_packet_to_existing_quic_session ... ok
+test socket::udp::tests::udp_layer_keeps_easy_tier_syn_out_of_wireguard_session ... ok
+test socket::udp::tests::udp_layer_drops_unknown_datagram_instead_of_creating_session ... ok
+test socket::udp::tests::udp_layer_drops_malformed_quic_like_datagrams_instead_of_creating_session ... ok
+test socket::udp::tests::udp_layer_routes_claimed_easy_tier_data_to_mux_before_wireguard_session ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1074 filtered out; finished in 0.12s

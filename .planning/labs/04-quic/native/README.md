@@ -30,6 +30,13 @@ python3 -B .planning/labs/04-quic/native/interop/check_demux.py "$WORK" \
   --first-pilot .planning/labs/04-quic/measure/evidence/attempt-01/pilot --output "$WORK/demux.json"
 ```
 
+На хосте также прошли все 10 существующих тестов группы `udp_layer_` при стандартном наборе фич `easytier-core`. Они проверяют маршрутизацию уже открытой QUIC-сессии, WireGuard, некорректные датаграммы и UDP-сессии EasyTier. [Вывод тестов](interop/udp-tests.txt)
+
+```sh
+cargo +1.95.0 --config "$OFFLINE" test --locked --offline --jobs 2 \
+  --manifest-path "$WORK/src/Cargo.toml" --target-dir "$WORK/host-tests" -p easytier-core --lib udp_layer_
+```
+
 ## Независимая совместимость
 
 Соберите локальный стендовый peer из той же частной копии quinn-proto. Проба импортирует из подготовленного EasyTier выбор версии и транспортные параметры. Для независимого обмена обеим сторонам выдаётся временный лабораторный CA, с которым проверяется сертификат имени `dpi008.lab.test`. Переменная `AIO_PYTHON` указывает на Python с зафиксированным окружением aioquic 1.3.0 из GSD-008. [Окружение](../../../spikes/008-http3-quic-versions/README.md)
