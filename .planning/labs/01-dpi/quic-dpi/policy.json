@@ -1,0 +1,13 @@
+{
+  "rule_id": "ndpi-4.2-quic-dpi-v1",
+  "target_protocol": "QUIC",
+  "accepted_confidence": ["DPI"],
+  "accepted_confidence_id": 4,
+  "package_version": "4.2-2.1build1",
+  "queue": 1,
+  "observation": "IPv4 UDP inside the isolated laboratory namespace",
+  "detection": "Stock nDPI master or application protocol, without detection_giveup or port guessing",
+  "off": "accept",
+  "on_match": "drop",
+  "on_miss": "accept"
+}

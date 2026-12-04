@@ -1,0 +1,20 @@
+{
+  "accepted_confidence": [
+    "DPI"
+  ],
+  "accepted_confidence_id": 4,
+  "adapter_sha256": "7c0f915e8061c738446f3c63e3d543556a46979ed8d3bb6f30480ead69191f58",
+  "detection": "Stock nDPI master or application protocol, without detection_giveup or port guessing",
+  "engine": "nDPI",
+  "engine_version": "4.2.0",
+  "lib_sha256": "cae53d48d6b5dbba7e2a6c4f98ab4b948d53f1351063e0f80ae59178fb20bef4",
+  "observation": "IPv4 UDP inside the isolated laboratory namespace",
+  "off": "accept",
+  "on_match": "drop",
+  "on_miss": "accept",
+  "package_version": "4.2-2.1build1",
+  "policy_sha256": "de235a6e9a4eb11c4781046e917f8d19862abf7268e7b7dd35a1c89cb0d9784f",
+  "queue": 1,
+  "rule_id": "ndpi-4.2-quic-dpi-v1",
+  "target_protocol": "QUIC"
+}

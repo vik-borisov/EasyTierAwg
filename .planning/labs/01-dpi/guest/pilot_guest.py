@@ -181,6 +181,9 @@ def controls(case, names, work, keys, row):
     with ExitStack() as stack:
         if case == "wg-match":
             wgkeys = []
+            # The stock initiator starts when its interface and peer are configured.
+            # Its first datagram may precede the userspace ping result.
+            row["t0_ns"] = time.monotonic_ns()
             for index, ns in enumerate((ns_a, ns_b)):
                 private = CMD("wg", "genkey").stdout.strip()
                 public = subprocess.run(["wg", "pubkey"], input=private+"\n", check=True, capture_output=True,
@@ -197,7 +200,6 @@ def controls(case, names, work, keys, row):
                 endpoint = ["endpoint", f"{remote}:{port}"] if idx == 0 else []
                 CMD("wg", "set", "wgtest", "peer", wgkeys[1-idx], "allowed-ips", f"10.28.0.{2-idx}/32",
                     *endpoint, ns=ns)
-            row["t0_ns"] = time.monotonic_ns()
             reply = CMD("ping", "-n", "-c", "1", "-W", "3", "10.28.0.2", ns=ns_a, check=False, timeout=5)
             if reply.returncode not in (0, 1):
                 raise RuntimeError("wireguard control failed to start ping")

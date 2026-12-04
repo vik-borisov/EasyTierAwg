@@ -57,7 +57,11 @@ def probe(args):
             sock.connect((args.address, args.port))
             message = DNS_QUERY if args.case == "dns-pass" else DATAGRAM
             sock.send(message)
-            response = sock.recv(256)
+            try:
+                response = sock.recv(256)
+            except TimeoutError:
+                return {"delivered": False, "error_type": "TimeoutError", "query_hex": message.hex(),
+                        "bytes": 0}
             if args.case == "dns-pass":
                 if response != DNS_RESPONSE:
                     raise ValueError("unexpected DNS response for control.dpi.test")

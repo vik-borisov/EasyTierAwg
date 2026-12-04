@@ -1,0 +1,326 @@
+[
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-before-http-match-off",
+    "pair": "b1-quic-before-http-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-before-http-match-on",
+    "pair": "b1-quic-before-http-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-before-http-pass-off",
+    "pair": "b1-quic-before-http-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-before-http-pass-on",
+    "pair": "b1-quic-before-http-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-before-quic-match-off",
+    "pair": "b1-quic-before-quic-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-before-quic-match-on",
+    "pair": "b1-quic-before-quic-match",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-before-udp-pass-off",
+    "pair": "b1-quic-before-udp-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-before-udp-pass-on",
+    "pair": "b1-quic-before-udp-pass",
+    "position": "before",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-07-off",
+    "pair": "b1-quic-pair-07",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-07-on",
+    "pair": "b1-quic-pair-07",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-04-on",
+    "pair": "b1-quic-pair-04",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-04-off",
+    "pair": "b1-quic-pair-04",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-10-on",
+    "pair": "b1-quic-pair-10",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-10-off",
+    "pair": "b1-quic-pair-10",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-02-off",
+    "pair": "b1-quic-pair-02",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-02-on",
+    "pair": "b1-quic-pair-02",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-03-on",
+    "pair": "b1-quic-pair-03",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-03-off",
+    "pair": "b1-quic-pair-03",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-05-off",
+    "pair": "b1-quic-pair-05",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-05-on",
+    "pair": "b1-quic-pair-05",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-01-on",
+    "pair": "b1-quic-pair-01",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-01-off",
+    "pair": "b1-quic-pair-01",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-08-off",
+    "pair": "b1-quic-pair-08",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-08-on",
+    "pair": "b1-quic-pair-08",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-09-on",
+    "pair": "b1-quic-pair-09",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-09-off",
+    "pair": "b1-quic-pair-09",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-06-off",
+    "pair": "b1-quic-pair-06",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "overlay",
+    "id": "b1-quic-pair-06-on",
+    "pair": "b1-quic-pair-06",
+    "position": "measurement",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-after-http-match-off",
+    "pair": "b1-quic-after-http-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-match",
+    "id": "b1-quic-after-http-match-on",
+    "pair": "b1-quic-after-http-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-after-http-pass-off",
+    "pair": "b1-quic-after-http-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "http-pass",
+    "id": "b1-quic-after-http-pass-on",
+    "pair": "b1-quic-after-http-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-after-quic-match-off",
+    "pair": "b1-quic-after-quic-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "quic-match",
+    "id": "b1-quic-after-quic-match-on",
+    "pair": "b1-quic-after-quic-match",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "off",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-after-udp-pass-off",
+    "pair": "b1-quic-after-udp-pass",
+    "position": "after",
+    "protocol": "quic"
+  },
+  {
+    "arm": "on",
+    "block": 1,
+    "case": "udp-pass",
+    "id": "b1-quic-after-udp-pass-on",
+    "pair": "b1-quic-after-udp-pass",
+    "position": "after",
+    "protocol": "quic"
+  }
+]

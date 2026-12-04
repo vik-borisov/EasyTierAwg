@@ -1,0 +1,1 @@
+drop http any any -> any any (msg:"DPI lab HTTP control"; flow:to_server; http.uri; content:"/dpi-control/match"; bsize:18; sid:9901001; rev:1;)

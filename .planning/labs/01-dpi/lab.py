@@ -30,7 +30,11 @@ def sha(path):
     return digest.hexdigest()
 
 
-def pilot():
+def pilot(classifier="suricata"):
+    if classifier == "ndpi":
+        return [{"id": f"pilot-ndpi-quic-{arm}-{case}", "protocol": "quic", "arm": arm, "case": case,
+                 "pair": f"pilot-ndpi-quic-{case}"} for arm in ARMS
+                for case in ("http-match", "http-pass", *TARGETS["quic"], "overlay")]
     return [{"id": f"pilot-{proto}-{arm}-{case}", "protocol": proto, "arm": arm, "case": case,
              "pair": f"pilot-{proto}-{case}"}
             for proto, controls in TARGETS.items()
@@ -81,8 +85,19 @@ def stage(args, vm, work, rows):
     for name in ("core", "cli"):
         if sha(files[name]) != build["executables"]["easytier-" + name]:
             raise ValueError(f"SHA-256 mismatch: {name}")
-    inputs = {"source": REVISION, "build": build, "image_sha256": sha(args.base),
+    image_digest = sha(args.base)
+    if args.classifier == "ndpi":
+        other = HERE / "quic-dpi"
+        lock = json.loads(args.ndpi_provision.read_text())
+        if image_digest != lock["image_sha256"]:
+            raise ValueError("nDPI guest is not the registered image")
+        for name in ("ndpi_guest.py", "marker-only-off.rules", "marker-only-on.rules", "classifier-lock.json"):
+            files[name] = other / name
+        files["ndpi-provision.json"] = args.ndpi_provision
+    inputs = {"source": REVISION, "build": build, "image_sha256": image_digest,
               "staged_sha256": {name: sha(path) for name, path in files.items()}}
+    if args.classifier == "ndpi":
+        inputs.update(classifier="ndpi", ndpi_provision_sha256=sha(args.ndpi_provision))
     for name, path in files.items():
         shutil.copyfile(path, seed / name)
     for name, doc in (("schedule.json", rows), ("inputs.json", inputs)):
@@ -91,10 +106,14 @@ def stage(args, vm, work, rows):
     (seed / "meta-data").write_text(f"instance-id: dpi-phase1-{uuid.uuid4()}\n")
     (seed / "network-config").write_text("version: 2\nethernets: {}\n")
     (seed / "emit-evidence.py").write_text(vm.EMIT_EVIDENCE)
-    (seed / "runner.sh").write_text(vm.GUEST_SETUP + """test "$(uname -m)" = aarch64
+    setup = vm.GUEST_SETUP + """test "$(uname -m)" = aarch64
 cp /run/lab-seed/*.rules /run/lab-seed/schedule.json /run/lab-seed/inputs.json .
-exec /usr/bin/python3 -B -u pilot_guest.py
-""")
+"""
+    if args.classifier == "ndpi":
+        setup += "cp /run/lab-seed/{ndpi-provision,classifier-lock}.json .\nexec /usr/bin/python3 -B -u ndpi_guest.py\n"
+    else:
+        setup += "exec /usr/bin/python3 -B -u pilot_guest.py\n"
+    (seed / "runner.sh").write_text(setup)
     iso = work / "seed.iso"
     subprocess.run(["hdiutil", "makehybrid", "-quiet", "-iso", "-joliet", "-default-volume-name",
                     "CIDATA", "-o", str(iso), str(seed)], check=True)
@@ -107,11 +126,15 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--schedule", type=Path, help="frozen JSON list of id, pair, protocol, arm and case")
     parser.add_argument("--build-manifest", type=Path, default=BUILD)
+    parser.add_argument("--classifier", choices=("suricata", "ndpi"), default="suricata")
+    parser.add_argument("--ndpi-provision", type=Path, default=HERE / "quic-dpi/provision.json")
     parser.add_argument("--accelerator", choices=("hvf", "tcg"), default="hvf")
     parser.add_argument("--host-timeout", type=int, default=5400)
     args = parser.parse_args()
-    rows = json.loads(args.schedule.read_text()) if args.schedule else pilot()
+    rows = json.loads(args.schedule.read_text()) if args.schedule else pilot(args.classifier)
     validate_schedule(rows)
+    if args.classifier == "ndpi" and any(row["protocol"] != "quic" for row in rows):
+        parser.error("this nDPI profile measures QUIC only")
     with args.base.open("rb") as stream:
         if stream.read(4) != b"QFI\xfb":
             parser.error("--base requires an existing QCOW2 image")

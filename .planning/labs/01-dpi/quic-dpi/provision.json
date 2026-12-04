@@ -1,0 +1,99 @@
+{
+  "accepted_confidence": [
+    "DPI"
+  ],
+  "apt_origin": "https://ppa.launchpadcontent.net/oisf/suricata-stable/ubuntu",
+  "base_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "cloud_signer": "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81",
+  "engine_version": "4.2.0",
+  "guest": {
+    "adapter_sha256": "7c0f915e8061c738446f3c63e3d543556a46979ed8d3bb6f30480ead69191f58",
+    "config_sha256": "81556ec62c5cc8aee3aafd44d884e41fe7070927f70ef37fae224f0f67463f2a",
+    "engine_sha256": "2badab739b7a5c3087c383c5628120fb9e0012573cd4bbcf8989b992ac024d8a",
+    "lib_path": "/usr/lib/aarch64-linux-gnu/libndpi.so.4.2.0",
+    "lib_sha256": "cae53d48d6b5dbba7e2a6c4f98ab4b948d53f1351063e0f80ae59178fb20bef4",
+    "policy_sha256": "de235a6e9a4eb11c4781046e917f8d19862abf7268e7b7dd35a1c89cb0d9784f"
+  },
+  "h3_initial_sha256": "23a92eceea5eb820a5ada76131556f411441809b23afe4ce77d1bb0a65216b44",
+  "image_sha256": "079894087b0651f1d4b5a66dc995c3aede345b7a9a83176e838adcb0a0034047",
+  "native_probe": {
+    "off": [
+      {
+        "app_protocol": "QUIC",
+        "confidence": "DPI",
+        "master_protocol": "Unknown",
+        "verdict": "accept"
+      },
+      {
+        "app_protocol": "Unknown",
+        "confidence": "Unknown",
+        "master_protocol": "Unknown",
+        "verdict": "accept"
+      }
+    ],
+    "on": [
+      {
+        "app_protocol": "QUIC",
+        "confidence": "DPI",
+        "master_protocol": "Unknown",
+        "verdict": "drop"
+      },
+      {
+        "app_protocol": "Unknown",
+        "confidence": "Unknown",
+        "master_protocol": "Unknown",
+        "verdict": "accept"
+      }
+    ]
+  },
+  "oisf_signer": "B36FDAF2607E10E8FFA89E5E2BA9C98CCDF1E93A",
+  "package_version": "4.2-2.1build1",
+  "packages": {
+    "ethtool": {
+      "sha256": "76058f3471c407b6f916090319674382320a05cb2e2d75a53dcf6a8bdc5f96c6",
+      "version": "1:6.7-1build1"
+    },
+    "gcc": {
+      "sha256": "11dec7614bba0bd5b7cfad6a9890a4680dac5de6908ae625dd07105679bad67c",
+      "version": "4:13.2.0-7ubuntu1"
+    },
+    "libndpi-dev": {
+      "sha256": "a4b44c904b8aa7ad5b392acaaf484f8ed19ad28918c231ed29232dbe722d5f02",
+      "version": "4.2-2.1build1"
+    },
+    "libndpi4.2t64": {
+      "sha256": "7a967a4b9206d8472699a3bf7e7a642622c1b2e2093806fd7e210c2f2de68e76",
+      "version": "4.2-2.1build1"
+    },
+    "libnetfilter-queue-dev": {
+      "sha256": "df8b2fec818519995a747e33a2590026026127287cf690175e71d3dc31a59d6f",
+      "version": "1.0.5-4build1"
+    },
+    "libpcap-dev": {
+      "sha256": "43593f0741ecc65d5a7d1fa99ee97d80886b1280bfda84e0078eeee52e5ce410",
+      "version": "1.10.4-4.1ubuntu3.2"
+    },
+    "libssl-dev": {
+      "sha256": "41afe6daff79a70fc920829f5eff00e8e116c43905c7511d8649138a41c5433b",
+      "version": "3.0.13-0ubuntu3.18"
+    }
+  },
+  "parent_image_sha256": "c8a05d5f44fffdd7724b41f24a1e465dd812eae820609f192a34c0c65705bd9e",
+  "ppa_signer": "121504ADE276E141AD704A75AC10378CF205C960",
+  "rule_id": "ndpi-4.2-quic-dpi-v1",
+  "source": {
+    "files": {
+      "ndpi_4.2-2.1build1.debian.tar.xz": "dd9912e2f610cbf48bab82879fe23cb39e8a09ec6b64cd3beb8158233bafc87e",
+      "ndpi_4.2-2.1build1.dsc": "fd034cabddd7a17a2173196b9c79e2f5776c8e890a51fa965d1136c3446434b1",
+      "ndpi_4.2.orig.tar.gz": "e54ce8fe13adc5d747be7553513657fae78f796e0bd459e122c280cc06ce4daf"
+    },
+    "package": "ndpi",
+    "release_sha256": "26758a13cecfaff9ff274d31ea9a4633674a999bd130c09f6ecd66a4b8071184",
+    "sources_index_sha256": "796c4253df46fe9d0b468c5b18259f8d5172bf6c8b3b17451ba98ffc1781f682",
+    "version": "4.2-2.1build1"
+  },
+  "source_commit": "89d2ac5e371873c32c8acbd7a02170a99c39bb0c",
+  "source_sha256": "870d95ebbd083970da7b5d702fd8256d45745464d7e0a3bd0125fdab98e562bf",
+  "stage": "build",
+  "stock_ethtool": true
+}

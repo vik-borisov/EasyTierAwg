@@ -1,0 +1,13 @@
+{
+  "backend": "ndpi",
+  "original_registration_sha256": "78d1ae8321583dec14e70a45a28cefd15e18f7275586850d524c532b8b3295cb",
+  "profiles": [
+    "quic"
+  ],
+  "schema": 1,
+  "sha256": {
+    "block-1.json": "4d63a15d661db7fb038f1c6beb5f30dc5657393e547d2fe1b61412bf9320e9a1",
+    "block-2.json": "b6df157e2151145e51ae79a95962b238d460f3098ad1785a88415320a69538d5",
+    "classifier-lock.json": "b795678d11d7b850360d7e96073e438cc77727d87b436d6daaa62b56c8e5a181"
+  }
+}

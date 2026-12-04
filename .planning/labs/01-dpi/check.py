@@ -147,9 +147,9 @@ def verify_overlay(directory, row, endpoint):
     return finished[-1][1] <= t0 + DEADLINE
 
 
-def check_queue(directory):
-    before = read(directory / "queue-before.json")
-    after = read(directory / "queue-after.json")
+def check_queue(directory, name="queue"):
+    before = read(directory / f"{name}-before.json")
+    after = read(directory / f"{name}-after.json")
     require(after["forward_packets"] > before["forward_packets"], "no traffic through inline queue")
     for key in ("queue_dropped", "user_dropped"):
         require(after[key] == before[key] and before[key] >= 0, f"NFQUEUE lost packets: {key}")
@@ -220,14 +220,31 @@ def check_trial(directory, scheduled):
             "trial metadata differ from schedule")
     require(directory.name == row["id"], "trial id differs from directory")
     protocol, arm, case = row["protocol"], row["arm"], row["case"]
-    require(row["policy_sha256"] == hashlib.sha256(canonical(protocol, arm)).hexdigest(),
+    ndpi = row.get("classifier") == "ndpi"
+    rules = canonical(protocol, arm)
+    if ndpi:
+        require(protocol == "quic" and row["ndpi_arm"] == arm, "wrong secondary classifier profile")
+        rules = rules.splitlines(keepends=True)[0]
+    require(row["policy_sha256"] == hashlib.sha256(rules).hexdigest(),
             "observed policy differs from frozen bytes")
     check_queue(directory)
     app = read(directory / "endpoint.json")
     require(app == row["application"], "raw endpoint and trial disagree")
     require(type(app.get("delivered")) is bool, "missing application verdict")
     sid = 9901001 if case.startswith("http-") else SID[protocol]
-    wire = observe(directory, row, sid)
+    if ndpi and row["l4"] == "UDP":
+        from ndpi_evidence import observe as observe_ndpi
+        lock = read(HERE / "quic-dpi/classifier-lock.json")
+        require(row["adapter_sha256"] == lock["adapter_sha256"] and
+                row["ndpi_policy_sha256"] == lock["policy_sha256"], "wrong classifier adapter or policy")
+        check_queue(directory, "queue1")
+        wire = observe_ndpi(directory, row, lock)
+        rule_id = lock["rule_id"]
+    else:
+        if ndpi:
+            require(not (directory / "ndpi.jsonl").read_text().strip(), "unexpected UDP classifier on TCP probe")
+        wire = observe(directory, row, sid)
+        rule_id = sid
     require(not wire["unknown_reasons"], f"{case}/{arm}: unresolved evidence {wire['unknown_reasons']}")
     if case == "overlay":
         require(app["nonce"] == scheduled["pair"], "wrong registered payload identity")
@@ -251,7 +268,8 @@ def check_trial(directory, scheduled):
             check_control_delivery(case, app, protocol)
             require(wire["crossed"], f"{case}/{arm}: no corroborating two-sided capture")
     return {"id": row["id"], "protocol": protocol, "arm": arm, "case": case,
-            "delivered": delivered, **wire}
+            "delivered": delivered, "backend": "ndpi" if ndpi and row["l4"] == "UDP" else "suricata",
+            "rule_id": rule_id, **wire}
 
 
 def verify_inventory(schedule, row_ids):
@@ -287,11 +305,29 @@ def verify_run(root):
     require(schedules == read(root / "schedule.json") and manifest["inputs"] == read(root / "inputs.json"),
             "manifest disagrees with staged schedule or inputs")
     engine = manifest["engine"]
-    provision = read(HERE / "provision/provision.json")
+    ndpi = manifest["inputs"].get("classifier") == "ndpi"
+    provision_source = HERE / ("quic-dpi/provision.json" if ndpi else "provision/provision.json")
+    provision = read(provision_source)
     require(manifest["inputs"]["image_sha256"] == provision["image_sha256"] and
             engine["binary_sha256"] == provision["guest"]["engine_sha256"] and
             engine["stock_config_sha256"] == provision["guest"]["config_sha256"],
             "runtime differs from verified guest image or package")
+    if ndpi:
+        target = engine["ndpi"]
+        lock = read(HERE / "quic-dpi/classifier-lock.json")
+        require(provision["base_sha256"] == read(HERE / "provision/provision.json")["image_sha256"] and
+                target["binary_sha256"] == lock["adapter_sha256"] == provision["guest"]["adapter_sha256"] and
+                target["lib_sha256"] == lock["lib_sha256"] == provision["guest"]["lib_sha256"] and
+                target["version"] == lock["engine_version"] and target["lib_path"] == provision["guest"]["lib_path"] and
+                lock["target_protocol"] == "QUIC" and lock["accepted_confidence"] == ["DPI"] and
+                target["provision_sha256"] == manifest["inputs"]["ndpi_provision_sha256"] ==
+                file_digest(root / "ndpi-provision.json") == file_digest(provision_source),
+                "independent engine or matching policy differs from its registration")
+        require(lock["policy_sha256"] == file_digest(root / "policy.json") == target["policy_sha256"] and
+                manifest["inputs"]["staged_sha256"]["classifier-lock.json"] ==
+                target["classifier_lock_sha256"] == file_digest(root / "classifier-lock.json") ==
+                file_digest(HERE / "quic-dpi/classifier-lock.json"),
+                "installed nDPI policy or preregistration digest differs")
     require(engine["version"] == "8.0.8" and re.fullmatch(r"[a-f0-9]{64}", engine["binary_sha256"]),
             "missing pinned engine identity")
     require(engine["config_sha256"] == file_digest(root / "suricata.yaml"), "wrong IPS config hash")
@@ -306,22 +342,27 @@ def verify_run(root):
     return manifest
 
 
-def verify_pilot(root):
+def verify_pilot(root, protocols=None):
     with evidence_directory(root) as directory:
-        return verify_raw_pilot(directory)
+        return verify_raw_pilot(directory, protocols)
 
 
-def verify_raw_pilot(root):
+def verify_raw_pilot(root, protocols=None):
     schedules = verify_run(root)["schedule"]
-    expected = {(proto, arm, case) for proto, cases in CASES.items() for arm in ("off", "on")
+    profiles = set(CASES if protocols is None else protocols)
+    require(profiles and profiles <= CASES.keys(), "unknown or empty pilot profile")
+    schedules = [s for s in schedules if s["protocol"] in profiles]
+    expected = {(proto, arm, case) for proto, cases in CASES.items() if proto in profiles for arm in ("off", "on")
                 for case in ("http-match", "http-pass", *cases)}
-    expected.update({("wss", arm, "overlay") for arm in ("off", "on")})
+    overlay = "wss" if "wss" in profiles else "quic" if profiles == {"quic"} else None
+    expected.update({(overlay, arm, "overlay") for arm in ("off", "on")} if overlay else set())
     actual = Counter((s["protocol"], s["arm"], s["case"]) for s in schedules)
     require(actual == Counter(expected), "pilot lacks complete paired controls")
     trials = [check_trial(root / "trials" / item["id"], item) for item in schedules]
-    off = next(t for t in trials if t["case"] == "overlay" and t["arm"] == "off")
-    require(off["delivered"], "baseline OFF pilot failed")
-    return {"verified": True, "attempts": len(trials), "controls": len(trials)-2,
+    require(all(t["delivered"] for t in trials if t["case"] == "overlay" and t["arm"] == "off"),
+            "baseline OFF pilot failed")
+    return {"verified": True, "protocols": sorted(profiles), "attempts": len(trials),
+            "controls": sum(t["case"] != "overlay" for t in trials),
             "overlay": [t for t in trials if t["case"] == "overlay"]}
 
 
@@ -383,10 +424,18 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true")
     mode.add_argument("--controls", type=Path)
+    parser.add_argument("--profiles", nargs="+", choices=sorted(CASES), help="independently accepted pilot profiles")
     mode.add_argument("--pack", type=Path, help="directory containing a complete raw run")
     parser.add_argument("--output", type=Path, help="new directory for the losslessly verified archive")
     args = parser.parse_args()
     if bool(args.pack) != bool(args.output):
         parser.error("--pack requires --output")
-    result = pack(args.pack, args.output) if args.pack else self_test() if args.self_test else verify_pilot(args.controls)
+    if args.profiles and not args.controls:
+        parser.error("--profiles requires --controls")
+    if args.pack:
+        result = pack(args.pack, args.output)
+    elif args.self_test:
+        result = self_test()
+    else:
+        result = verify_pilot(args.controls, args.profiles)
     print(json.dumps(result, indent=2))
