@@ -1,0 +1,39 @@
+{
+  "verified": true,
+  "path": "open-veth",
+  "trials": [
+    {
+      "trial": "interop-baseline-valid",
+      "result": "admitted",
+      "ech_accepted_both": false,
+      "verified_bytes_per_direction": 262144
+    },
+    {
+      "trial": "interop-candidate-valid",
+      "result": "admitted",
+      "ech_accepted_both": true,
+      "verified_bytes_per_direction": 262144
+    },
+    {
+      "trial": "interop-candidate-wrong-ca",
+      "result": "rejected",
+      "endpoint_reason": "invalid peer certificate",
+      "ech_accepted_both": false,
+      "payload_bytes": 0
+    },
+    {
+      "trial": "interop-candidate-stale",
+      "result": "rejected",
+      "endpoint_reason": "ServerRejectedEncryptedClientHello",
+      "ech_accepted_both": false,
+      "payload_bytes": 0
+    },
+    {
+      "trial": "interop-candidate-wrong-peer",
+      "result": "rejected",
+      "endpoint_reason": "pinned remote static pubkey mismatch",
+      "ech_accepted_both": true,
+      "payload_bytes": 0
+    }
+  ]
+}

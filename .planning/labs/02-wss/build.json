@@ -1,0 +1,33 @@
+{
+  "boringssl": {
+    "crypto_sha256": "496be9baaefa66a9ecc78c6993699b0ba2cb66162481537096af2d9a000f02eb",
+    "ssl_sha256": "f61f855ca7d66b7f5c7e0ee23b94a7bbe98dccd082c2435bda62cf2e42746b2f"
+  },
+  "build_log_sha256": "4194a73806382b66e53d9c26843fd8540893f52cd5e5eef8712feae08f70dea5",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_lock_sha256": "b902938da28da10ba8da2a26b1efb0b8226de4e8751b0e11b3e44f79fcc47d4b",
+  "executables": {
+    "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "easytier-core": "8c9e987403fbc4c602f223a9df025f8ba3eefd06fa073ceef062c82c7bff5620"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "wss-ech-lab",
+    "wss-ech-server-lab"
+  ],
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "locked": true,
+  "offline": true,
+  "patches_sha256": {
+    "client/native-client.patch": "25d2a39b27ce56f298ad7465ff0ff57740738f246165e88ee939870f0d4d3986",
+    "dependencies.patch": "c226e94b0b810754967bc89fa41d70db27fd0e84dc6197f05dd87c64e162df5e",
+    "server/integration.patch": "f863098a5c504462bfff191c061b2c227b2b3f6076a8ae6b22718a83ca79cee3",
+    "server/wss_ech_server.rs": "bed029eb601b7df5fac029a1b0b4c6eede4ef6ac37f8adc2c5b035fea0c037c4"
+  },
+  "profile": "release",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl"
+}
