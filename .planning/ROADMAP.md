@@ -80,7 +80,7 @@
 - [x] 02-11 — [Измерены операции подготовки HPKE](phases/02-ustoychivost-wss/02-11-SUMMARY.md). Все 64 замера пригодны, задержка локализована в генерации временного ключа.
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 02-12 — [Сравнить первый и повторные вызовы генерации ключа HPKE и измерить RNG](phases/02-ustoychivost-wss/02-12-PLAN.md).
+- [x] 02-12 — [Измерен вклад RNG в первый вызов генерации ключа HPKE](phases/02-ustoychivost-wss/02-12-SUMMARY.md). Сошлись 64 процесса и 512 генераций, избыток локализован в `RAND_bytes`.
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
@@ -128,7 +128,7 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 10/12 | In Progress | — |
+| 2. Устойчивость WSS | 11/12 | In Progress | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 2/2 | In Progress | — |
 

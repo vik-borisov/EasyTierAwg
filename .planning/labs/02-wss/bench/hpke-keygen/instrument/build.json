@@ -1,0 +1,106 @@
+{
+  "build_elapsed_seconds": null,
+  "build_log_sha256": "3e51882b59b3b84cba2e4a5dc1e646dad2d54225f1058ef1849848f4dcd9225c",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_configs_sha256": {
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml": "b9c1ae29eb47569e44d0ee52a5584f9881519fd51063fd0a514f733e95fd0f49",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml": "4a732a1d8c2fef676ef7934757af3f3512e7c1601c4ae36b87a9ab7f93c943e4",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/provider-override.toml": "c513aa861bbfa5d716d735b527abec003fa35e725d41c56f96d6e70877776954",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2"
+  },
+  "cargo_toml_sha256": "55ed87db0452a28d67774a5da28cfdb78348ae43600be7bfd3c6bdc53ec2cf3f",
+  "clock_calibration": {
+    "arguments": [],
+    "build_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "command_sha256": "f6419e3bf1559bcff2b1e31a198c52a6f6f33557420db69412bd44a4bde96edd",
+    "counts": {
+      "compute": 8,
+      "fast": 128,
+      "sleep": 8
+    },
+    "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "native_clock_used_by": "EasyTier callback converted field-for-field into safe Rustls Snapshot; helper compiles identical source by path",
+    "requested_ns": 100000000,
+    "schema": 1,
+    "sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+    "snapshot_fields": [
+      "pid",
+      "mono_before_ns",
+      "cpu_ns",
+      "mono_after_ns",
+      "tid_before",
+      "tid_after",
+      "error_mask",
+      "mono_before_errno",
+      "cpu_errno",
+      "mono_after_errno"
+    ],
+    "source_sha256": "b63c842d766f76f8cd757c7c88691dfefdfe2b9a5592497858261e3329b7b824"
+  },
+  "executables": {
+    "hpke-keygen": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a"
+  },
+  "instrument_sources_sha256": {
+    "build.py": "dd0a0b486f749ea13d0337d2086e666da2b5345cbfd76e20180779b75283fbda",
+    "main.rs": "c27ce8e03d0eb884cc899b79716b646aea3520b7df4633c3f50a2be28dc58aab",
+    "native-clock.rs": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "prepare.py": "d7ec901711656eaa4ad109ecb3c52699675e3a7e97a3d6e71fbbe0b20df48f3a",
+    "profile-audit.py": "02bcd2df02550d17790c8e6d8998bcb6212b6b46d540f89bc1b7d5204c0ab2e2",
+    "rng.patch": "91216390add9a0300a7ce16f8c9f2b23113296b651255430284c14b665aa7058"
+  },
+  "interface": {
+    "argv": [
+      "--mode",
+      "K|R",
+      "--probe",
+      "off|on",
+      "--slot-id",
+      "ASCII",
+      "--wait-stdin"
+    ],
+    "calls": 8,
+    "probe": "string on|off",
+    "records": "in memory, output only after calls",
+    "rng_len": 32,
+    "same_elf_switch": true,
+    "schema": 1,
+    "startup": "argv/records/clocks only before t0; pre-main library startup unobserved",
+    "t1": "copy of end of first keygen, before result inspection/drop"
+  },
+  "locked": true,
+  "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+  "offline": true,
+  "parent_manifest_sha256": "8f6e4d90236c915a35663c0ceb73f27ff3632ca8d1ada542b023d8e27039f137",
+  "profile": {
+    "codegen_units": 1,
+    "lto": true,
+    "opt_level": 3,
+    "panic": "abort",
+    "strip": true
+  },
+  "public_artifacts_sha256": {
+    "Cargo.lock.diff": "76081026e11017111d595aae57de9881dac744ae3618fa2604a54573735e477b",
+    "Cargo.lock.instrument": "9ed471e9e8482d8704eb4d55984f16a396f542c1cd0b3536c1dbf29c1e93344e",
+    "Cargo.lock.parent": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+    "build-command.json": "3d4f25c1304cb4c48831e86c04b65ea007375d7744db377d6aceb9d9af5d2e59",
+    "cargo-tree.txt": "d759553a9fa5078598dc9bc8acb59eed9d02326c67436d5d4d384c325c673add",
+    "features.json": "1cc67dd2b8c25d208e1b247b367c939213e9ed93d914c708de91561068dfdd61",
+    "graph-delta.json": "e5bb66ac7ecefd1116959a3f3c8838260c559dd139a147eb22204af487e91fa3",
+    "parent-provider-build-output.txt": "faf8fd52acfbab89e07abd2e80e05ceff9ee5d039b9d6e1d2e3c896813c3dd89",
+    "profile-audit.json": "bce5f8116ffa729bf512357786c5dd0f5db6f382ca1fa6c6db1024940c88e983",
+    "provider-build-output.txt": "0b428bd7481d9bba51395cb1aa492bffbb72d085ac8e6d4fd2f2dba1957b9cd8",
+    "provider-source.json": "74e42a9396970a2ee235c33dc025af8db96d8911b916fb05266bddbcb703c9e2"
+  },
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "schema": 1,
+  "source_cargo_config_sha256": "1a988de08fe9e9a6a8c01886500956218afb4e3dc1559ef0915ea5fd9e3e8325",
+  "target": "aarch64-unknown-linux-musl",
+  "verification_recovery": {
+    "binary_recompiled": false,
+    "build_finish_line": "    Finished `release` profile [optimized] target(s) in 1m 08s",
+    "compiled_binary_sha256": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a",
+    "initial_builder_sha256": "62dcf78407a9113c32c103fb4c5d1b7de19f474a614da2771617dac6e2506da0",
+    "reason": "opaque Cargo profile hash differed across workspace graphs; effective Rust and native profiles independently verified",
+    "tool_archive_id": "3967f05d99a7ec40"
+  }
+}

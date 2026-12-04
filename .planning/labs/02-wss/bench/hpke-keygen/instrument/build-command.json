@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "--release",
+    "--jobs",
+    "4",
+    "--target",
+    "aarch64-unknown-linux-musl",
+    "--target-dir",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/target",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml",
+    "--config",
+    "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/provider-override.toml"
+  ],
+  "environment": {
+    "CARGO_HOME": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/cargo-home",
+    "RUSTUP_TOOLCHAIN": "1.95.0"
+  }
+}

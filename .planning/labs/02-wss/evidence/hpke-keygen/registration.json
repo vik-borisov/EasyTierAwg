@@ -1,0 +1,836 @@
+{
+  "accelerator": "hvf",
+  "analysis_rules": {
+    "calls_per_process": 8,
+    "control": "within each quartet and marker regime compare K and R control, first keygen and the full interval from immediately before the action to the first returned key",
+    "control_bytes": 32,
+    "groups_per_block": 8,
+    "interval_difference": "[left_low-right_high, left_high-right_low]",
+    "marker_effect": "median paired difference within quartet: K-on cold excess minus K-off cold excess",
+    "max_residual_share_exclusive": 0.25,
+    "max_total_time_change_ms_exclusive": 10,
+    "max_trace_interaction_ms_exclusive": 10,
+    "min_control_shift_ms": 50,
+    "min_rng_excess_ms": 50,
+    "min_rng_share": 0.75,
+    "min_untraced_excess_ms_exclusive": 50,
+    "pilot_groups": 4,
+    "rng_gate": "both VMs and all 64 processes; K-on RNG excess lower divided by maximum K-on/off excess upper, and maximum absolute residual divided by minimum K-on/off excess lower",
+    "unit": "one independent exec; call 1 minus the median of calls 2 through 8 on its original TID"
+  },
+  "base_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "build": {
+    "build_elapsed_seconds": null,
+    "build_log_sha256": "3e51882b59b3b84cba2e4a5dc1e646dad2d54225f1058ef1849848f4dcd9225c",
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "cargo_configs_sha256": {
+      "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml": "b9c1ae29eb47569e44d0ee52a5584f9881519fd51063fd0a514f733e95fd0f49",
+      "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml": "4a732a1d8c2fef676ef7934757af3f3512e7c1601c4ae36b87a9ab7f93c943e4",
+      "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/provider-override.toml": "c513aa861bbfa5d716d735b527abec003fa35e725d41c56f96d6e70877776954",
+      "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2"
+    },
+    "cargo_toml_sha256": "55ed87db0452a28d67774a5da28cfdb78348ae43600be7bfd3c6bdc53ec2cf3f",
+    "clock_calibration": {
+      "arguments": [],
+      "build_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command_sha256": "f6419e3bf1559bcff2b1e31a198c52a6f6f33557420db69412bd44a4bde96edd",
+      "counts": {
+        "compute": 8,
+        "fast": 128,
+        "sleep": 8
+      },
+      "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+      "native_clock_used_by": "EasyTier callback converted field-for-field into safe Rustls Snapshot; helper compiles identical source by path",
+      "requested_ns": 100000000,
+      "schema": 1,
+      "sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+      "snapshot_fields": [
+        "pid",
+        "mono_before_ns",
+        "cpu_ns",
+        "mono_after_ns",
+        "tid_before",
+        "tid_after",
+        "error_mask",
+        "mono_before_errno",
+        "cpu_errno",
+        "mono_after_errno"
+      ],
+      "source_sha256": "b63c842d766f76f8cd757c7c88691dfefdfe2b9a5592497858261e3329b7b824"
+    },
+    "executables": {
+      "hpke-keygen": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a"
+    },
+    "instrument_sources_sha256": {
+      "build.py": "dd0a0b486f749ea13d0337d2086e666da2b5345cbfd76e20180779b75283fbda",
+      "main.rs": "c27ce8e03d0eb884cc899b79716b646aea3520b7df4633c3f50a2be28dc58aab",
+      "native-clock.rs": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+      "prepare.py": "d7ec901711656eaa4ad109ecb3c52699675e3a7e97a3d6e71fbbe0b20df48f3a",
+      "profile-audit.py": "02bcd2df02550d17790c8e6d8998bcb6212b6b46d540f89bc1b7d5204c0ab2e2",
+      "rng.patch": "91216390add9a0300a7ce16f8c9f2b23113296b651255430284c14b665aa7058"
+    },
+    "interface": {
+      "argv": [
+        "--mode",
+        "K|R",
+        "--probe",
+        "off|on",
+        "--slot-id",
+        "ASCII",
+        "--wait-stdin"
+      ],
+      "calls": 8,
+      "probe": "string on|off",
+      "records": "in memory, output only after calls",
+      "rng_len": 32,
+      "same_elf_switch": true,
+      "schema": 1,
+      "startup": "argv/records/clocks only before t0; pre-main library startup unobserved",
+      "t1": "copy of end of first keygen, before result inspection/drop"
+    },
+    "locked": true,
+    "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+    "offline": true,
+    "parent_manifest_sha256": "8f6e4d90236c915a35663c0ceb73f27ff3632ca8d1ada542b023d8e27039f137",
+    "profile": {
+      "codegen_units": 1,
+      "lto": true,
+      "opt_level": 3,
+      "panic": "abort",
+      "strip": true
+    },
+    "public_artifacts_sha256": {
+      "Cargo.lock.diff": "76081026e11017111d595aae57de9881dac744ae3618fa2604a54573735e477b",
+      "Cargo.lock.instrument": "9ed471e9e8482d8704eb4d55984f16a396f542c1cd0b3536c1dbf29c1e93344e",
+      "Cargo.lock.parent": "32b433dea3f3fa0ee138c3be954f2bb8327810fad30fd2eb68745deb208f36d2",
+      "build-command.json": "3d4f25c1304cb4c48831e86c04b65ea007375d7744db377d6aceb9d9af5d2e59",
+      "cargo-tree.txt": "d759553a9fa5078598dc9bc8acb59eed9d02326c67436d5d4d384c325c673add",
+      "features.json": "1cc67dd2b8c25d208e1b247b367c939213e9ed93d914c708de91561068dfdd61",
+      "graph-delta.json": "e5bb66ac7ecefd1116959a3f3c8838260c559dd139a147eb22204af487e91fa3",
+      "parent-provider-build-output.txt": "faf8fd52acfbab89e07abd2e80e05ceff9ee5d039b9d6e1d2e3c896813c3dd89",
+      "profile-audit.json": "bce5f8116ffa729bf512357786c5dd0f5db6f382ca1fa6c6db1024940c88e983",
+      "provider-build-output.txt": "0b428bd7481d9bba51395cb1aa492bffbb72d085ac8e6d4fd2f2dba1957b9cd8",
+      "provider-source.json": "74e42a9396970a2ee235c33dc025af8db96d8911b916fb05266bddbcb703c9e2"
+    },
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "schema": 1,
+    "source_cargo_config_sha256": "1a988de08fe9e9a6a8c01886500956218afb4e3dc1559ef0915ea5fd9e3e8325",
+    "target": "aarch64-unknown-linux-musl",
+    "verification_recovery": {
+      "binary_recompiled": false,
+      "build_finish_line": "    Finished `release` profile [optimized] target(s) in 1m 08s",
+      "compiled_binary_sha256": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a",
+      "initial_builder_sha256": "62dcf78407a9113c32c103fb4c5d1b7de19f474a614da2771617dac6e2506da0",
+      "reason": "opaque Cargo profile hash differed across workspace graphs; effective Rust and native profiles independently verified",
+      "tool_archive_id": "3967f05d99a7ec40"
+    }
+  },
+  "build_receipt_sha256": "488f6f5a9ac02302f99013158016507597ae362209cfe66043726ac32f133f96",
+  "clock_rules": {
+    "compute_min_median_cpu_share_lower": 0.9,
+    "compute_per_phase": 8,
+    "control_interval_ns": 100000000,
+    "cpu_bounds": "max(0, cpu_delta - tolerance), cpu_delta + tolerance",
+    "cpu_gate": "same native TID, all clock reads valid, monotonic boundaries in order, and 0 <= cpu_delta <= wall_high + tolerance",
+    "fast_pairs_per_phase": 128,
+    "main_tolerance": "max(pilot_tolerance_ns, block_tolerance_ns)",
+    "max_tolerance_ns_exclusive": 1000000,
+    "outside_cpu_bounds": "max(0, wall_low - cpu_high), max(0, wall_high - cpu_low)",
+    "phases": [
+      "before",
+      "after"
+    ],
+    "resolution_multiplier": 2,
+    "sleep_max_median_cpu_share_upper": 0.1,
+    "sleep_per_phase": 8,
+    "tolerance_formula": "max(2 * (resolution_mono + resolution_cpu), 0, maximum CPU - wall_high among the independent compute controls in both calibration windows)",
+    "wall_bounds": "max(0, end.before - start.after), end.after - start.before"
+  },
+  "executables": {
+    "clock-calibration": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+    "hpke-keygen": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a"
+  },
+  "external_nic": false,
+  "guest_scripts_sha256": {
+    "run_lab.py": "771a9e2328f593556033816b6cf637c3115ceef778b8ea5ec60c3ee83f2400f0",
+    "runner.sh": "3fd33b0813fce6940ae5b6b67c88fb21bedd92ce8d3c30dde667d1d88f155f57"
+  },
+  "host_scripts_sha256": {
+    "archive_check.py": "03d0052c8e85468e74ab4e46378a64117e44ed19401de10d68739abb83c598ca",
+    "clean_cost.py": "9d8fb53333c0cf4f96c80e93c793a70d3d818b61564d8eb4a5dd66fd71447eb9",
+    "diagnose_host.py": "cceafe08e854fcc99437d725d83cec892289cc0e816ea7a51c1194dccf3b4e73",
+    "historic_vm.py": "8303add5dcee26d310ed325cb9c156889935d280ec226bacf89d4cfde95ed247",
+    "host.py": "cda5b8fd91d7e7b2c877096bd9d38d4e9eab504b33ea37a9b924b74edf485314",
+    "vm.py": "8af612e4e74ef1e1ad8707dc8853adcbde111a9702a804af5802104c55bfe972"
+  },
+  "pilot": {
+    "archive_sha256": "914be9c026e642755c9e9a3522c5638f050b0d403863a54fb57f1b3e18ef4290",
+    "registration_sha256": "a0d4fd5ff7ac705721062723a5580f18fb79cc7ee1ba69f4c9286a611621f1c0",
+    "result_sha256": "697f712cf5ee1d037d535fc13d7b8c374dff6a5cd9d0f11662336be945164476",
+    "tolerance_ns": 4
+  },
+  "preflight": false,
+  "prior_hpke_setup_sha256": {
+    "raw.tar.gz": "0ffe48a643d8f0e7be40b38d8c3c1d974bfd7cd4ca5ffb5d24ee47d65d3b6b2f",
+    "registration.json": "9302271369bfd26e467f917e2f1dcb2a1c2ac63f77e14eedaa9758c161ebcc51",
+    "result.json": "0f6cc7b61f9305b0d3d49ad92c174cad1d62c20933e0d18e13c8a6a1806bf93f"
+  },
+  "ram_mib": 4096,
+  "schedule": {
+    "block1": [
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 1,
+        "id": "block1-keygen-01-1-R-off",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 1,
+        "id": "block1-keygen-01-2-K-on",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 1,
+        "id": "block1-keygen-01-3-K-off",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 1,
+        "id": "block1-keygen-01-4-R-on",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 2,
+        "id": "block1-keygen-02-1-R-off",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 2,
+        "id": "block1-keygen-02-2-K-on",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 2,
+        "id": "block1-keygen-02-3-K-off",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 2,
+        "id": "block1-keygen-02-4-R-on",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 3,
+        "id": "block1-keygen-03-1-R-on",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 3,
+        "id": "block1-keygen-03-2-K-off",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 3,
+        "id": "block1-keygen-03-3-K-on",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 3,
+        "id": "block1-keygen-03-4-R-off",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 4,
+        "id": "block1-keygen-04-1-K-off",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 4,
+        "id": "block1-keygen-04-2-R-off",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 4,
+        "id": "block1-keygen-04-3-R-on",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 4,
+        "id": "block1-keygen-04-4-K-on",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 5,
+        "id": "block1-keygen-05-1-R-on",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 5,
+        "id": "block1-keygen-05-2-K-off",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 5,
+        "id": "block1-keygen-05-3-K-on",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 5,
+        "id": "block1-keygen-05-4-R-off",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 6,
+        "id": "block1-keygen-06-1-K-on",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 6,
+        "id": "block1-keygen-06-2-R-on",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 6,
+        "id": "block1-keygen-06-3-R-off",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 6,
+        "id": "block1-keygen-06-4-K-off",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 7,
+        "id": "block1-keygen-07-1-K-off",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 7,
+        "id": "block1-keygen-07-2-R-off",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 7,
+        "id": "block1-keygen-07-3-R-on",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 7,
+        "id": "block1-keygen-07-4-K-on",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 8,
+        "id": "block1-keygen-08-1-K-on",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 8,
+        "id": "block1-keygen-08-2-R-on",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 8,
+        "id": "block1-keygen-08-3-R-off",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block1",
+        "calls": 8,
+        "group": 8,
+        "id": "block1-keygen-08-4-K-off",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 4,
+        "probe": false
+      }
+    ],
+    "block2": [
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 1,
+        "id": "block2-keygen-01-1-R-off",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 1,
+        "id": "block2-keygen-01-2-K-on",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 1,
+        "id": "block2-keygen-01-3-K-off",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 1,
+        "id": "block2-keygen-01-4-R-on",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 2,
+        "id": "block2-keygen-02-1-K-on",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 2,
+        "id": "block2-keygen-02-2-R-on",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 2,
+        "id": "block2-keygen-02-3-R-off",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 2,
+        "id": "block2-keygen-02-4-K-off",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 3,
+        "id": "block2-keygen-03-1-R-off",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 3,
+        "id": "block2-keygen-03-2-K-on",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 3,
+        "id": "block2-keygen-03-3-K-off",
+        "mode": "K",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 3,
+        "id": "block2-keygen-03-4-R-on",
+        "mode": "R",
+        "order": "R-off,K-on,K-off,R-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 4,
+        "id": "block2-keygen-04-1-R-on",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 4,
+        "id": "block2-keygen-04-2-K-off",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 4,
+        "id": "block2-keygen-04-3-K-on",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 4,
+        "id": "block2-keygen-04-4-R-off",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 5,
+        "id": "block2-keygen-05-1-K-off",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 5,
+        "id": "block2-keygen-05-2-R-off",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 5,
+        "id": "block2-keygen-05-3-R-on",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 5,
+        "id": "block2-keygen-05-4-K-on",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 6,
+        "id": "block2-keygen-06-1-R-on",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 6,
+        "id": "block2-keygen-06-2-K-off",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 6,
+        "id": "block2-keygen-06-3-K-on",
+        "mode": "K",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 6,
+        "id": "block2-keygen-06-4-R-off",
+        "mode": "R",
+        "order": "R-on,K-off,K-on,R-off",
+        "position": 4,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 7,
+        "id": "block2-keygen-07-1-K-off",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 1,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 7,
+        "id": "block2-keygen-07-2-R-off",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 2,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 7,
+        "id": "block2-keygen-07-3-R-on",
+        "mode": "R",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 3,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 7,
+        "id": "block2-keygen-07-4-K-on",
+        "mode": "K",
+        "order": "K-off,R-off,R-on,K-on",
+        "position": 4,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 8,
+        "id": "block2-keygen-08-1-K-on",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 1,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 8,
+        "id": "block2-keygen-08-2-R-on",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 2,
+        "probe": true
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 8,
+        "id": "block2-keygen-08-3-R-off",
+        "mode": "R",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 3,
+        "probe": false
+      },
+      {
+        "block": "block2",
+        "calls": 8,
+        "group": 8,
+        "id": "block2-keygen-08-4-K-off",
+        "mode": "K",
+        "order": "K-on,R-on,R-off,K-off",
+        "position": 4,
+        "probe": false
+      }
+    ]
+  },
+  "schema": 1,
+  "seeds": {
+    "block1": 2026120421,
+    "block2": 2026120422
+  },
+  "start_gate": {
+    "byte": "G",
+    "release": "after parent /proc exec, cmdline, TIDs, start-time proof",
+    "type": "stdin"
+  },
+  "vcpus": 4
+}

@@ -1,0 +1,17 @@
+hpke-keygen-lab v0.1.0 (/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/crate)
+├── aws-lc-rs v1.18.1
+│   ├── aws-lc-sys v0.45.0 (/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/aws-lc-sys-0.45.0)
+│   │   [build-dependencies]
+│   │   ├── cc v1.4.6
+│   │   │   ├── find-msvc-tools v0.1.12
+│   │   │   ├── jobserver v0.1.35
+│   │   │   │   └── libc v0.2.189
+│   │   │   ├── libc v0.2.189
+│   │   │   └── shlex v2.0.1
+│   │   ├── cmake v0.1.58
+│   │   │   └── cc v1.4.6 (*)
+│   │   ├── dunce v1.0.5
+│   │   ├── fs_extra v1.3.0
+│   │   └── pkg-config v0.3.34
+│   └── zeroize v1.9.0
+└── zeroize v1.9.0

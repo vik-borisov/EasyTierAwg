@@ -1,0 +1,257 @@
+{
+  "commands": {
+    "helper": {
+      "argv": [
+        "cargo",
+        "build",
+        "--unit-graph",
+        "-Z",
+        "unstable-options",
+        "--locked",
+        "--offline",
+        "--release",
+        "--target",
+        "aarch64-unknown-linux-musl",
+        "--target-dir",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/helper-profile-only",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/provider-override.toml"
+      ],
+      "cwd": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/crate",
+      "environment": {
+        "CARGO_HOME": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/cargo-home",
+        "RUSTC_BOOTSTRAP": "1",
+        "RUSTUP_TOOLCHAIN": "1.95.0"
+      },
+      "mode": "unit graph output only, no compilation"
+    },
+    "parent": {
+      "argv": [
+        "cargo",
+        "build",
+        "--unit-graph",
+        "-Z",
+        "unstable-options",
+        "--locked",
+        "--offline",
+        "--release",
+        "--target",
+        "aarch64-unknown-linux-musl",
+        "--target-dir",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/parent-profile-only",
+        "-p",
+        "easytier",
+        "--bin",
+        "easytier-core",
+        "--features",
+        "mimalloc,amneziawg,wss-ech-lab,wss-ech-server-lab",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/gsd02-backend/offline.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/arm64.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/bindgen.toml",
+        "--config",
+        "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/rustls-override.toml"
+      ],
+      "cwd": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-setup01/src",
+      "environment": {
+        "CARGO_HOME": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/dpi-phase2-build/hpke-keygen01/cargo-home",
+        "RUSTC_BOOTSTRAP": "1",
+        "RUSTUP_TOOLCHAIN": "1.95.0"
+      },
+      "mode": "unit graph output only, no compilation"
+    }
+  },
+  "comparison": {
+    "aws-lc-rs@1.18.1": true,
+    "aws-lc-sys@0.45.0": true
+  },
+  "effective_rust_units": {
+    "helper": {
+      "aws-lc-rs@1.18.1": {
+        "features": [
+          "aws-lc-sys",
+          "prebuilt-nasm"
+        ],
+        "mode": "build",
+        "platform": "aarch64-unknown-linux-musl",
+        "profile": {
+          "codegen_backend": null,
+          "codegen_units": 1,
+          "debug_assertions": false,
+          "debuginfo": 0,
+          "incremental": false,
+          "lto": "true",
+          "name": "release",
+          "opt_level": "3",
+          "overflow_checks": false,
+          "panic": "abort",
+          "rpath": false,
+          "split_debuginfo": null,
+          "strip": {
+            "resolved": {
+              "Named": "symbols"
+            }
+          }
+        }
+      },
+      "aws-lc-sys@0.45.0": {
+        "features": [
+          "prebuilt-nasm"
+        ],
+        "mode": "build",
+        "platform": "aarch64-unknown-linux-musl",
+        "profile": {
+          "codegen_backend": null,
+          "codegen_units": 1,
+          "debug_assertions": false,
+          "debuginfo": 0,
+          "incremental": false,
+          "lto": "true",
+          "name": "release",
+          "opt_level": "3",
+          "overflow_checks": false,
+          "panic": "abort",
+          "rpath": false,
+          "split_debuginfo": null,
+          "strip": {
+            "resolved": {
+              "Named": "symbols"
+            }
+          }
+        }
+      }
+    },
+    "parent": {
+      "aws-lc-rs@1.18.1": {
+        "features": [
+          "aws-lc-sys",
+          "prebuilt-nasm"
+        ],
+        "mode": "build",
+        "platform": "aarch64-unknown-linux-musl",
+        "profile": {
+          "codegen_backend": null,
+          "codegen_units": 1,
+          "debug_assertions": false,
+          "debuginfo": 0,
+          "incremental": false,
+          "lto": "true",
+          "name": "release",
+          "opt_level": "3",
+          "overflow_checks": false,
+          "panic": "abort",
+          "rpath": false,
+          "split_debuginfo": null,
+          "strip": {
+            "resolved": {
+              "Named": "symbols"
+            }
+          }
+        }
+      },
+      "aws-lc-sys@0.45.0": {
+        "features": [
+          "prebuilt-nasm"
+        ],
+        "mode": "build",
+        "platform": "aarch64-unknown-linux-musl",
+        "profile": {
+          "codegen_backend": null,
+          "codegen_units": 1,
+          "debug_assertions": false,
+          "debuginfo": 0,
+          "incremental": false,
+          "lto": "true",
+          "name": "release",
+          "opt_level": "3",
+          "overflow_checks": false,
+          "panic": "abort",
+          "rpath": false,
+          "split_debuginfo": null,
+          "strip": {
+            "resolved": {
+              "Named": "symbols"
+            }
+          }
+        }
+      }
+    }
+  },
+  "native": {
+    "effective_values_equal": true,
+    "helper_output_sha256": "0b428bd7481d9bba51395cb1aa492bffbb72d085ac8e6d4fd2f2dba1957b9cd8",
+    "helper_values": {
+      "CC_aarch64_unknown_linux_musl": [
+        "Some(/private/tmp/wsslabbld-1201-0909/zigcc)"
+      ],
+      "CFLAGS": [
+        "None"
+      ],
+      "CFLAGS_aarch64_unknown_linux_musl": [
+        "None"
+      ],
+      "CXX_aarch64_unknown_linux_musl": [],
+      "DEBUG": [],
+      "HOST": [],
+      "OPT_LEVEL": [],
+      "TARGET": [],
+      "actual_compiler_feature_probe_flags": {
+        "neon_sha3_check.c": [
+          "C",
+          "/private/tmp/wsslabbld-1201-0909/zigcc",
+          "-O3",
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-fPIC",
+          "--target=aarch64-unknown-linux-musl",
+          "-Werror",
+          "-Wall",
+          "-Wextra",
+          "-march=armv8.4-a+sha3",
+          "-Wno-unused-parameter"
+        ]
+      }
+    },
+    "parent_output_sha256": "faf8fd52acfbab89e07abd2e80e05ceff9ee5d039b9d6e1d2e3c896813c3dd89",
+    "parent_values": {
+      "CC_aarch64_unknown_linux_musl": [
+        "Some(/private/tmp/wsslabbld-1201-0909/zigcc)"
+      ],
+      "CFLAGS": [
+        "None"
+      ],
+      "CFLAGS_aarch64_unknown_linux_musl": [
+        "None"
+      ],
+      "CXX_aarch64_unknown_linux_musl": [],
+      "DEBUG": [],
+      "HOST": [],
+      "OPT_LEVEL": [],
+      "TARGET": [],
+      "actual_compiler_feature_probe_flags": {
+        "neon_sha3_check.c": [
+          "C",
+          "/private/tmp/wsslabbld-1201-0909/zigcc",
+          "-O3",
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-fPIC",
+          "--target=aarch64-unknown-linux-musl",
+          "-Werror",
+          "-Wall",
+          "-Wextra",
+          "-march=armv8.4-a+sha3",
+          "-Wno-unused-parameter"
+        ]
+      }
+    }
+  }
+}

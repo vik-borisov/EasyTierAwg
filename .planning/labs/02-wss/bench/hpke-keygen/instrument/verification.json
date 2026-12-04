@@ -1,0 +1,18 @@
+{
+  "binary_sha256": "aeee72fbf6ef6611ef09dd30b5d7df3ab638e9697cb0371ea798ed90226ff86a",
+  "calibrator_sha256": "c73bd18ea21bb95ae39da2ce0c6d9738d57c2ee65e1f28a00b754c1c3f2eadbc",
+  "dt_needed_count": 0,
+  "effective_provider_native_values_equal": true,
+  "effective_provider_rust_profiles_equal": true,
+  "elf_class": 64,
+  "elf_machine": 183,
+  "manifest_sha256": "488f6f5a9ac02302f99013158016507597ae362209cfe66043726ac32f133f96",
+  "native_clock_sha256": "cdfbd18c19ce925c27564b1266d8462cf5edb9383186b68e22e881db73ef837c",
+  "native_rng_hooks_linked": true,
+  "pt_interp_count": 0,
+  "release_build_completed": true,
+  "runtime_verified": false,
+  "schema": 1,
+  "source_unchanged_after_compile": true,
+  "static_linked": true
+}

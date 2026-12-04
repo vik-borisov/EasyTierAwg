@@ -1,0 +1,81 @@
+{
+  "aws-lc-rs": {
+    "actual_fingerprint_sha256": "982add3b3cd0da8231480ba83e23d847117482396596a1a8c2871240242971b6",
+    "effective_rust_profile": {
+      "codegen_backend": null,
+      "codegen_units": 1,
+      "debug_assertions": false,
+      "debuginfo": 0,
+      "incremental": false,
+      "lto": "true",
+      "name": "release",
+      "opt_level": "3",
+      "overflow_checks": false,
+      "panic": "abort",
+      "rpath": false,
+      "split_debuginfo": null,
+      "strip": {
+        "resolved": {
+          "Named": "symbols"
+        }
+      }
+    },
+    "features": [
+      "aws-lc-sys",
+      "prebuilt-nasm"
+    ],
+    "helper_opaque_profile_hash": 5676177281124120482,
+    "parent_fingerprint_sha256": "ad200ccff109f62b1cf6a699965ce970121f7fbe947ac9c7b48b4043f83c42e2",
+    "parent_opaque_profile_hash": 9722604675027617984,
+    "profile": 5676177281124120482,
+    "rustflags": [
+      "-C",
+      "target-feature=+crt-static",
+      "-C",
+      "target-feature=+crt-static",
+      "--sysroot",
+      "/private/tmp/wsslabbld-1201-0909/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl",
+      "-C",
+      "target-feature=+crt-static"
+    ]
+  },
+  "aws-lc-sys": {
+    "actual_fingerprint_sha256": "be54c5add6123e2092530c92d57f82e28d658b8bb28790b3acb296e1ab173b52",
+    "effective_rust_profile": {
+      "codegen_backend": null,
+      "codegen_units": 1,
+      "debug_assertions": false,
+      "debuginfo": 0,
+      "incremental": false,
+      "lto": "true",
+      "name": "release",
+      "opt_level": "3",
+      "overflow_checks": false,
+      "panic": "abort",
+      "rpath": false,
+      "split_debuginfo": null,
+      "strip": {
+        "resolved": {
+          "Named": "symbols"
+        }
+      }
+    },
+    "features": [
+      "prebuilt-nasm"
+    ],
+    "helper_opaque_profile_hash": 5676177281124120482,
+    "parent_fingerprint_sha256": "feadf75c3eeb1d2a1311ce16536ff68b538ffa1eef420a68e66d3d7f2a0a7ca3",
+    "parent_opaque_profile_hash": 9722604675027617984,
+    "profile": 5676177281124120482,
+    "rustflags": [
+      "-C",
+      "target-feature=+crt-static",
+      "-C",
+      "target-feature=+crt-static",
+      "--sysroot",
+      "/private/tmp/wsslabbld-1201-0909/rust-std-1.95.0-aarch64-unknown-linux-musl/rust-std-aarch64-unknown-linux-musl",
+      "-C",
+      "target-feature=+crt-static"
+    ]
+  }
+}
