@@ -55,3 +55,27 @@
      config.transport_config(transport_config());
      Ok(config)
  }
+--- a/easytier-core/src/socket/udp/packet.rs
++++ b/easytier-core/src/socket/udp/packet.rs
+@@ -262,14 +262,18 @@
+ 
+     let first = *data.first()?;
+     if (first & QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT) != QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT
+-        || (first & QUIC_LONG_PACKET_TYPE_MASK) != 0
+         || data.len() < QUIC_MIN_INITIAL_DATAGRAM_LEN
+     {
+         return None;
+     }
+ 
+-    let version = data.get(1..5)?;
+-    if version == [0, 0, 0, 0] {
++    let version = u32::from_be_bytes(data.get(1..5)?.try_into().ok()?);
++    let initial_type = match version {
++        0 => return None, // Version Negotiation has no Initial packet type.
++        0x6b33_43cf => 0x10, // RFC 9369 section 3.2.
++        _ => 0, // Retain the existing layout for v1 and other version numbers.
++    };
++    if first & QUIC_LONG_PACKET_TYPE_MASK != initial_type {
+         return None;
+     }
+ 

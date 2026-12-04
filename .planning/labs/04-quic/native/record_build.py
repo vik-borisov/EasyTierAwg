@@ -22,7 +22,8 @@ def main():
     target = "aarch64-unknown-linux-musl"
     elf = root / "target" / target / "release/easytier-core"
     logs = (root / "build.log").read_text()
-    expected_names = {"Cargo.lock", "Cargo.toml", "easytier/Cargo.toml", "easytier/src/tunnel/quic.rs"}
+    expected_names = {"Cargo.lock", "Cargo.toml", "easytier/Cargo.toml", "easytier/src/tunnel/quic.rs",
+                      "easytier-core/src/socket/udp/packet.rs"}
     def git(*argv):
         return subprocess.check_output(["git", "-C", str(src), *argv], text=True).strip()
 
@@ -53,6 +54,7 @@ def main():
         "quinn_patched_files_sha256": {name: sha(root / CRATE / name)
                          for name in ("src/lib.rs", "src/packet.rs", "src/crypto/rustls.rs")},
         "interop_sha256": sha(HERE / "interop/results.json"),
+        "udp_receiver_regression_sha256": sha(HERE / "interop/demux.json"),
         "cargo_config_sha256": sha(args.cargo_config),
         "zig": subprocess.check_output([str(args.zig), "version"], text=True).strip(),
         "rustc": subprocess.check_output(["rustc", "+1.95.0", "--version"], text=True).strip(),

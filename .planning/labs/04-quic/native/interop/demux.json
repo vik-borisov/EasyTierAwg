@@ -1,0 +1,42 @@
+{
+  "first_pilot": {
+    "pilot-stock-v1": {
+      "corrected_parser_accepted": true,
+      "first_parser_accepted": true,
+      "fixed_bit_client_initials_per_side": 1,
+      "server_udp_per_side": 361
+    },
+    "pilot-stock-v2": {
+      "corrected_parser_accepted": true,
+      "first_parser_accepted": false,
+      "fixed_bit_client_initials_per_side": 8,
+      "server_udp_per_side": 0
+    },
+    "pilot-valid-pin-v2": {
+      "corrected_parser_accepted": true,
+      "first_parser_accepted": false,
+      "fixed_bit_client_initials_per_side": 8,
+      "server_udp_per_side": 0
+    },
+    "pilot-wrong-pin-v2": {
+      "corrected_parser_accepted": true,
+      "first_parser_accepted": false,
+      "fixed_bit_client_initials_per_side": 8,
+      "server_udp_per_side": 0
+    }
+  },
+  "scope": "native UDP receiver only",
+  "unit_cases": [
+    "RFC9369-A2",
+    "RFC9369-A4",
+    "v1-Initial",
+    "v1-Retry",
+    "ETQ1-Initial",
+    "unknown-legacy-layout",
+    "Version-Negotiation",
+    "existing-receiver-test-short",
+    "existing-receiver-test-malformed",
+    "v2-Retry-type-with-Initial-length",
+    "v2-Handshake-type"
+  ]
+}

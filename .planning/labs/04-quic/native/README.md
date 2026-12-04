@@ -19,6 +19,17 @@ python3 -B .planning/labs/04-quic/native/record_build.py "$WORK" --cargo-config 
 
 Для серии используются CLI исходной сборки и `easytier-core` из `$WORK/target/aarch64-unknown-linux-musl/release/`. Параметры сопоставления — SHA-256 ELF, ревизия, изменённый Cargo.lock и хеши патчей. [Манифест сборки](build.json)
 
+## Приём входящего соединения в EasyTier
+
+В первом пилоте сервер получил по восемь клиентских Initial в каждой из трёх попыток QUICv2 и не отправил ответов. Общий UDP-приёмник EasyTier проверял два бита типа по формату v1 до чтения версии. Исправление передаёт Initial v2 в штатный Quinn Endpoint. Клиент и сервер используют `tunnel_endpoint_config()` для выбора версии. Клиент вызывает `connect_with` с прежним параметром проверки TLS, сервер создаёт контекст через `peer_server_config()`. [Первая сборка и пилот](attempt-01/README.md)
+
+Следующая проверка компилирует чистую и исправленную функции извлечения DCID и подаёт им одинаковые входы. Она сопоставляет клиентские Initial с установленным фиксированным битом на обеих точках первого пилота и отдельно проверяет примеры RFC, v1, ETQ1, неизвестную версию и Version Negotiation. Все 24 захваченных Initial v2 дали ожидаемый DCID после исправления. [Результаты](interop/demux.json)
+
+```sh
+python3 -B .planning/labs/04-quic/native/interop/check_demux.py "$WORK" \
+  --first-pilot .planning/labs/04-quic/measure/evidence/attempt-01/pilot --output "$WORK/demux.json"
+```
+
 ## Независимая совместимость
 
 Соберите локальный стендовый peer из той же частной копии quinn-proto. Проба импортирует из подготовленного EasyTier выбор версии и транспортные параметры. Для независимого обмена обеим сторонам выдаётся временный лабораторный CA, с которым проверяется сертификат имени `dpi008.lab.test`. Переменная `AIO_PYTHON` указывает на Python с зафиксированным окружением aioquic 1.3.0 из GSD-008. [Окружение](../../../spikes/008-http3-quic-versions/README.md)

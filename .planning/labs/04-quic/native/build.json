@@ -1,10 +1,10 @@
 {
-  "build_log_sha256": "b252e7d2a9caed6bb6452a31ad85fa05c5d9b19b3a8dd14f85f36a68a1efe305",
+  "build_log_sha256": "9d2f5f44433332536e65740db8f2f2f54d467c61ff63663d60b92c85bc429680",
   "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
   "cargo_config_sha256": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2",
   "cargo_lock_sha256": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
   "executables": {
-    "easytier-core": "5c5e5b179c2d5df84cd9f5eb8bea6ec20a280b456585c796f8f4a2ad3ec1e80b"
+    "easytier-core": "ece7a0b4df30d8789dff0827cf0650b912d68289dd570a1109923e14b28ac749"
   },
   "features": [
     "default",
@@ -20,11 +20,12 @@
   "patched_files_sha256": {
     "Cargo.lock": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
     "Cargo.toml": "28e62505a7d2bfb57a53d48b4e0ea7dabf4a1f3d7f0f500c4b6728e7a88aea84",
+    "easytier-core/src/socket/udp/packet.rs": "36c76c25a5cc29ae480e5f2fd3fbce7dc5ff39f94a51ee570651ab5334c0804d",
     "easytier/Cargo.toml": "63d6f1e57998d17e00873a06e6b65d213946d515402741297203b931fdff1056",
     "easytier/src/tunnel/quic.rs": "e9bb995dc01a34843c45fdbb2fbdd5cff5cc56eb54a9bf6e9d101f13f0c0d018"
   },
   "patches_sha256": {
-    "native/easytier-v2.patch": "67fe000cd40dfdaeef66cc28d09500b3684282578ed9e1d74de4f7ba1b59bf10",
+    "native/easytier-v2.patch": "a7fbe1bafd8078864bf6e38f375ae037c3ca37444e88055f03170e030b843390",
     "native/quinn-v2.patch": "efa7f508c557171839ae565ff14303b5c0f89610dfdd1af8792cc5da4f11e2c0"
   },
   "profile": "release",
@@ -39,6 +40,7 @@
   "rustls": "0.23.46",
   "source": "f3aae41ab55964847e90047597aa58452755aed6",
   "target": "aarch64-unknown-linux-musl",
+  "udp_receiver_regression_sha256": "54451acfb2cfb218d0764d4427be1cb2feb5b10740bac37fa95918b5496b5435",
   "wire_version": "0x6b3343cf",
   "zig": "0.14.1"
 }

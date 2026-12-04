@@ -1,0 +1,44 @@
+{
+  "build_log_sha256": "b252e7d2a9caed6bb6452a31ad85fa05c5d9b19b3a8dd14f85f36a68a1efe305",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_config_sha256": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2",
+  "cargo_lock_sha256": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+  "executables": {
+    "easytier-core": "5c5e5b179c2d5df84cd9f5eb8bea6ec20a280b456585c796f8f4a2ad3ec1e80b"
+  },
+  "features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "quic-v2-lab"
+  ],
+  "features_default_enabled": true,
+  "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+  "interop_sha256": "f907bd34d6f988c6b64cdda1874dac33794f798b775369b513ee006d886c20cb",
+  "locked": true,
+  "offline": true,
+  "patched_files_sha256": {
+    "Cargo.lock": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+    "Cargo.toml": "28e62505a7d2bfb57a53d48b4e0ea7dabf4a1f3d7f0f500c4b6728e7a88aea84",
+    "easytier/Cargo.toml": "63d6f1e57998d17e00873a06e6b65d213946d515402741297203b931fdff1056",
+    "easytier/src/tunnel/quic.rs": "e9bb995dc01a34843c45fdbb2fbdd5cff5cc56eb54a9bf6e9d101f13f0c0d018"
+  },
+  "patches_sha256": {
+    "native/easytier-v2.patch": "67fe000cd40dfdaeef66cc28d09500b3684282578ed9e1d74de4f7ba1b59bf10",
+    "native/quinn-v2.patch": "efa7f508c557171839ae565ff14303b5c0f89610dfdd1af8792cc5da4f11e2c0"
+  },
+  "profile": "release",
+  "quinn_crate_sha256": "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc",
+  "quinn_patched_files_sha256": {
+    "src/crypto/rustls.rs": "79930e15bcc91e902f03e0b27ede41b5a274a4329fbcb75c8191f12e75a2a738",
+    "src/lib.rs": "9243171cda4e8b629028187e2d8dba32ff575f400e82e1303e5cf2cdb6542245",
+    "src/packet.rs": "21c534d04a7b25044e0d75d5a8f68cb1f62263e7e10cd9867deb7ac027399356"
+  },
+  "quinn_proto": "quinn-proto-0.11.18",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "rustls": "0.23.46",
+  "source": "f3aae41ab55964847e90047597aa58452755aed6",
+  "target": "aarch64-unknown-linux-musl",
+  "wire_version": "0x6b3343cf",
+  "zig": "0.14.1"
+}
