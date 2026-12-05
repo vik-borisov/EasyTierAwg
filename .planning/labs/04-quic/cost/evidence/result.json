@@ -1,0 +1,230 @@
+{
+  "gate_result_sha256": "0ead12d7f9bda294b9773c7619f5c3cc7ed2282f2f0c51ab40c22c3d291f2c8b",
+  "registration_sha256": "2c2e2766722f4771bd35a5db3e5bf1edf93cf2182f1a5b5cc3c6eb1823227452",
+  "schema": 1,
+  "series": {
+    "main": {
+      "archive_sha256": "ab6bf4db4ee584c39428285542a53e108054c8fbff2be9c82a703026f0d0b334",
+      "boot_id": "d7cc1149-3098-4e34-b02e-f6460bd1ad65",
+      "budgets": {
+        "bulk": {
+          "available": true,
+          "passes": {
+            "first_useful_ms_p95": true,
+            "goodput_mbit_s_p50": true,
+            "wire_tx_bytes_p50": true
+          },
+          "ratios": {
+            "first_useful_ms_p95": 1.0097511218604962,
+            "goodput_mbit_s_p50": 0.961118280530667,
+            "wire_tx_bytes_p50": 0.9885330717283984
+          }
+        },
+        "short": {
+          "available": true,
+          "passes": {
+            "first_useful_ms_p95": true,
+            "goodput_mbit_s_p50": true,
+            "wire_tx_bytes_p50": true
+          },
+          "ratios": {
+            "first_useful_ms_p95": 0.9989733451259907,
+            "goodput_mbit_s_p50": 1.034699068363927,
+            "wire_tx_bytes_p50": 0.9997579494016222
+          }
+        }
+      },
+      "failures": [],
+      "measurements": {
+        "v1": {
+          "bulk": {
+            "attempted": 5,
+            "delivered": 5,
+            "failed": [],
+            "first_useful_ms_p50": 131.41275,
+            "first_useful_ms_p95": 140.970959,
+            "goodput_mbit_s_p50": 2244.811176408615,
+            "payload_seconds_p50": 1.913286668,
+            "wire_tx_bytes_p50": 664337111
+          },
+          "preflight": {
+            "attempted": 1,
+            "delivered": 1,
+            "failed": [],
+            "first_useful_ms_p50": 143.052208,
+            "first_useful_ms_p95": 143.052208,
+            "goodput_mbit_s_p50": 470.31890558421173,
+            "payload_seconds_p50": 0.008918,
+            "wire_tx_bytes_p50": 665129
+          },
+          "short": {
+            "attempted": 100,
+            "delivered": 100,
+            "failed": [],
+            "first_useful_ms_p50": 140.76739550000002,
+            "first_useful_ms_p95": 144.1575,
+            "goodput_mbit_s_p50": 660.5880494113925,
+            "payload_seconds_p50": 0.006349375,
+            "wire_tx_bytes_p50": 663084.5
+          }
+        },
+        "v2": {
+          "bulk": {
+            "attempted": 5,
+            "delivered": 5,
+            "failed": [],
+            "first_useful_ms_p50": 139.002333,
+            "first_useful_ms_p95": 142.345584,
+            "goodput_mbit_s_p50": 2157.529057985872,
+            "payload_seconds_p50": 1.990688042,
+            "wire_tx_bytes_p50": 656719205
+          },
+          "preflight": {
+            "attempted": 1,
+            "delivered": 1,
+            "failed": [],
+            "first_useful_ms_p50": 144.332958,
+            "first_useful_ms_p95": 144.332958,
+            "goodput_mbit_s_p50": 464.8587182400044,
+            "payload_seconds_p50": 0.00902275,
+            "wire_tx_bytes_p50": 671385
+          },
+          "short": {
+            "attempted": 100,
+            "delivered": 100,
+            "failed": [],
+            "first_useful_ms_p50": 140.380313,
+            "first_useful_ms_p95": 144.0095,
+            "goodput_mbit_s_p50": 683.5098392983116,
+            "payload_seconds_p50": 0.006136458500000001,
+            "wire_tx_bytes_p50": 662924.0
+          }
+        }
+      },
+      "preflight": {
+        "v1": {
+          "negotiated_version": "0x00000001",
+          "offered_version": "0x00000001"
+        },
+        "v2": {
+          "negotiated_version": "0x6b3343cf",
+          "offered_version": "0x6b3343cf"
+        }
+      },
+      "problems": [],
+      "vcpus": 4
+    },
+    "replay": {
+      "archive_sha256": "2b5f9c11cbba904769a021fa99574f0652a1b2772e061588ab6d3cd9ab96102f",
+      "boot_id": "3db3869d-fcc2-4ada-a249-eec36292bfde",
+      "budgets": {
+        "bulk": {
+          "available": true,
+          "passes": {
+            "first_useful_ms_p95": true,
+            "goodput_mbit_s_p50": true,
+            "wire_tx_bytes_p50": true
+          },
+          "ratios": {
+            "first_useful_ms_p95": 1.0116489173014966,
+            "goodput_mbit_s_p50": 0.9771162845709133,
+            "wire_tx_bytes_p50": 1.0106246145770783
+          }
+        },
+        "short": {
+          "available": true,
+          "passes": {
+            "first_useful_ms_p95": true,
+            "goodput_mbit_s_p50": true,
+            "wire_tx_bytes_p50": true
+          },
+          "ratios": {
+            "first_useful_ms_p95": 1.0013287683106527,
+            "goodput_mbit_s_p50": 0.9366996848321689,
+            "wire_tx_bytes_p50": 0.9997660589967616
+          }
+        }
+      },
+      "failures": [],
+      "measurements": {
+        "v1": {
+          "bulk": {
+            "attempted": 2,
+            "delivered": 2,
+            "failed": [],
+            "first_useful_ms_p50": 139.509229,
+            "first_useful_ms_p95": 139.759083,
+            "goodput_mbit_s_p50": 2267.732146864003,
+            "payload_seconds_p50": 1.8960162305,
+            "wire_tx_bytes_p50": 665996488.5
+          },
+          "preflight": {
+            "attempted": 1,
+            "delivered": 1,
+            "failed": [],
+            "first_useful_ms_p50": 143.672209,
+            "first_useful_ms_p95": 143.672209,
+            "goodput_mbit_s_p50": 612.2066084037293,
+            "payload_seconds_p50": 0.006851125,
+            "wire_tx_bytes_p50": 655689
+          },
+          "short": {
+            "attempted": 20,
+            "delivered": 20,
+            "failed": [],
+            "first_useful_ms_p50": 140.24004150000002,
+            "first_useful_ms_p95": 144.2125,
+            "goodput_mbit_s_p50": 657.1777572633363,
+            "payload_seconds_p50": 0.0063823545,
+            "wire_tx_bytes_p50": 664697.5
+          }
+        },
+        "v2": {
+          "bulk": {
+            "attempted": 2,
+            "delivered": 2,
+            "failed": [],
+            "first_useful_ms_p50": 139.165229,
+            "first_useful_ms_p95": 141.387125,
+            "goodput_mbit_s_p50": 2215.8380097457753,
+            "payload_seconds_p50": 1.9399391465,
+            "wire_tx_bytes_p50": 673072444.5
+          },
+          "preflight": {
+            "attempted": 1,
+            "delivered": 1,
+            "failed": [],
+            "first_useful_ms_p50": 140.8515,
+            "first_useful_ms_p95": 140.8515,
+            "goodput_mbit_s_p50": 616.6091951319336,
+            "payload_seconds_p50": 0.006802208,
+            "wire_tx_bytes_p50": 658489
+          },
+          "short": {
+            "attempted": 20,
+            "delivered": 20,
+            "failed": [],
+            "first_useful_ms_p50": 140.7346045,
+            "first_useful_ms_p95": 144.404125,
+            "goodput_mbit_s_p50": 615.5781981072787,
+            "payload_seconds_p50": 0.0068144585,
+            "wire_tx_bytes_p50": 664542.0
+          }
+        }
+      },
+      "preflight": {
+        "v1": {
+          "negotiated_version": "0x00000001",
+          "offered_version": "0x00000001"
+        },
+        "v2": {
+          "negotiated_version": "0x6b3343cf",
+          "offered_version": "0x6b3343cf"
+        }
+      },
+      "problems": [],
+      "vcpus": 4
+    }
+  },
+  "status": "observed_pass"
+}

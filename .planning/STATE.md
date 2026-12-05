@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
-current_phase: 04
-current_phase_name: Устойчивость QUIC
-status: executing
-last_updated: "2026-12-05T06:26:52.000Z"
+current_phase: 2
+current_phase_name: Устойчивость WSS
+status: verifying
+last_updated: "2026-12-05T06:36:19.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Оба блока 04-03 подтвердили +100 п. п. доставки QUICv2. Начаты чистые бюджетные серии 04-04.
-state_head: 1f0b4f063a3725c8b87b268bc6b91ce2b89a0548
+last_activity_desc: Фаза 04 принята на стенде. Два блока подтвердили +100 п. п., все 12 чистых бюджетов прошли.
+state_head: a26d5c2ad0cfb199394cf4440a267286feb98fbd
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 21
-  completed_plans: 19
-  percent: 25
-stopped_at: 04-03 завершён с observed_pass. Выполняется 04-04. WSS-01 и AWG-01 остаются открытыми.
+  completed_plans: 20
+  percent: 50
+stopped_at: QUIC-01 принят на стенде. WSS-01 ждёт продовых замеров p95, AWG-01 ждёт воспроизводимого исходного отказа.
 ---
 
 # Project State
@@ -25,16 +25,16 @@ stopped_at: 04-03 завершён с observed_pass. Выполняется 04-0
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Измерить три бюджета QUICv2 на чистом пути. Парная доставка дала +100 п. п. в обеих стендовых сериях. Пересчёт AWG подтвердил 40/40 доставок. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
+**Current focus:** QUICv2 прошёл стендовую приёмку доставки и бюджета. Пересчёт AWG подтвердил 40/40 доставок. Проверки AWG продолжатся при воспроизводимом отказе. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
 
 ## Current Position
 
-Phase: 04 (Устойчивость QUIC)
-Plan: 04 of 04 — бюджеты QUICv2
-Status: Executing
-Last activity: 2026-12-05 — приняты оба блока 04-03, запущен 04-04.
+Phase: 02 (Устойчивость WSS)
+Plan: отложенная проверка p95
+Status: Awaiting production measurements
+Last activity: 2026-12-05 — завершена фаза 04, открытые проверки фаз 02 и 03 отложены.
 
-Progress: [███░░░░░░░] 25%
+Progress: [█████░░░░░] 50%
 
 ## Accumulated Context
 
@@ -63,6 +63,6 @@ Progress: [███░░░░░░░] 25%
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
 
-[Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) подтверждена. Текущий запуск чистых бюджетов `quic-cost-0404-1f0b4f06`, серийные журналы в `/private/tmp/quic-cost-0404-1f0b4f06/`.
+[Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
 Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).

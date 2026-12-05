@@ -1,0 +1,8 @@
+{
+  "cost": "pending",
+  "gate_registration_sha256": "a14e446f77f49be77e4e548342533abbfffa6f6dd867add7a992ddf17e3538f4",
+  "gate_result_sha256": "0ead12d7f9bda294b9773c7619f5c3cc7ed2282f2f0c51ab40c22c3d291f2c8b",
+  "reason": "delivery_gate_passed",
+  "registration_sha256": "2c2e2766722f4771bd35a5db3e5bf1edf93cf2182f1a5b5cc3c6eb1823227452",
+  "schema": 1
+}

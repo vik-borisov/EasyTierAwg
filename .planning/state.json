@@ -11,7 +11,7 @@
     {
       "number": "2",
       "name": "Устойчивость WSS",
-      "status": "in_progress"
+      "status": "pending"
     },
     {
       "number": "3",
@@ -21,13 +21,13 @@
     {
       "number": "4",
       "name": "Устойчивость QUIC",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "$gsd-execute-phase 04 --gaps-only",
-    "label": "Измерить бюджеты QUICv2 на чистом пути",
-    "reason": "04-03 подтвердил +100 п. п. доставки в обоих блоках"
+    "command": "$gsd-progress",
+    "label": "Ожидаются данные для WSS и AWG",
+    "reason": "QUIC-01 принят на стенде · p95 WSS ждёт продовых замеров, AWG-01 ждёт воспроизводимого исходного отказа"
   },
-  "updated_at": "2026-12-05T06:26:52.000Z"
+  "updated_at": "2026-12-05T06:36:19.000Z"
 }

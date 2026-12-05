@@ -1,0 +1,1663 @@
+{
+  "bounds": {
+    "app_timeout_s": 80,
+    "socket_timeout_s": 35
+  },
+  "builds": {
+    "v1": {
+      "build_log_sha256": "b809ac3617ede05c1d38790ed374905ec3b468648d5a3f184a426c276a66d3f2",
+      "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+      "cargo_lock_sha256": "10582735cfce1622d84d69bbbadebfef2232d09b27090836bae68c93bf5d7f2f",
+      "executables": {
+        "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+        "easytier-core": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24"
+      },
+      "features": [
+        "default",
+        "mimalloc",
+        "amneziawg"
+      ],
+      "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+      "locked": true,
+      "offline": true,
+      "profile": "release",
+      "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+      "source": "f3aae41ab55964847e90047597aa58452755aed6",
+      "target": "aarch64-unknown-linux-musl",
+      "zig": "zig 0.14.1"
+    },
+    "v2": {
+      "build_log_sha256": "9d2f5f44433332536e65740db8f2f2f54d467c61ff63663d60b92c85bc429680",
+      "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+      "cargo_config_sha256": "6a8d93fe5494d841f62b7677411da2df8b61ca93e21ebb3be17003dcbdf86fb2",
+      "cargo_lock_sha256": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+      "executables": {
+        "easytier-cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+        "easytier-core": "ece7a0b4df30d8789dff0827cf0650b912d68289dd570a1109923e14b28ac749"
+      },
+      "features": [
+        "default",
+        "mimalloc",
+        "amneziawg",
+        "quic-v2-lab"
+      ],
+      "features_default_enabled": true,
+      "git_tree": "5cf564658d7457d05bb319d09ac743f0426c82b3",
+      "interop_sha256": "f907bd34d6f988c6b64cdda1874dac33794f798b775369b513ee006d886c20cb",
+      "locked": true,
+      "offline": true,
+      "patched_files_sha256": {
+        "Cargo.lock": "c438d497e8923ce446ba3a9be3e7d0aced31072326e2136d9562810159b34e77",
+        "Cargo.toml": "28e62505a7d2bfb57a53d48b4e0ea7dabf4a1f3d7f0f500c4b6728e7a88aea84",
+        "easytier-core/src/socket/udp/packet.rs": "36c76c25a5cc29ae480e5f2fd3fbce7dc5ff39f94a51ee570651ab5334c0804d",
+        "easytier/Cargo.toml": "63d6f1e57998d17e00873a06e6b65d213946d515402741297203b931fdff1056",
+        "easytier/src/tunnel/quic.rs": "e9bb995dc01a34843c45fdbb2fbdd5cff5cc56eb54a9bf6e9d101f13f0c0d018"
+      },
+      "patches_sha256": {
+        "native/easytier-v2.patch": "a7fbe1bafd8078864bf6e38f375ae037c3ca37444e88055f03170e030b843390",
+        "native/quinn-v2.patch": "efa7f508c557171839ae565ff14303b5c0f89610dfdd1af8792cc5da4f11e2c0"
+      },
+      "profile": "release",
+      "quinn_crate_sha256": "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc",
+      "quinn_patched_files_sha256": {
+        "src/crypto/rustls.rs": "79930e15bcc91e902f03e0b27ede41b5a274a4329fbcb75c8191f12e75a2a738",
+        "src/lib.rs": "9243171cda4e8b629028187e2d8dba32ff575f400e82e1303e5cf2cdb6542245",
+        "src/packet.rs": "21c534d04a7b25044e0d75d5a8f68cb1f62263e7e10cd9867deb7ac027399356"
+      },
+      "quinn_proto": "quinn-proto-0.11.18",
+      "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+      "rustls": "0.23.46",
+      "source": "f3aae41ab55964847e90047597aa58452755aed6",
+      "target": "aarch64-unknown-linux-musl",
+      "udp_receiver_regression_sha256": "54451acfb2cfb218d0764d4427be1cb2feb5b10740bac37fa95918b5496b5435",
+      "wire_version": "0x6b3343cf",
+      "zig": "0.14.1"
+    }
+  },
+  "gate_registration_sha256": "a14e446f77f49be77e4e548342533abbfffa6f6dd867add7a992ddf17e3538f4",
+  "gate_result_sha256": "0ead12d7f9bda294b9773c7619f5c3cc7ed2282f2f0c51ab40c22c3d291f2c8b",
+  "image_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "runner_sha256": "bef6be6ba75a45ad981b6695b53db23ae1a8961cb66b778e4b3f53ad7d7ac772",
+  "schema": 1,
+  "series": {
+    "main": {
+      "counts": {
+        "bulk": 5,
+        "short": 100
+      },
+      "seed": 202612050401,
+      "slots": [
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "preflight"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "preflight"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 81,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 81,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 45,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 45,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 100,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 100,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 75,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 75,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 21,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 21,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 90,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 90,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 15,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 15,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 60,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 60,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 99,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 99,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 86,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 86,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 29,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 29,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 54,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 54,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 74,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 74,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 87,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 87,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 70,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 70,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 23,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 23,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 82,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 82,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 9,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 9,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 64,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 64,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 92,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 92,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 19,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 19,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 27,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 27,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 20,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 20,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 97,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 97,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 66,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 66,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 49,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 49,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 12,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 12,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 98,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 98,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 51,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 51,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 33,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 33,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 59,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 59,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 18,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 18,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 73,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 73,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 46,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 46,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 84,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 84,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 38,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 38,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 14,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 14,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 88,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 88,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 77,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 77,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 43,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 43,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 78,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 78,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 22,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 22,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 10,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 10,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 28,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 28,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 69,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 69,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 52,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 52,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 17,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 17,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 42,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 42,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 36,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 36,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 58,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 58,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 11,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 11,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 35,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 35,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 67,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 67,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 57,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 57,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 94,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 94,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 62,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 62,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 6,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 6,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 56,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 56,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 50,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 50,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 48,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 48,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 25,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 25,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 89,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 89,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 68,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 68,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 72,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 72,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 91,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 91,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 32,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 32,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 7,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 7,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 34,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 34,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 13,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 13,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 80,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 80,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 37,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 37,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 79,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 79,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 61,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 61,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 41,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 41,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 76,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 76,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 44,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 44,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 63,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 63,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 26,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 26,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 93,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 93,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 8,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 8,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 24,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 24,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 40,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 40,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 53,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 53,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 96,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 96,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 85,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 85,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 39,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 39,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 95,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 95,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 71,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 71,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 16,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 16,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 47,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 47,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 83,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 83,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 31,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 31,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 30,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 30,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 55,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 55,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 65,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 65,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "bulk"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "bulk"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "bulk"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "bulk"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "bulk"
+        }
+      ]
+    },
+    "replay": {
+      "counts": {
+        "bulk": 2,
+        "short": 20
+      },
+      "seed": 202612050402,
+      "slots": [
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "preflight"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "preflight"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 20,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 20,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 10,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 10,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 11,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 11,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 6,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 6,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 17,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 17,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 15,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 15,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 3,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 13,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 13,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 4,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 9,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 9,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 7,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 7,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 14,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 14,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 16,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 16,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 19,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 19,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 12,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 12,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 8,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 8,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 18,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 18,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "short"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 5,
+          "workload": "short"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 2,
+          "workload": "bulk"
+        },
+        {
+          "build": "v1",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "bulk"
+        },
+        {
+          "build": "v2",
+          "transport": "quic",
+          "trial": 1,
+          "workload": "bulk"
+        }
+      ]
+    }
+  },
+  "sizes": {
+    "bulk": 268435456,
+    "short": 262144
+  },
+  "staged_sha256": {
+    "candidate-core": "ece7a0b4df30d8789dff0827cf0650b912d68289dd570a1109923e14b28ac749",
+    "cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "core": "a9e4cd790d8892fb691ff81fe6d2776b812d9cea46f533420f0972c314845c24",
+    "cost_fixture.py": "b5d2281e0e92f209871e871cd10c0cb810921c20efc17d984af0bf9b8f00c4ee",
+    "cost_guest.py": "8d750de1390e91fa666866bc7bf7d687bcc5a36d20950c42098fc6d32f407cee",
+    "dpi0_lab.py": "50ca770d68252eb2d11cce5f2ff5f07016bce8fe20664592c9eaa39f3ec9f37e",
+    "transfer.py": "06206e569606479a7813d8515a9df852abd49f90407e98ba20b97aa26be9afc3"
+  }
+}
