@@ -5,17 +5,17 @@ milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
 status: executing
-last_updated: "2026-12-05T04:38:11.000Z"
+last_updated: "2026-12-05T05:19:22.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Подготовлены планы 02-13–02-15 для парного сравнения WSS, ротации ECH и длительного прогона.
-state_head: 0e8439e6124354f59c6cddf1f72a7d61eb4cf614
+last_activity_desc: Идёт парное сравнение 02-13. Длительное наблюдение перенесено в FIELD-02.
+state_head: 6bd4a31c4b724552e6a7001c152c78f48413ba1d
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 20
+  total_plans: 19
   completed_plans: 16
   percent: 25
-stopped_at: 02-13 готов к парной стендовой проверке. После него запланированы ротация ECH и длительный прогон WSS. WSS-01 открыт.
+stopped_at: Выполняется 02-13. Пилот принят. После основных серий следует стендовая ротация ECH. Подсчёт разрывов и рукопожатий запланирован для продового тестирования.
 ---
 
 # Project State
@@ -25,14 +25,14 @@ stopped_at: 02-13 готов к парной стендовой проверке
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Сначала измерить прирост доставки WSS с ECH в двух парных стендовых блоках. Затем проверить ротацию ECH и измерить частоту разрывов и рукопожатий WSS по логам длительного прогона. У буферизованного кандидата открыта приёмка p95 первого полезного байта (164,02–177,20% базы при лимите 125%). Решение о дальнейшей диагностике `RAND_bytes` опирается на наблюдаемую частоту холодных запусков и повторных соединений.
+**Current focus:** Измерить прирост доставки WSS с ECH в двух парных стендовых блоках, затем проверить ротацию ECH. Частоту разрывов и рукопожатий WSS измеряем в отдельной продовой серии [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md). У буферизованного кандидата открыта приёмка p95 первого полезного байта (164,02–177,20% базы при лимите 125%).
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS) — READY TO EXECUTE
-Plan: 13 of 15 — парное сравнение WSS с ECH и без
-Status: Ready to execute
-Last activity: 2026-12-05 — спланированы сравнение доставки, ротация ECH и длительный прогон.
+Phase: 02 (Устойчивость WSS)
+Plan: 13 of 14 — парное сравнение WSS с ECH и без
+Status: Executing
+Last activity: 2026-12-05 — принят пилот 02-13, запущена основная серия сравнения.
 
 Progress: [███░░░░░░░] 25%
 
@@ -54,4 +54,6 @@ Progress: [███░░░░░░░] 25%
 ## Session Continuity
 
 Last session: 2026-12-05
+Текущий стендовый запуск 02-13 — `wss-paired-0213-6bd4a31c-r3`. Пилот и регистрация сохранены в [каталоге 02-13](labs/02-wss/evidence/ech-paired/). Серийные журналы текущих VM находятся в `/private/tmp/wss-paired-0213-6bd4a31c-r3/`.
+
 Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-BASELINE.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).

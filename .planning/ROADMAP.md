@@ -47,7 +47,7 @@
 2. Доля подтверждённых передач через WSS в каждой серии выросла минимум на 20 п.п. по критерию доставки фазы 1.
 3. Собственные измерения кандидата на чистом маршруте укладываются во все три бюджета на каждой из двух нагрузок.
 
-**Plans:** 15
+**Plans:** 14
 **Wave 1**
 - [x] 02-01 — [Принятие нативного WSS с ECH на обоих узлах](phases/02-ustoychivost-wss/02-01-SUMMARY.md).
 
@@ -88,8 +88,7 @@
 **Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 02-14 — [Ротация конфигурации ECH с проверкой сертификата и peer](phases/02-ustoychivost-wss/02-14-PLAN.md).
 
-**Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 02-15 — [Длительный прогон WSS с подсчётом разрывов и рукопожатий](phases/02-ustoychivost-wss/02-15-PLAN.md).
+**Продовое тестирование v2.** Подсчёт разрывов WSS и рукопожатий по логам перенесён в [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md).
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
