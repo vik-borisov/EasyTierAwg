@@ -47,12 +47,12 @@
 2. Доля подтверждённых передач через WSS в каждой серии выросла минимум на 20 п.п. по критерию доставки фазы 1.
 3. Собственные измерения кандидата на чистом маршруте укладываются во все три бюджета на каждой из двух нагрузок.
 
-**Plans:** 12
+**Plans:** 15
 **Wave 1**
 - [x] 02-01 — [Принятие нативного WSS с ECH на обоих узлах](phases/02-ustoychivost-wss/02-01-SUMMARY.md).
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-02 — [Два сравнения доставки и стоимость на чистом пути](phases/02-ustoychivost-wss/02-02-PLAN.md).
+- [ ] 02-02 — [Два сравнения доставки и стоимость на чистом пути](phases/02-ustoychivost-wss/02-02-PLAN.md). Доставку проверяет 02-13. Повторная приёмка бюджетов остаётся открытой.
 - [x] 02-03 — [Диагностика потери скорости WSS на чистом маршруте](phases/02-ustoychivost-wss/02-03-SUMMARY.md).
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -81,6 +81,15 @@
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [x] 02-12 — [Измерен вклад RNG в первый вызов генерации ключа HPKE](phases/02-ustoychivost-wss/02-12-SUMMARY.md). Сошлись 64 процесса и 512 генераций, избыток локализован в `RAND_bytes`.
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 02-13 — [Парное сравнение доставки WSS с ECH и без](phases/02-ustoychivost-wss/02-13-PLAN.md).
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 02-14 — [Ротация конфигурации ECH с проверкой сертификата и peer](phases/02-ustoychivost-wss/02-14-PLAN.md).
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 02-15 — [Длительный прогон WSS с подсчётом разрывов и рукопожатий](phases/02-ustoychivost-wss/02-15-PLAN.md).
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-04. Оба узла завершают WSS внутри EasyTier. Во всех сравнениях действуют строгая проверка сертификата и штатный допуск peer.
