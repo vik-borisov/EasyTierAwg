@@ -83,7 +83,7 @@
 - [x] 02-12 — [Измерен вклад RNG в первый вызов генерации ключа HPKE](phases/02-ustoychivost-wss/02-12-SUMMARY.md). Сошлись 64 процесса и 512 генераций, избыток локализован в `RAND_bytes`.
 
 **Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 02-13 — [Парное сравнение доставки WSS с ECH и без](phases/02-ustoychivost-wss/02-13-PLAN.md).
+- [x] 02-13 — [Парное сравнение доставки WSS с ECH и без](phases/02-ustoychivost-wss/02-13-SUMMARY.md). Прирост доставки +100 п. п. в каждом из двух блоков.
 
 **Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 02-14 — [Ротация конфигурации ECH с проверкой сертификата и peer](phases/02-ustoychivost-wss/02-14-PLAN.md).
