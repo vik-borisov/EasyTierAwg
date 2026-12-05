@@ -1,11 +1,14 @@
-//! Native QUIC tunnels use QUIC v1 and TLS 1.3. The separate in-overlay QUIC
-//! proxy retains its checksum-only framing inside the protected overlay link.
+//! Native QUIC tunnels use TLS 1.3 and default to QUICv1 with opt-in QUICv2.
+//! The separate in-overlay QUIC proxy retains its checksum-only framing.
 
 use crate::proto::common::TunnelInfo;
 use anyhow::Context;
 use easytier_core::{
     connectivity::{
-        protocol::{ServerProtocolAdmission, ServerTunnelAcceptor},
+        protocol::{
+            ServerProtocolAdmission, ServerTunnelAcceptor, quic_listener_allows_v2,
+            quic_peer_requests_v2,
+        },
         transport::ConnectedUdpSession,
     },
     socket::udp::UdpSession,
@@ -21,6 +24,7 @@ use quinn::{
     AsyncUdpSocket, ClientConfig, Connecting, Connection, Endpoint, EndpointConfig, Incoming,
     ServerConfig, TransportConfig, congestion::BbrConfig, default_runtime,
 };
+use quinn_proto::QUIC_VERSION_2;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
     sync::{
@@ -452,12 +456,17 @@ pub(crate) async fn connect_with_etq1(
 //endregion
 
 const QUIC_ACCEPT_COMPLETION_TIMEOUT: Duration = Duration::from_secs(10);
+const QUIC_VERSION_1: u32 = 1;
 
-fn tunnel_endpoint_config() -> EndpointConfig {
-    endpoint_config_with_versions(vec![1])
+fn tunnel_listener_endpoint_config(allow_v2: bool) -> EndpointConfig {
+    let mut versions = vec![QUIC_VERSION_1];
+    if allow_v2 {
+        versions.push(QUIC_VERSION_2);
+    }
+    endpoint_config_with_versions(versions)
 }
 
-fn tunnel_client_config(verify_tls: bool) -> anyhow::Result<ClientConfig> {
+fn tunnel_client_config(verify_tls: bool, version: u32) -> anyhow::Result<ClientConfig> {
     let tls = if verify_tls {
         super::tls::verified_client_config()
     } else {
@@ -465,7 +474,7 @@ fn tunnel_client_config(verify_tls: bool) -> anyhow::Result<ClientConfig> {
     };
     let crypto = quinn::crypto::rustls::QuicClientConfig::try_from(tls)?;
     let mut config = ClientConfig::new(Arc::new(crypto));
-    config.version(1);
+    config.version(version);
     config.transport_config(transport_config());
     Ok(config)
 }
@@ -494,17 +503,30 @@ pub(crate) async fn upgrade_connected(
     remote_url: url::Url,
     verify_tls: bool,
 ) -> Result<Box<dyn Tunnel>, TunnelError> {
+    let version = if quic_peer_requests_v2(&remote_url)? {
+        QUIC_VERSION_2
+    } else {
+        QUIC_VERSION_1
+    };
     let socket = Arc::new(QuicUdpSessionSocket::new(connected)?);
     let local_addr = socket.local_addr()?;
     let remote_addr = socket.peer_addr();
     let runtime = default_runtime().ok_or(TunnelError::InternalError(
         "no async runtime found".to_owned(),
     ))?;
-    let endpoint =
-        Endpoint::new_with_abstract_socket(tunnel_endpoint_config(), None, socket, runtime)?;
+    let endpoint = Endpoint::new_with_abstract_socket(
+        endpoint_config_with_versions(vec![version]),
+        None,
+        socket,
+        runtime,
+    )?;
     let server_name = super::tls::server_name(&remote_url)?.to_str().into_owned();
     let connection = endpoint
-        .connect_with(tunnel_client_config(verify_tls)?, remote_addr, &server_name)
+        .connect_with(
+            tunnel_client_config(verify_tls, version)?,
+            remote_addr,
+            &server_name,
+        )
         .context("failed to start QUIC TLS connection")?
         .await
         .context("QUIC TLS handshake failed")?;
@@ -661,6 +683,7 @@ impl QuicAcceptedSession {
         active_session: OwnedSemaphorePermit,
         handshakes: Arc<Semaphore>,
     ) -> Result<Self, TunnelError> {
+        let allow_v2 = quic_listener_allows_v2(&local_url)?;
         let socket = Arc::new(QuicUdpSessionSocket::from_accepted(
             session,
             active_session,
@@ -669,7 +692,7 @@ impl QuicAcceptedSession {
             "no async runtime found".to_owned(),
         ))?;
         let endpoint = Endpoint::new_with_abstract_socket(
-            tunnel_endpoint_config(),
+            tunnel_listener_endpoint_config(allow_v2),
             Some(tunnel_server_config()?),
             socket,
             runtime,
@@ -732,20 +755,35 @@ mod tests {
 
     use super::*;
 
+    #[rstest::rstest]
+    #[case(QUIC_VERSION_1)]
+    #[case(QUIC_VERSION_2)]
     #[tokio::test]
-    async fn management_quic_rejects_untrusted_tls_certificate() {
-        let server = Endpoint::server(
-            tunnel_server_config().unwrap(),
-            "127.0.0.1:0".parse().unwrap(),
+    async fn management_quic_rejects_untrusted_tls_certificate(#[case] version: u32) {
+        let server = Endpoint::new(
+            tunnel_listener_endpoint_config(true),
+            Some(tunnel_server_config().unwrap()),
+            std::net::UdpSocket::bind("127.0.0.1:0").unwrap(),
+            default_runtime().unwrap(),
         )
         .unwrap();
         let address = server.local_addr().unwrap();
-        let client = Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap();
+        let client = Endpoint::new(
+            endpoint_config_with_versions(vec![version]),
+            None,
+            std::net::UdpSocket::bind("127.0.0.1:0").unwrap(),
+            default_runtime().unwrap(),
+        )
+        .unwrap();
         let server_task = tokio::spawn(async move {
             assert!(server.accept().await.unwrap().await.is_err());
         });
         let connection = client
-            .connect_with(tunnel_client_config(true).unwrap(), address, "127.0.0.1")
+            .connect_with(
+                tunnel_client_config(true, version).unwrap(),
+                address,
+                "127.0.0.1",
+            )
             .unwrap();
         let error = tokio::time::timeout(Duration::from_secs(5), connection)
             .await
@@ -816,10 +854,15 @@ mod tests {
             .unwrap();
             let socket = Arc::new(QuicUdpSessionSocket::new(connected).unwrap());
             let runtime = default_runtime().unwrap();
-            let mut endpoint =
-                Endpoint::new_with_abstract_socket(tunnel_endpoint_config(), None, socket, runtime)
-                    .unwrap();
-            endpoint.set_default_client_config(tunnel_client_config(false).unwrap());
+            let mut endpoint = Endpoint::new_with_abstract_socket(
+                endpoint_config_with_versions(vec![QUIC_VERSION_1]),
+                None,
+                socket,
+                runtime,
+            )
+            .unwrap();
+            endpoint
+                .set_default_client_config(tunnel_client_config(false, QUIC_VERSION_1).unwrap());
             let client_addr = endpoint.local_addr().unwrap();
 
             let (first_accepted_tx, first_accepted_rx) = tokio::sync::oneshot::channel();

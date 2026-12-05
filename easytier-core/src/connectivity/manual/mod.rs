@@ -25,7 +25,8 @@ use crate::tunnel::ring::RingTunnelRegistry;
 use crate::{
     connectivity::{
         protocol::{
-            ClientProtocolUpgrader, ProtocolTransport, protocol_transport, validate_awg_url,
+            ClientProtocolUpgrader, ProtocolTransport, normalize_discovered_quic_peer,
+            protocol_transport, quic_peer_requests_v2, validate_awg_url,
         },
         transport::{self, ConnectedByteStream, ConnectedTransport, UdpSessionMode},
     },
@@ -62,6 +63,8 @@ pub fn validate_manual_url(url: &Url) -> anyhow::Result<()> {
     );
     if url.scheme() == "awg" {
         validate_awg_url(url, false)
+    } else if url.scheme() == "quic" {
+        quic_peer_requests_v2(url).map(|_| ())
     } else if ManualTransport::from_url(url).is_ok() || is_manual_endpoint_scheme(url.scheme()) {
         Ok(())
     } else {
@@ -614,6 +617,9 @@ where
     }
 
     pub fn add_connector(&self, url: Url) -> anyhow::Result<()> {
+        if url.scheme() == "quic" {
+            validate_manual_url(&url)?;
+        }
         let mut alternatives = self
             .data
             .options
@@ -943,6 +949,7 @@ async fn resolve_manual_endpoint(
         }
         tunnel_prefixes.push(url.scheme().to_owned());
         url = convert_idn_to_ascii(resolver.resolve_endpoint(&url).await?)?;
+        normalize_discovered_quic_peer(&mut url)?;
     }
 }
 

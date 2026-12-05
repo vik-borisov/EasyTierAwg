@@ -209,7 +209,9 @@ async fn export_uses_advertised_ports_and_rejects_unrelated_private_hosts() {
         [
             url("ws://0.0.0.0:41"),
             url("ws://127.0.0.2:43"),
-            url("quic://1.1.1.1:515"),
+            url("quic://1.1.1.1:515?allow_v2=true"),
+            url("quic://1.1.1.1:516?version=2"),
+            url("quic://1.1.1.1:517?allow_v2=true&version=2"),
             url("tcp://[::]:7"),
             url("udp://203.0.113.8:19"),
         ]

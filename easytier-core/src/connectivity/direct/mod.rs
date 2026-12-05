@@ -20,7 +20,8 @@ use crate::{
     connectivity::{
         LocalListenerUrls,
         protocol::{
-            ClientProtocolUpgrader, ProtocolTransport, protocol_transport, protocol_uses_udp,
+            ClientProtocolUpgrader, ProtocolTransport, normalize_advertised_quic_listener,
+            protocol_transport, protocol_uses_udp,
         },
         transport::{self, ConnectedTransport, UdpSessionMode},
     },
@@ -433,6 +434,10 @@ where
             .listeners
             .iter()
             .filter_map(|listener| Url::try_from(listener).ok())
+            .filter_map(|mut listener| {
+                normalize_advertised_quic_listener(&mut listener).ok()?;
+                Some(listener)
+            })
             .filter(|listener| match listener.scheme() {
                 "ring" => false,
                 "awg" => {

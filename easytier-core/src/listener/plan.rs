@@ -10,7 +10,9 @@ use url::Url;
 
 use crate::{
     connectivity::{
-        protocol::{ProtocolTransport, ServerProtocolUpgrader, protocol_transport},
+        protocol::{
+            ProtocolTransport, ServerProtocolUpgrader, protocol_transport, quic_listener_allows_v2,
+        },
         transport::UdpSessionMode,
     },
     socket::{
@@ -138,6 +140,7 @@ where
             failures: Vec::new(),
         });
     };
+    validate_quic_listener_urls(&config.urls)?;
     let mut schemes = ListenerSchemeRegistry::new()
         .support("tcp", ListenerKind::TcpStream)
         .support("udp", ListenerKind::UdpSession);
@@ -238,6 +241,26 @@ fn validate_listener_protocols(
         anyhow::bail!(
             "listener {} requires a server protocol upgrader",
             listener.url()
+        );
+    }
+    Ok(())
+}
+
+fn validate_quic_listener_urls(urls: &[Url]) -> anyhow::Result<()> {
+    let mut listeners = BTreeMap::new();
+    for url in urls.iter().filter(|url| url.scheme() == "quic") {
+        let allow_v2 = quic_listener_allows_v2(url)?;
+        let port = url.port().or_else(|| listener_default_port("quic"));
+        // Ephemeral listeners will receive distinct ports when they bind.
+        if port == Some(0) {
+            continue;
+        }
+        let address = (url.host_str(), port, listener_url_bind_device(url));
+        anyhow::ensure!(
+            listeners
+                .insert(address, allow_v2)
+                .is_none_or(|previous| previous == allow_v2),
+            "conflicting QUIC listener versions on one address; use a single ?allow_v2=true listener to accept both"
         );
     }
     Ok(())
@@ -469,6 +492,27 @@ mod tests {
         assert_eq!(
             plan.failures[0].message,
             "failed to get listener by url: http://0.0.0.0:8080/, maybe not supported"
+        );
+    }
+
+    #[test]
+    fn native_quic_uri_listener_modes_cannot_share_a_fixed_bind_address() {
+        let default = "quic://127.0.0.1".parse().unwrap();
+        let enabled: Url = "quic://127.0.0.1:11012?allow_v2=true".parse().unwrap();
+        let wrong_role = "quic://127.0.0.1:11012?version=2".parse().unwrap();
+
+        assert!(validate_quic_listener_urls(std::slice::from_ref(&enabled)).is_ok());
+        assert!(
+            validate_quic_listener_urls(&[wrong_role])
+                .unwrap_err()
+                .to_string()
+                .contains("peer option"),
+        );
+        assert!(
+            validate_quic_listener_urls(&[default, enabled])
+                .unwrap_err()
+                .to_string()
+                .contains("conflicting QUIC listener versions"),
         );
     }
 

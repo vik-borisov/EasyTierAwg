@@ -5,7 +5,9 @@ mod relay;
 mod tests;
 use crate::{
     config::PeerId,
-    connectivity::protocol::{protocol_uses_udp, requires_verified_tls},
+    connectivity::protocol::{
+        normalize_advertised_quic_listener, protocol_uses_udp, requires_verified_tls,
+    },
     peers::conn::peer_conn::PeerConnId,
     proto::{
         peer_rpc::{DirectConnectorRpc, DirectConnectorRpcClientFactory, GetIpListRequest},
@@ -696,7 +698,11 @@ async fn discovery_candidates(
     let mut seen = BTreeSet::new();
     let mut urls = Vec::new();
     let mut last_error = None;
-    while let Some((url, depth)) = queue.pop_front() {
+    while let Some((mut url, depth)) = queue.pop_front() {
+        if let Err(error) = normalize_discovered_quic_peer(&mut url) {
+            last_error = Some(error);
+            continue;
+        }
         if !seen.insert(url.clone()) {
             continue;
         }
@@ -765,6 +771,7 @@ async fn advertised_candidates(
     for mut url in listeners.take(MAX_LEARNED_ENDPOINTS) {
         if !is_network_candidate(&url)
             || is_manual_endpoint_scheme(url.scheme())
+            || normalize_advertised_quic_listener(&mut url).is_err()
             || validate_manual_url(&url).is_err()
             || !url.username().is_empty()
             || url.password().is_some()

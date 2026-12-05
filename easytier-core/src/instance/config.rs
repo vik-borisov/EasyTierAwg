@@ -15,7 +15,9 @@ use crate::{
     },
     connectivity::{
         direct::DirectConnectorOptions,
-        manual::{ManualConnectorOptions, discovery::ManualEndpointDiscoveryConfig},
+        manual::{
+            ManualConnectorOptions, discovery::ManualEndpointDiscoveryConfig, validate_manual_url,
+        },
         protocol::requires_verified_tls,
         stun::StunServerConfig,
     },
@@ -50,6 +52,11 @@ fn group_peer_seeds(peers: Vec<PeerConfig>, verified_wss: bool) -> anyhow::Resul
     let mut addresses = BTreeMap::new();
     let mut keys = BTreeMap::new();
     for (i, peer) in peers.iter().enumerate() {
+        for uri in std::iter::once(&peer.uri).chain(&peer.alternatives) {
+            if uri.scheme() == "quic" {
+                validate_manual_url(uri)?;
+            }
+        }
         let previous = peer
             .peer_public_key
             .as_ref()
@@ -596,6 +603,37 @@ mod tests {
     use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 
     use super::*;
+
+    #[cfg(feature = "config-write")]
+    #[test]
+    fn native_quic_uri_options_survive_toml_reload_and_normalization() {
+        let listener = "quic://127.0.0.1:11012?allow_v2=true";
+        let peer = "quic://vpn.example:11012?version=2";
+        let alternative = "wss://vpn.example/#easytier-tls=verify";
+        let text = format!(
+            "listeners = [\"{listener}\"]\n[[peer]]\nuri = \"{peer}\"\nalternatives = [\"{alternative}\"]",
+        );
+        let config = TomlConfig::new_from_str(&text).unwrap();
+        let reloaded = TomlConfig::new_from_str(&config.dump()).unwrap();
+        let normalized = CoreInstanceConfig::from_toml(&reloaded).unwrap();
+        let connectivity = normalized.connectivity;
+
+        assert_eq!(connectivity.listeners.unwrap().urls[0].as_str(), listener);
+        assert_eq!(connectivity.initial_peers[0].as_str(), peer);
+        assert_eq!(
+            connectivity.manual.peer_alternatives[&connectivity.initial_peers[0]][0].as_str(),
+            alternative,
+        );
+
+        let malformed =
+            TomlConfig::new_from_str(&text.replace("version=2", "allow_v2=true")).unwrap();
+        assert!(
+            CoreInstanceConfig::from_toml(&malformed)
+                .unwrap_err()
+                .to_string()
+                .contains("listener option")
+        );
+    }
 
     #[test]
     fn existing_peer_rows_with_a_shared_key_form_one_group() {
