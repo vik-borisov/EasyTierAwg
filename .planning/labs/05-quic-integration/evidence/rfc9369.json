@@ -1,0 +1,84 @@
+{
+  "aioquic": "1.3.0",
+  "exchanges": [
+    {
+      "alpn": null,
+      "quinn": "OK bidirectional stream; ALPN absent; role=client",
+      "quinn_role": "client",
+      "retry_required": true,
+      "verified_server_name": "dpi008.lab.test",
+      "version": "0x6b3343cf"
+    },
+    {
+      "alpn": null,
+      "quinn": "OK bidirectional stream; ALPN absent; role=server",
+      "quinn_role": "server",
+      "retry_required": true,
+      "verified_server_name": "dpi008.lab.test",
+      "version": "0x6b3343cf"
+    }
+  ],
+  "payloads_sha256": [
+    "544731aaa2bf68cbfb644825d0455c54f63d2f182101a47358bc76e3b4431b2f",
+    "8c2246cc680c0ed9cca5f9497ccbd1174e4bd8cb8b6ce6e56b11e02f59ebb46a"
+  ],
+  "provenance": {
+    "base_revision": "f578a6fcde86d9e3bf7800b83482df590c6040f0",
+    "binary_sha256": "daef5118d1264ce6cafeb2a792b0f3038d563ac72688e06da9dbcb94b2cdbbfd",
+    "build_env": {
+      "NATIVE_QUIC_SETTINGS": "/private/tmp/easytier-phase05-rfc9369-20261205/settings.rs"
+    },
+    "cargo_lock_sha256": "50a8945e509e4bab5f485b25002baa2f815721969e19ec3292708c48ae70501a",
+    "checked_at_utc": "2026-12-05T07:35:11.089206+00:00",
+    "client_initial_fixture_sha256": "c882ac5115807d17d84fefaa1e462e30e558d23a17a0bd50913e49bca0f0b774",
+    "commands": [
+      [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--offline",
+        "--locked",
+        "--jobs",
+        "2",
+        "--manifest-path",
+        "/private/tmp/easytier-phase05-rfc9369-20261205/Cargo.toml",
+        "--target-dir",
+        "/private/tmp/easytier-phase05-rfc9369-20261205/target"
+      ],
+      [
+        "/private/tmp/easytier-dpi008-h3/venv/bin/python",
+        "-B",
+        "/private/tmp/easytier-phase05-rfc9369-20261205/run.py",
+        "--binary",
+        "/private/tmp/easytier-phase05-rfc9369-20261205/target/debug/easytier-quinn-version-probe",
+        "--output",
+        "/private/tmp/easytier-phase05-rfc9369-20261205/results.json"
+      ]
+    ],
+    "dependency_tree": "quinn-proto v0.11.19 (/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/phase05-quic-product/vendor/quinn-proto)\n\u251c\u2500\u2500 easytier-quinn-version-probe v0.1.0 (/private/tmp/easytier-phase05-rfc9369-20261205)\n\u2514\u2500\u2500 quinn v0.11.12\n    \u2514\u2500\u2500 easytier-quinn-version-probe v0.1.0 (/private/tmp/easytier-phase05-rfc9369-20261205)\n",
+    "endpoint_semantics": "current tunnel_listener_endpoint_config(true); explicit client QUIC_VERSION_2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "probe_rs_sha256": "c7d554121e90f5263162cd97b309fa167d526853d1d088a2c97b349caf49f858",
+    "product": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/phase05-quic-product",
+    "product_quic_rs_sha256": "253ceba6dc68dc410a252cf9d89e0d6609bf1f5a92036ae3a47cd15ad5818dd3",
+    "product_revision": "1829525f28c7755a38dd1dae958245115e2dc2ac",
+    "product_uncommitted_patch": false,
+    "run_py_sha256": "ba97b24c7150dfc1f23790d072605c53318e2cb259f3c92225ab52183a5e502e",
+    "scope": "RFC 9369 vectors and authenticated loopback stream exchange",
+    "settings_sha256": "40204a163bc74c102113a535b10c8245261145d73613dd0afb74655adfd66465",
+    "tls_crypto_provider": "ring",
+    "vendor_file_count": 1642,
+    "vendor_path": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/phase05-quic-product/vendor/quinn-proto",
+    "vendor_tree_hash_algorithm": "SHA256 of compact JSON sorted relative-path to file-SHA256 map",
+    "vendor_tree_sha256": "e874939854da2808cdb0261158264a247b34417d8739a3f5468abab6df4e9d8c",
+    "vendor_vcs": {
+      "git": {
+        "sha1": "8192ed399a26a6e8f0aba43d10ec8badaa5b905e"
+      },
+      "path_in_vcs": "quinn-proto"
+    }
+  },
+  "quinn_proto": "0.11.19",
+  "rustls": "0.23.46",
+  "vectors": "RFC9369 A.2 client Initial, A.3 server Initial, A.4 Retry: passed"
+}

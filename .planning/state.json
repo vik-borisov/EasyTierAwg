@@ -26,13 +26,13 @@
     {
       "number": "5",
       "name": "Интеграция QUICv2",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "$gsd-execute-phase 05",
-    "label": "Начать интеграцию QUICv2",
-    "reason": "Фаза 05 · v1 по умолчанию, v2 по явной настройке и сквозная проверка обеих версий"
+    "command": "$gsd-progress",
+    "label": "Проверить состояние проекта",
+    "reason": "План 05-01 выполнен. Полевые проверки WSS и AWG отложены."
   },
-  "updated_at": "2026-12-05T07:00:20.000Z"
+  "updated_at": "2026-12-05T07:46:24.267Z"
 }

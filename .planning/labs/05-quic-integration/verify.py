@@ -6,6 +6,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import tempfile
 
@@ -58,7 +59,8 @@ def check_processes(folder, slot, registration, observed):
         require(record["samefile"] is True and record["sha256"] == registration["core_sha256"] and
                 record["binary"] == name == Path(record["exe"]).name and
                 record["assigned_namespace"] == record["netns_inode"] > 0 and
-                type(record["pid"]) is int and record["pid"] > 0 and type(record["returncode"]) is int,
+                type(record["pid"]) is int and record["pid"] > 0 and
+                type(record["returncode"]) is int and record["returncode"] in (0, -signal.SIGTERM),
                 f"{role}: wrong live ELF, PID, namespace or exit status")
         flags = record["flags"]
         require(record["secure"] is True and flags["enable_encryption"] is True and flags["no_tun"] is False
@@ -123,6 +125,10 @@ def verify_smoke(evidence, builds):
     registration = read(evidence / "registration.json")
     expected = runner.schedule()
     staged = registration["staged_sha256"]
+    require(builds["design_sha256"] == sha(HERE / "design.json") and
+            registration["runner_sha256"] == sha(Path(runner.__file__)) and
+            all(staged[name] == sha(source) for name, source in runner.source_files().items()),
+            "smoke or build provenance differs from the checked-in inputs")
     require(registration["schema"] == 1 and registration["schedule"] == expected and
             registration["source_revision"] == builds["product_revision"] and
             registration["deadline_ns"] == runner.check.DEADLINE and

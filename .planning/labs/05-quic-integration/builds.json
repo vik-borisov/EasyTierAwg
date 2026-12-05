@@ -1,0 +1,79 @@
+{
+  "base_revision": "f578a6fcde86d9e3bf7800b83482df590c6040f0",
+  "build_log_sha256": "b1bc884b6410ed42d4ec655d67dd6c489f1930b4a62551db336f549f9ed20aa6",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+  "cargo_config_sha256": "07107b63b6682aa322828112ba33d166cf048b46a783569f32ba817f467eee7c",
+  "cargo_lock_sha256": "c18be32bc5ddecc7689229e9b2c42ba784d5916bfcaa0a9e1a7768255af45410",
+  "dependency": {
+    "quinn": "0.11.12",
+    "quinn-proto": "0.11.19",
+    "rustls": "0.23.46"
+  },
+  "design_sha256": "3b815b0c1844214039d830a67ed2533941a20b92179e6a1377b54e48df74148f",
+  "executables": {
+    "easytier-cli": "97cdce8ccba2d252af41508e1ba1dc90e26a04b3d34267bb33f55398f831eb26",
+    "easytier-core": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+  },
+  "product_branch": "feat/quic-v2-native",
+  "product_revision": "1829525f28c7755a38dd1dae958245115e2dc2ac",
+  "product_tree": "e348063cdb0d6befd8ab1549c98c24905b6a2abb",
+  "regressions": [
+    {
+      "command": "cargo test --locked --offline -p easytier-core --lib quic_initial_tests -- --nocapture",
+      "exit": 0,
+      "log_sha256": "dec68cc57f464382d7f3b24cfd0799aade4721f17e98fa46aeb0ab57df55b32f",
+      "name": "udp-demux",
+      "passed": 3,
+      "result_line": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1085 filtered out; finished in 0.00s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --lib udp_layer_",
+      "exit": 0,
+      "log_sha256": "b9108562d9d79912e04639ee8a065e35336e06666ce993be5ea97f53616ca2e4",
+      "name": "udp-layer",
+      "passed": 10,
+      "result_line": "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1082 filtered out; finished in 0.12s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --features config-write --lib -- native_quic_uri export_uses_advertised_ports_and_rejects_unrelated_private_hosts only_reserved_verified_wss_fragment_is_cacheable relay_bootstrap_requires_a_session_matching_the_advertised_pin cached_endpoint_cannot_attach_a_peer_without_the_saved_key peer_conn_security_tests",
+      "exit": 0,
+      "log_sha256": "1cd5e4ea7ff687b8db32563929ff4d9441e54ef5327d366e5764a4b0c3ab9436",
+      "name": "manual-config",
+      "passed": 8,
+      "result_line": "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1084 filtered out; finished in 0.22s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --features config-write --lib -- peer_conn::security_tests",
+      "exit": 0,
+      "log_sha256": "5392d9a888a9a350eca508bcf7b479a2a54629cabb67065f73bcd78a37ba394d",
+      "name": "peer-admission",
+      "passed": 13,
+      "result_line": "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1079 filtered out; finished in 0.02s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier --no-default-features --features quic,management --lib -- runtime_quic_upgraders_consume_core_udp_sessions management_quic_rejects_untrusted_tls_certificate native_quic_rejects_legacy_checksum_transport accepted_udp_session_supports_multiple_quic_connections",
+      "exit": 0,
+      "log_sha256": "d5d8fa1a05bd488a46e85940f0166fa0f7d475769591715c95c0055d8b33706e",
+      "name": "quic-transport",
+      "passed": 9,
+      "result_line": "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 0.36s"
+    },
+    {
+      "artifact": "evidence/rfc9369.json",
+      "exchanges": 2,
+      "exit": 0,
+      "name": "rfc9369",
+      "sha256": "6024cbcb38b1d6930cc3f5e12fd2ab93b7ce56309d75a056f5e8feee7d21aaa7",
+      "vectors": 3
+    }
+  ],
+  "release_features": [
+    "default",
+    "mimalloc",
+    "amneziawg",
+    "quic"
+  ],
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "target": "aarch64-unknown-linux-musl",
+  "zig": "0.14.1"
+}

@@ -45,17 +45,20 @@ def write(path, value):
         stream.write("\n")
 
 
-def inputs(args):
-    if not re.fullmatch(r"[a-f0-9]{40}", args.revision):
-        raise ValueError("a complete product revision is required")
-    files = {
-        "core": args.core, "candidate-core": args.core, "cli": args.cli,
+def source_files():
+    return {
         "dpi0_lab.py": lab.BASELINE / "run_lab.py",
         "dpi1_lab.py": lab.SPIKES / "002-wss-https-edge/run_lab.py",
         "pilot_guest.py": PHASE1 / "guest/pilot_guest.py",
         "interop_guest.py": NATIVE / "interop_guest.py",
         "smoke_guest.py": HERE / "smoke_guest.py",
     }
+
+
+def inputs(args):
+    if not re.fullmatch(r"[a-f0-9]{40}", args.revision):
+        raise ValueError("a complete product revision is required")
+    files = {"core": args.core, "candidate-core": args.core, "cli": args.cli, **source_files()}
     hashes = {name: lab.sha(path) for name, path in files.items()}
     image = lab.sha(args.base)
     if image != check.read(PHASE1 / "provision/provision.json")["image_sha256"]:

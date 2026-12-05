@@ -1,0 +1,91 @@
+{
+  "cli_sha256": "97cdce8ccba2d252af41508e1ba1dc90e26a04b3d34267bb33f55398f831eb26",
+  "client_v2_uri": "quic://192.0.2.2:443?version=2",
+  "core_sha256": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+  "deadline_ns": 4000000000,
+  "external_nic": false,
+  "image_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "listener_v2_uri": "quic://192.0.2.2:443?allow_v2=true",
+  "runner_sha256": "31cf21f036c54f986e25acfce478e4c63a1d94dc852599aa5ff387b394b5de8c",
+  "schedule": [
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443",
+      "condition": "clean",
+      "id": "smoke-01-v1",
+      "listener_uri": "quic://192.0.2.2:443",
+      "pair": "smoke-01",
+      "protocol": "quic",
+      "variant": "v1"
+    },
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443?version=2",
+      "condition": "clean",
+      "id": "smoke-01-v2",
+      "listener_uri": "quic://192.0.2.2:443?allow_v2=true",
+      "pair": "smoke-01",
+      "protocol": "quic",
+      "variant": "v2"
+    },
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443",
+      "condition": "clean",
+      "id": "smoke-02-v1",
+      "listener_uri": "quic://192.0.2.2:443",
+      "pair": "smoke-02",
+      "protocol": "quic",
+      "variant": "v1"
+    },
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443?version=2",
+      "condition": "clean",
+      "id": "smoke-02-v2",
+      "listener_uri": "quic://192.0.2.2:443?allow_v2=true",
+      "pair": "smoke-02",
+      "protocol": "quic",
+      "variant": "v2"
+    },
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443",
+      "condition": "clean",
+      "id": "smoke-03-v1",
+      "listener_uri": "quic://192.0.2.2:443",
+      "pair": "smoke-03",
+      "protocol": "quic",
+      "variant": "v1"
+    },
+    {
+      "authentication": "valid-pin",
+      "case": "overlay",
+      "client_uri": "quic://192.0.2.2:443?version=2",
+      "condition": "clean",
+      "id": "smoke-03-v2",
+      "listener_uri": "quic://192.0.2.2:443?allow_v2=true",
+      "pair": "smoke-03",
+      "protocol": "quic",
+      "variant": "v2"
+    }
+  ],
+  "schema": 1,
+  "size_per_direction": 262144,
+  "source_revision": "1829525f28c7755a38dd1dae958245115e2dc2ac",
+  "staged_sha256": {
+    "candidate-core": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+    "cli": "97cdce8ccba2d252af41508e1ba1dc90e26a04b3d34267bb33f55398f831eb26",
+    "core": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+    "dpi0_lab.py": "50ca770d68252eb2d11cce5f2ff5f07016bce8fe20664592c9eaa39f3ec9f37e",
+    "dpi1_lab.py": "52d4732e12084189ab12b63050634128c4af2c48230492fd209e5f7267d7f0f2",
+    "interop_guest.py": "f076a8e7b464ea3015dea79eca3ecf6ca8548ff26de2661796eec54d79b937ea",
+    "pilot_guest.py": "3fffb977826473578027913a5dc803f53ffed112ebab83e0914d15cee66c6f5f",
+    "smoke_guest.py": "3fd3b97f970069d65bde0478c2c1d12769b6431412b4a535f194d117a2f95ad4"
+  }
+}

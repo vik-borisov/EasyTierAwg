@@ -5,18 +5,18 @@ milestone_name: Устойчивость протоколов к DPI
 current_phase: 05
 current_phase_name: Интеграция QUICv2
 current_plan: 1
-status: executing
-last_updated: "2026-12-05T07:00:20.000Z"
+status: completed
+last_updated: "2026-12-05T07:46:24.267Z"
 last_activity: 2026-12-05
-last_activity_desc: Фаза 05 сведена к интеграции QUICv2 и сквозной проверке обеих версий.
-state_head: d44673257a6b92cd77b4ba0c40acbfd9488b2138
+last_activity_desc: Фаза 05 завершена после шести сквозных проверок QUICv1 и QUICv2.
+state_head: d46efe89e54f0d3957f5fa729cade7bf0f9a3538
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 22
-  completed_plans: 20
-  percent: 40
-stopped_at: План 05-01 готов к исполнению. Он переносит QUICv2 на актуальный main и проверяет v1 по умолчанию и явный v2.
+  completed_plans: 21
+  percent: 60
+stopped_at: План 05-01 выполнен. Полевые проверки фаз 02 и 03 отложены.
 ---
 
 # Project State
@@ -26,17 +26,17 @@ stopped_at: План 05-01 готов к исполнению. Он перено
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Интегрировать QUICv2 на актуальном `main` с сохранением v1 по умолчанию и проверить сквозную доставку на обеих версиях. [Решения фазы 05](phases/05-integratsiya-quicv2/05-CONTEXT.md)
+**Current focus:** Интеграция QUICv2 проверена на чистом стенде. Полевые проверки WSS и AWG отложены. [Приёмка фазы 05](phases/05-integratsiya-quicv2/05-VERIFICATION.md)
 
 ## Current Position
 
-Phase: 05 (Интеграция QUICv2) — READY TO EXECUTE
+Phase: 05 (Интеграция QUICv2)
 Current Plan: 1
 Total Plans in Phase: 1
-Status: Ready to execute
-Last activity: 2026-12-05 — уточнён объём плана интеграции QUICv2.
+Status: Phase 05 complete
+Last activity: 2026-12-05 — шесть сквозных проверок QUICv1 и QUICv2 прошли.
 
-Progress: [████░░░░░░] 40%
+Progress: [██████░░░░] 60%
 
 ## Accumulated Context
 
@@ -71,4 +71,4 @@ Last session: 2026-12-05
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
-Следующий исполняемый план — [05-01](phases/05-integratsiya-quicv2/05-01-PLAN.md). Решения по предыдущим фазам — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).
+[05-01](phases/05-integratsiya-quicv2/05-01-SUMMARY.md) завершён. Открытые проверки [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md) и [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) ожидают оговорённых условий на реальной сети.

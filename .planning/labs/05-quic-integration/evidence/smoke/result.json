@@ -1,0 +1,833 @@
+{
+  "attempts": [
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 124843073601,
+        "last_byte_monotonic_ns": 124851226059,
+        "sha256": "a7eef147ac802b4921947ee6aca00e9a42604821a0c1a26837ff199462808c97"
+      },
+      "admitted": true,
+      "application_ns": 282898126,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 124851797809,
+        "last_byte_monotonic_ns": 124859898101,
+        "sha256": "20a47f36133cf6bfceba0d1ea9f78dbd48f3cdfe9d6317394e890f4add7659e1"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-01-v1",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443",
+        "listener": "quic://192.0.2.2:443"
+      },
+      "variant": "v1",
+      "version": {
+        "evidence": {
+          "client_port": 37340,
+          "proposal_records": [
+            {
+              "client_port": 37340,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x00000001"
+            },
+            {
+              "client_port": 37340,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x00000001"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "18f0c2a4c3fc12447de0ed30f8fe35dc930e7395",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "d60e200fedd784bbe1d1fcf7ba8657724c092409d7348cd4335342355e64a5e8",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "d7eeacf6d5b9f787",
+              "sender": "client",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "d7eeacf6d5b9f787",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "af15c2ace63e3c27488c465dfbc15ec6bb177526d5f1b9651930453c607eb260",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "eff4d7dc814c9213",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "d7eeacf6d5b9f787",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "238132637082e1cd75524704a2a5eacc6737c6573526ea6c494e6c2b73bd808f",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "eff4d7dc814c9213",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "eff4d7dc814c9213",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "fa49ddd4b9558e2e4c923ec0215959459003d79b0de6ad516abf155338a45ff0",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "d7eeacf6d5b9f787",
+              "sender": "client",
+              "version": "0x00000001"
+            }
+          ]
+        },
+        "negotiated_version": "0x00000001",
+        "proposed_versions": [
+          "0x00000001"
+        ]
+      }
+    },
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 125579041476,
+        "last_byte_monotonic_ns": 125587336101,
+        "sha256": "a7eef147ac802b4921947ee6aca00e9a42604821a0c1a26837ff199462808c97"
+      },
+      "admitted": true,
+      "application_ns": 278747209,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 125587958351,
+        "last_byte_monotonic_ns": 125596154643,
+        "sha256": "20a47f36133cf6bfceba0d1ea9f78dbd48f3cdfe9d6317394e890f4add7659e1"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-01-v2",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443?version=2",
+        "listener": "quic://192.0.2.2:443?allow_v2=true"
+      },
+      "variant": "v2",
+      "version": {
+        "evidence": {
+          "client_port": 47698,
+          "proposal_records": [
+            {
+              "client_port": 47698,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x6b3343cf"
+            },
+            {
+              "client_port": 47698,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x6b3343cf"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "52fea1cafad966b2b33f60af77d677f748ef66bb",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "fb590372bab9c7545a830cc8cd745c355b7e2bd7fc760920a405c169817d8b5c",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "a42bcc048ee7a06d",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "a42bcc048ee7a06d",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "ddd0b100e8f79918932664b0c9918d8027c54d76f365a2b925a563cbc48af4e5",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "646fdf9031cacf9e",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "a42bcc048ee7a06d",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "590a2c2e5898edbbacc5991e24424fb4cad27deb4a98df0008b41cebc81a36bb",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "646fdf9031cacf9e",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "646fdf9031cacf9e",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "01e78d1603db8dd4ac35d9befabc919c657afb9b8b39a99a1b2003810f830ead",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "a42bcc048ee7a06d",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            }
+          ]
+        },
+        "negotiated_version": "0x6b3343cf",
+        "proposed_versions": [
+          "0x6b3343cf"
+        ]
+      }
+    },
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 126284820810,
+        "last_byte_monotonic_ns": 126292536601,
+        "sha256": "9dad1c15a98f6f57cf1566de78eb398ba3dcc9fe870b53b920f2335ebe18478f"
+      },
+      "admitted": true,
+      "application_ns": 266915875,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 126293154560,
+        "last_byte_monotonic_ns": 126300903685,
+        "sha256": "8dc6970ecf3b3edae7874855216874ca4adaab79085d3156cdc851390333eb0e"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-02-v1",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443",
+        "listener": "quic://192.0.2.2:443"
+      },
+      "variant": "v1",
+      "version": {
+        "evidence": {
+          "client_port": 43486,
+          "proposal_records": [
+            {
+              "client_port": 43486,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x00000001"
+            },
+            {
+              "client_port": 43486,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x00000001"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "b40aceed60f6c6f373c8fe78de34ae923f5d8b44",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "2e9228784ae722a5e693bf4d0fe0d8822d6c731da4e15ab50a7fa68af16530e5",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "6d4afa0d5cd09fd9",
+              "sender": "client",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "6d4afa0d5cd09fd9",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "18b3e66db44ccfaac4f3d74f77982185458da02faa304be28fc14955f183b45f",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "1b4532a393b8d212",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "6d4afa0d5cd09fd9",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "85b29254fd9d385c0afc8e6354506b739feac222c1d3eec766b009bcda0479c0",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "1b4532a393b8d212",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "1b4532a393b8d212",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "9a11ccc5d7483d5ab415a033afe2693f2e7b8a9d501e07783ba1c78680484699",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "6d4afa0d5cd09fd9",
+              "sender": "client",
+              "version": "0x00000001"
+            }
+          ]
+        },
+        "negotiated_version": "0x00000001",
+        "proposed_versions": [
+          "0x00000001"
+        ]
+      }
+    },
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 126996904227,
+        "last_byte_monotonic_ns": 127005291477,
+        "sha256": "9dad1c15a98f6f57cf1566de78eb398ba3dcc9fe870b53b920f2335ebe18478f"
+      },
+      "admitted": true,
+      "application_ns": 275572709,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 127006187060,
+        "last_byte_monotonic_ns": 127013125477,
+        "sha256": "8dc6970ecf3b3edae7874855216874ca4adaab79085d3156cdc851390333eb0e"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-02-v2",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443?version=2",
+        "listener": "quic://192.0.2.2:443?allow_v2=true"
+      },
+      "variant": "v2",
+      "version": {
+        "evidence": {
+          "client_port": 41338,
+          "proposal_records": [
+            {
+              "client_port": 41338,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x6b3343cf"
+            },
+            {
+              "client_port": 41338,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x6b3343cf"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "286a9b5f8d17d93560dbd3fec0ba2e5f74eae84b",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "6cb09c36e4d07d703990ed3470b28d3a8c0a06886742df152fc172f8953339b3",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "39d14b9add1fd930",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "39d14b9add1fd930",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "225cdcaebc4ad104dd53d028d338c857eef694ccc2b4911bd4498831845cab09",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "a41c7a805a00f71d",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "39d14b9add1fd930",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "1edfe95fb4df6d0840976d0a602cd7ad6710c98b1f59caae53317fc8f48a6e49",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "a41c7a805a00f71d",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "a41c7a805a00f71d",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "23a8e03d21b59aaf4ce6df351707d926e10c4f3602e8952beca69056f0f53194",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "39d14b9add1fd930",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            }
+          ]
+        },
+        "negotiated_version": "0x6b3343cf",
+        "proposed_versions": [
+          "0x6b3343cf"
+        ]
+      }
+    },
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 127754734852,
+        "last_byte_monotonic_ns": 127762470644,
+        "sha256": "7931251bc975bc3fe24cbab76016d31e07de29c8cb96b72cc9c5ac80458792c1"
+      },
+      "admitted": true,
+      "application_ns": 294784083,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 127763050685,
+        "last_byte_monotonic_ns": 127770534810,
+        "sha256": "66db9e3dadcb4be5f41e3a1a9abd498c1e56cb6e010a5c2ca32d8936cba0ae23"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-03-v1",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443",
+        "listener": "quic://192.0.2.2:443"
+      },
+      "variant": "v1",
+      "version": {
+        "evidence": {
+          "client_port": 56278,
+          "proposal_records": [
+            {
+              "client_port": 56278,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x00000001"
+            },
+            {
+              "client_port": 56278,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x00000001"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "afb088593e986d15c4a68f32f881942882054507",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "2defcbebd5eee6fcb9edba0432deda005a4e0e0673f1c0873cbe2757436ac4d2",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "348dce2ab86e91cb",
+              "sender": "client",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "348dce2ab86e91cb",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "47bdd39ca39f168ecec584ddd55ca7a69a1a4b4042498d62868da276d8b27eef",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "339442c3cf9f34a2",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "348dce2ab86e91cb",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "1b7ea8b7679bcb50cb4a3ad12f2e512179c05b66f809fe6c2e685f6c5f0dc589",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "339442c3cf9f34a2",
+              "sender": "server",
+              "version": "0x00000001"
+            },
+            {
+              "dcid": "339442c3cf9f34a2",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "4be51680233b6eb3416f6a6f5290d20bfdfae76d9082ff7e2a9a119d16451ec9",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "348dce2ab86e91cb",
+              "sender": "client",
+              "version": "0x00000001"
+            }
+          ]
+        },
+        "negotiated_version": "0x00000001",
+        "proposed_versions": [
+          "0x00000001"
+        ]
+      }
+    },
+    {
+      "a_to_b": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 128496086644,
+        "last_byte_monotonic_ns": 128503005852,
+        "sha256": "7931251bc975bc3fe24cbab76016d31e07de29c8cb96b72cc9c5ac80458792c1"
+      },
+      "admitted": true,
+      "application_ns": 286002208,
+      "b_to_a": {
+        "bytes": 262144,
+        "first_byte_monotonic_ns": 128503657686,
+        "last_byte_monotonic_ns": 128513464727,
+        "sha256": "66db9e3dadcb4be5f41e3a1a9abd498c1e56cb6e010a5c2ca32d8936cba0ae23"
+      },
+      "elf_sha256": {
+        "client": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe",
+        "server": "18cf4527a890e9f13359238611a2a93ad13fd64e975df95f2259e4ca72054bbe"
+      },
+      "id": "smoke-03-v2",
+      "returncodes": {
+        "client": 0,
+        "server": 0
+      },
+      "routes": [
+        "10.203.42.2 dev dpitun src 10.203.42.1 uid 0 \n    cache",
+        "10.203.42.1 dev dpitun src 10.203.42.2 uid 0 \n    cache"
+      ],
+      "uris": {
+        "client": "quic://192.0.2.2:443?version=2",
+        "listener": "quic://192.0.2.2:443?allow_v2=true"
+      },
+      "variant": "v2",
+      "version": {
+        "evidence": {
+          "client_port": 47246,
+          "proposal_records": [
+            {
+              "client_port": 47246,
+              "left": [
+                1,
+                0
+              ],
+              "version": "0x6b3343cf"
+            },
+            {
+              "client_port": 47246,
+              "left": [
+                4,
+                0
+              ],
+              "version": "0x6b3343cf"
+            }
+          ],
+          "reason": "reciprocal handshake corroborated by delivered CLI-bound flow",
+          "records": [
+            {
+              "dcid": "532ab2510648fb53616998c9cf646b5d5447f272",
+              "kind": "initial",
+              "left": [
+                1,
+                0
+              ],
+              "packet_sha256": "20f1494311f3f14782b95067807ab028dd8036b45c8315088201e83104bd2a44",
+              "right": [
+                1,
+                0
+              ],
+              "scid": "c1cffc3ac7142aa5",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "c1cffc3ac7142aa5",
+              "kind": "initial",
+              "left": [
+                2,
+                0
+              ],
+              "packet_sha256": "214f4a81f970079b37f475d287984e85766fcc89633cc6c94655b88a42965710",
+              "right": [
+                2,
+                0
+              ],
+              "scid": "8a3b0237d1f399cf",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "c1cffc3ac7142aa5",
+              "kind": "handshake",
+              "left": [
+                2,
+                142
+              ],
+              "packet_sha256": "a9ac3a9620dd98efd81006c3f583f08258fa9287da4d41d157cb204a13474952",
+              "right": [
+                2,
+                142
+              ],
+              "scid": "8a3b0237d1f399cf",
+              "sender": "server",
+              "version": "0x6b3343cf"
+            },
+            {
+              "dcid": "8a3b0237d1f399cf",
+              "kind": "handshake",
+              "left": [
+                4,
+                48
+              ],
+              "packet_sha256": "91a310a92d5b118df72e40715d81ca15e4923afcfc5df61081453b665ec47f88",
+              "right": [
+                4,
+                48
+              ],
+              "scid": "c1cffc3ac7142aa5",
+              "sender": "client",
+              "version": "0x6b3343cf"
+            }
+          ]
+        },
+        "negotiated_version": "0x6b3343cf",
+        "proposed_versions": [
+          "0x6b3343cf"
+        ]
+      }
+    }
+  ],
+  "guest": {
+    "boot_id": "cfa8ee17-9a5e-4c89-96ae-8c441cf8c932",
+    "initial_interfaces": [
+      "lo"
+    ],
+    "vcpus": 4
+  },
+  "product_revision": "1829525f28c7755a38dd1dae958245115e2dc2ac",
+  "raw_sha256": "f67b2a0bef16cff707bd7989033ee9c2fb20c93542fff9e3a735be5af4b7dbb4",
+  "registration_sha256": "93cd708a1dbc2d30e95a38fc1a07be457410d3f9f5baae1aeb8fd97a1fae01df",
+  "regressions": [
+    {
+      "command": "cargo test --locked --offline -p easytier-core --lib quic_initial_tests -- --nocapture",
+      "exit": 0,
+      "log_sha256": "dec68cc57f464382d7f3b24cfd0799aade4721f17e98fa46aeb0ab57df55b32f",
+      "name": "udp-demux",
+      "passed": 3,
+      "result_line": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1085 filtered out; finished in 0.00s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --lib udp_layer_",
+      "exit": 0,
+      "log_sha256": "b9108562d9d79912e04639ee8a065e35336e06666ce993be5ea97f53616ca2e4",
+      "name": "udp-layer",
+      "passed": 10,
+      "result_line": "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1082 filtered out; finished in 0.12s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --features config-write --lib -- native_quic_uri export_uses_advertised_ports_and_rejects_unrelated_private_hosts only_reserved_verified_wss_fragment_is_cacheable relay_bootstrap_requires_a_session_matching_the_advertised_pin cached_endpoint_cannot_attach_a_peer_without_the_saved_key peer_conn_security_tests",
+      "exit": 0,
+      "log_sha256": "1cd5e4ea7ff687b8db32563929ff4d9441e54ef5327d366e5764a4b0c3ab9436",
+      "name": "manual-config",
+      "passed": 8,
+      "result_line": "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1084 filtered out; finished in 0.22s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier-core --features config-write --lib -- peer_conn::security_tests",
+      "exit": 0,
+      "log_sha256": "5392d9a888a9a350eca508bcf7b479a2a54629cabb67065f73bcd78a37ba394d",
+      "name": "peer-admission",
+      "passed": 13,
+      "result_line": "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1079 filtered out; finished in 0.02s"
+    },
+    {
+      "command": "cargo test --locked --offline -p easytier --no-default-features --features quic,management --lib -- runtime_quic_upgraders_consume_core_udp_sessions management_quic_rejects_untrusted_tls_certificate native_quic_rejects_legacy_checksum_transport accepted_udp_session_supports_multiple_quic_connections",
+      "exit": 0,
+      "log_sha256": "d5d8fa1a05bd488a46e85940f0166fa0f7d475769591715c95c0055d8b33706e",
+      "name": "quic-transport",
+      "passed": 9,
+      "result_line": "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 0.36s"
+    },
+    {
+      "artifact": "evidence/rfc9369.json",
+      "exchanges": 2,
+      "exit": 0,
+      "name": "rfc9369",
+      "sha256": "6024cbcb38b1d6930cc3f5e12fd2ab93b7ce56309d75a056f5e8feee7d21aaa7",
+      "vectors": 3
+    }
+  ],
+  "verified": true
+}
