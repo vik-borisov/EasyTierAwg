@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
-current_phase: 02
-current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-05T05:37:43.000Z"
+current_phase: 04
+current_phase_name: Устойчивость QUIC
+status: executing
+last_updated: "2026-12-05T05:52:05.000Z"
 last_activity: 2026-12-05
-last_activity_desc: 02-14 завершён. В двух VM приняты все 16 сценариев ротации ECH.
-state_head: cff0ee971b121924361fa4a5d962ef958f3cdba8
+last_activity_desc: Пересчитаны исходные серии AWG. Отказ не воспроизвёлся. GSD продолжает QUICv2.
+state_head: b9d6aa1600d68ca9664bac51b9d342d98ceeee96
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 19
   completed_plans: 18
   percent: 25
-stopped_at: 02-13 и 02-14 завершены. WSS-01 открыт по бюджету p95. Наблюдение за штатными разрывами и рукопожатиями относится к FIELD-02.
+stopped_at: WSS-01 открыт по p95 до продовых замеров. AWG-01 ждёт воспроизводимого отказа. Готовится парная серия QUICv2.
 ---
 
 # Project State
@@ -25,14 +25,14 @@ stopped_at: 02-13 и 02-14 завершены. WSS-01 открыт по бюдж
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** У буферизованного кандидата подтверждены прирост доставки и штатная ротация ECH. Остаётся открытой приёмка p95 первого полезного байта (164,02–177,20% базы при лимите 125%). Длительное наблюдение за разрывами и рукопожатиями относится к [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md).
+**Current focus:** Сравнить нативные QUICv1 и QUICv2 на стенде с прежними контролями. Пересчёт AWG подтвердил 40/40 доставок. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: 14 of 14 — ротация ECH
-Status: Verifying
-Last activity: 2026-12-05 — приняты оба блока ротации 02-14.
+Phase: 04 (Устойчивость QUIC)
+Plan: подготовка 04-03
+Status: Executing
+Last activity: 2026-12-05 — пересчёт AWG подтвердил отсутствие воспроизводимого исходного отказа.
 
 Progress: [███░░░░░░░] 25%
 
@@ -51,9 +51,16 @@ Progress: [███░░░░░░░] 25%
 - Suricata сочла DNS на UDP/443 трафиком QUIC. В отдельном пилоте nDPI DNS доставлен в обоих режимах, а правило QUIC остановило HTTP/3 в ON. Все 8 контролей прошли. [Пилот Suricata](labs/01-dpi/evidence/pilot02-diagnostic/README.md) · [Пилот nDPI](labs/01-dpi/evidence/pilot-quic/README.md)
 - Полевые измерения отложены до появления маршрута с воспроизводимым сбоем. [Границы v1](REQUIREMENTS.md)
 
+## Deferred Verification
+
+| Phase | State | Resume |
+|---|---|---|
+| 02 | verification_deferred_gaps | `$gsd-plan-phase 02 --gaps` после продовых замеров [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md) |
+| 03 | verification_deferred_gaps | `$gsd-plan-phase 03 --gaps` при воспроизводимом исходном отказе [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) |
+
 ## Session Continuity
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
 
-Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-BASELINE.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).
+Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).
