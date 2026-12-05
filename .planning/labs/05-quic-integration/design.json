@@ -1,0 +1,36 @@
+{
+  "base_ref": "origin/main",
+  "base_revision": "f578a6fcde86d9e3bf7800b83482df590c6040f0",
+  "remote_ref": "https://github.com/vik-borisov/EasyTierAwg.git#refs/heads/main",
+  "product_branch": "feat/quic-v2-native",
+  "product_checkout": "/Users/viborisov/github/easytier-awg/easytier/EasyTier/target/phase05-quic-product",
+  "planning_checkout": "/Users/viborisov/github/easytier-awg/easytier/EasyTier",
+  "client": {
+    "default": "quic://192.0.2.2:443",
+    "explicit_v2": "quic://192.0.2.2:443?version=2",
+    "fallback_to_v1": false
+  },
+  "listener": {
+    "default": "quic://192.0.2.2:443",
+    "allow_v2": "quic://192.0.2.2:443?allow_v2=true",
+    "allowed_versions": ["v1", "v2"],
+    "discovered_peer": "quic://192.0.2.2:443"
+  },
+  "uri_rules": {
+    "fragment": "Preserve the existing TLS mode across normalization and storage.",
+    "invalid_or_repeated_query": "Reject with a configuration error.",
+    "discovery": "Listener capability alone never selects the outbound QUIC version."
+  },
+  "quinn_proto": {
+    "version": "0.11.19",
+    "crate_sha256": "0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe",
+    "origin": "https://static.crates.io/crates/quinn-proto/quinn-proto-0.11.19.crate",
+    "path": "vendor/quinn-proto",
+    "license": "MIT OR Apache-2.0",
+    "local_delta": "RFC 9369 wire types, Rustls V2 mapping, Retry integrity, explicit version value."
+  },
+  "artifacts": {
+    "product_checkout": ["Cargo.lock", "vendor/quinn-proto", "native transport and UDP source"],
+    "planning_checkout": ["design.json", "builds.json", "evidence/smoke", "05-01-SUMMARY.md"]
+  }
+}
