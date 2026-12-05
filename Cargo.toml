@@ -1,3 +1,6 @@
+[patch.crates-io]
+quinn-proto = { path = "vendor/quinn-proto" }
+
 [workspace]
 resolver = "2"
 members = [
@@ -14,7 +17,7 @@ members = [
     "easytier-contrib/easytier-ohrs", # it needs ohrs sdk
 ]
 default-members = ["easytier", "easytier-web"]
-exclude = []
+exclude = ["vendor/quinn-proto"]
 
 [workspace.package]
 edition = "2024"

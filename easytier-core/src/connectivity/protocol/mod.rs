@@ -54,6 +54,52 @@ pub fn requires_verified_tls(url: &Url) -> bool {
     matches!(url.scheme(), "tcp+tls" | "udp+quic") || is_verified_wss_url(url)
 }
 
+const QUIC_V2_PEER_QUERY: &str = "version=2";
+const QUIC_V2_LISTENER_QUERY: &str = "allow_v2=true";
+
+/// Selects QUICv2 for an explicitly configured native QUIC peer.
+pub fn quic_peer_requests_v2(url: &Url) -> anyhow::Result<bool> {
+    match url.query() {
+        None => Ok(false),
+        Some(QUIC_V2_PEER_QUERY) => Ok(true),
+        Some(QUIC_V2_LISTENER_QUERY) => {
+            anyhow::bail!("QUIC ?allow_v2=true is a listener option; use ?version=2 for a peer")
+        }
+        Some(_) => anyhow::bail!("a QUIC peer accepts only a single ?version=2 option"),
+    }
+}
+
+/// Enables QUICv2 alongside QUICv1 on a native QUIC listener.
+pub fn quic_listener_allows_v2(url: &Url) -> anyhow::Result<bool> {
+    match url.query() {
+        None => Ok(false),
+        Some(QUIC_V2_LISTENER_QUERY) => Ok(true),
+        Some(QUIC_V2_PEER_QUERY) => {
+            anyhow::bail!("QUIC ?version=2 is a peer option; use ?allow_v2=true for a listener")
+        }
+        Some(_) => anyhow::bail!("a QUIC listener accepts only a single ?allow_v2=true option"),
+    }
+}
+
+/// Converts a discovered listener address to a default-version peer address.
+pub(crate) fn normalize_advertised_quic_listener(url: &mut Url) -> anyhow::Result<()> {
+    if url.scheme() == "quic" && quic_listener_allows_v2(url)? {
+        url.set_query(None);
+    }
+    Ok(())
+}
+
+pub(crate) fn normalize_discovered_quic_peer(url: &mut Url) -> anyhow::Result<()> {
+    if url.scheme() != "quic" {
+        return Ok(());
+    }
+    if url.query() == Some(QUIC_V2_LISTENER_QUERY) {
+        url.set_query(None);
+    }
+    quic_peer_requests_v2(url)?;
+    Ok(())
+}
+
 /// Validates an AmneziaWG listener or peer endpoint.
 pub fn validate_awg_url(url: &Url, allow_ephemeral_port: bool) -> anyhow::Result<()> {
     anyhow::ensure!(
@@ -510,6 +556,56 @@ mod tests {
 
     use super::*;
     use crate::socket::udp::{UdpSessionKind, VirtualUdpSocket};
+
+    #[test]
+    fn native_quic_uri_options_are_role_specific() {
+        let endpoint = |query| Url::parse(&format!("quic://quic.example:11012{query}")).unwrap();
+        let default = endpoint("");
+        let peer = endpoint("?version=2");
+        let mut listener = endpoint("?allow_v2=true");
+
+        assert!(!quic_peer_requests_v2(&default).unwrap());
+        assert!(!quic_listener_allows_v2(&default).unwrap());
+        assert!(quic_peer_requests_v2(&peer).unwrap());
+        assert!(quic_listener_allows_v2(&listener).unwrap());
+        assert!(
+            quic_peer_requests_v2(&listener)
+                .unwrap_err()
+                .to_string()
+                .contains("listener")
+        );
+        assert!(
+            quic_listener_allows_v2(&peer)
+                .unwrap_err()
+                .to_string()
+                .contains("peer")
+        );
+        assert!(normalize_advertised_quic_listener(&mut peer.clone()).is_err());
+        normalize_advertised_quic_listener(&mut listener).unwrap();
+        assert_eq!(listener, default);
+        assert!(!quic_peer_requests_v2(&listener).unwrap());
+
+        for invalid in [
+            "?",
+            "?version=",
+            "?version=1",
+            "?version=3",
+            "?version=2&version=2",
+            "?allow_v2=false",
+            "?allow_v2=true&allow_v2=true",
+            "?allow_v2=true&version=2",
+            "?unknown=2",
+        ] {
+            assert!(
+                quic_peer_requests_v2(&endpoint(invalid)).is_err(),
+                "{invalid}"
+            );
+            assert!(
+                quic_listener_allows_v2(&endpoint(invalid)).is_err(),
+                "{invalid}"
+            );
+        }
+    }
 
     #[test]
     fn protocol_port_metadata_is_authoritative_for_all_ip_protocols() {

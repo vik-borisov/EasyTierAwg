@@ -687,10 +687,18 @@ mod tests {
 
     #[cfg(feature = "quic")]
     #[rstest::rstest]
-    #[case("127.0.0.1:0")]
-    #[case("[::1]:0")]
+    #[case("127.0.0.1:0", "", "", true)]
+    #[case("[::1]:0", "", "", true)]
+    #[case("127.0.0.1:0", "", "?allow_v2=true", true)]
+    #[case("127.0.0.1:0", "?version=2", "?allow_v2=true", true)]
+    #[case("127.0.0.1:0", "?version=2", "", false)]
     #[tokio::test]
-    async fn runtime_quic_upgraders_consume_core_udp_sessions(#[case] bind_addr: &str) {
+    async fn runtime_quic_upgraders_consume_core_udp_sessions(
+        #[case] bind_addr: &str,
+        #[case] client_options: &str,
+        #[case] listener_options: &str,
+        #[case] connects: bool,
+    ) {
         use crate::{
             common::netns::NetNS, host_runtime::native_host_runtime,
             socket::udp::new_runtime_udp_session_listener,
@@ -711,7 +719,9 @@ mod tests {
 
         let bind_addr = bind_addr.parse().unwrap();
         let mut listener = new_runtime_udp_session_listener(
-            format!("quic://{bind_addr}").parse().unwrap(),
+            format!("quic://{bind_addr}{listener_options}")
+                .parse()
+                .unwrap(),
             UdpSessionListenRequest::new(
                 UdpBindOptions::port_bound_listener(bind_addr).with_only_v6(bind_addr.is_ipv6()),
             ),
@@ -720,12 +730,14 @@ mod tests {
         );
         listener.listen().await.unwrap();
         let remote_addr = listener.bound_socket().unwrap().local_addr().unwrap();
-        let remote_url: url::Url = format!("quic://{remote_addr}").parse().unwrap();
+        let remote_url: url::Url = format!("quic://{remote_addr}{client_options}")
+            .parse()
+            .unwrap();
 
         let global_ctx = get_mock_global_ctx();
         let server = runtime_server_protocol_upgrader(global_ctx.clone());
         let client = runtime_client_protocol_upgrader(global_ctx);
-        let server_url = remote_url.clone();
+        let server_url = listener.local_url();
         let server_task = tokio::spawn(async move {
             let session = listener.accept().await.unwrap();
             let admission = ServerProtocolAdmissionController::quic()
@@ -752,10 +764,22 @@ mod tests {
             )
             .await
             .unwrap();
-            let tunnel = client
+            let result = client
                 .upgrade_client(ConnectedTransport::Udp(connected), remote_url)
-                .await
-                .unwrap();
+                .await;
+            if !connects {
+                let error = result.err().expect("explicit QUICv2 must not fall back");
+                assert!(
+                    error.chain().any(|cause| matches!(
+                        cause.downcast_ref::<quinn::ConnectionError>(),
+                        Some(quinn::ConnectionError::VersionMismatch)
+                    )),
+                    "{error:#}",
+                );
+                server_task.abort();
+                return;
+            }
+            let tunnel = result.unwrap();
             let (mut recv, mut send) = tunnel.split();
             send.send(ZCPacket::new_with_payload(b"runtime QUIC seam"))
                 .await

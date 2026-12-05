@@ -322,7 +322,11 @@ fn resolve_http_redirect(location: &str, base: &Url) -> anyhow::Result<ResolvedH
         .strip_prefix(&format!("{}://", url.scheme()))
         .filter(|rest| has_explicit_scheme_prefix(rest))
         .and_then(|rest| Url::parse(rest).ok())
-        .filter(|candidate| validate_manual_url(candidate).is_ok())
+        .and_then(|mut candidate| {
+            crate::connectivity::protocol::normalize_discovered_quic_peer(&mut candidate).ok()?;
+            validate_manual_url(&candidate).ok()?;
+            Some(candidate)
+        })
     {
         return Ok(ResolvedHttpEndpoint {
             url,

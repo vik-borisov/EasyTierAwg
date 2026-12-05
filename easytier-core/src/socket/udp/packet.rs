@@ -262,14 +262,18 @@ pub fn parse_quic_initial_dcid(data: &[u8]) -> Option<Vec<u8>> {
 
     let first = *data.first()?;
     if (first & QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT) != QUIC_INITIAL_HEADER_FORM_AND_FIXED_BIT
-        || (first & QUIC_LONG_PACKET_TYPE_MASK) != 0
         || data.len() < QUIC_MIN_INITIAL_DATAGRAM_LEN
     {
         return None;
     }
 
-    let version = data.get(1..5)?;
-    if version == [0, 0, 0, 0] {
+    let version = u32::from_be_bytes(data.get(1..5)?.try_into().ok()?);
+    let initial_type = match version {
+        0 => return None,
+        0x6b33_43cf => 0x10, // RFC 9369 section 3.2 uses a different Initial type.
+        _ => 0,
+    };
+    if first & QUIC_LONG_PACKET_TYPE_MASK != initial_type {
         return None;
     }
 
@@ -301,6 +305,63 @@ pub fn parse_quic_initial_dcid(data: &[u8]) -> Option<Vec<u8>> {
 
 fn is_quic_packet(data: &[u8]) -> bool {
     parse_quic_initial_dcid(data).is_some()
+}
+
+#[cfg(test)]
+mod quic_initial_tests {
+    use super::parse_quic_initial_dcid;
+
+    fn initial(version: u32, packet_type: u8) -> Vec<u8> {
+        let mut bytes = vec![0xc0 | packet_type];
+        bytes.extend_from_slice(&version.to_be_bytes());
+        bytes.extend_from_slice(&[4, 1, 2, 3, 4, 0, 0, 1, 0]);
+        bytes.resize(1200, 0);
+        bytes
+    }
+
+    #[test]
+    fn quic_initial_version_and_type_mapping() {
+        for version in [1, 0xff00_001d, 0x4554_5131, 0x1122_3344, 0x6b33_43cf] {
+            let expected_type = if version == 0x6b33_43cf { 0x10 } else { 0 };
+            for packet_type in [0, 0x10, 0x20, 0x30] {
+                let expected = (packet_type == expected_type).then(|| vec![1, 2, 3, 4]);
+                assert_eq!(
+                    parse_quic_initial_dcid(&initial(version, packet_type)),
+                    expected,
+                    "version {version:#x}, type {packet_type:#x}",
+                );
+            }
+        }
+        assert_eq!(parse_quic_initial_dcid(&initial(0, 0)), None);
+    }
+
+    #[test]
+    fn quic_initial_rejects_malformed_headers() {
+        let valid = initial(0x6b33_43cf, 0x10);
+        for end in 0..1200 {
+            assert_eq!(parse_quic_initial_dcid(&valid[..end]), None);
+        }
+        for (offset, value) in [(0, 0x90), (5, 0), (5, 21), (10, 21), (11, 0xff), (12, 0)] {
+            let mut corrupted = valid.clone();
+            corrupted[offset] = value;
+            assert_eq!(parse_quic_initial_dcid(&corrupted), None, "offset {offset}");
+        }
+    }
+
+    #[test]
+    fn quic_initial_accepts_rfc9369_protected_packet() {
+        let encoded = include_str!("testdata/rfc9369-client-initial.hex");
+        let encoded: String = encoded.split_whitespace().collect();
+        let packet: Vec<u8> = encoded
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect();
+        assert_eq!(
+            parse_quic_initial_dcid(&packet),
+            Some(vec![0x83, 0x94, 0xc8, 0xf0, 0x3e, 0x51, 0x57, 0x08]),
+        );
+    }
 }
 
 pub(super) fn inspect_easytier_udp_datagram(

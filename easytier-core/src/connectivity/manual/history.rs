@@ -152,7 +152,9 @@ fn cacheable(url: &Url) -> bool {
         && url.password().is_none()
         && (url.query().is_none()
             || url.scheme() == "awg"
-                && matches!(url.query(), Some("profile=plain" | "profile=quic")))
+                && matches!(url.query(), Some("profile=plain" | "profile=quic"))
+            || url.scheme() == "quic"
+                && crate::connectivity::protocol::quic_peer_requests_v2(url).is_ok())
         && (url.fragment().is_none() || crate::connectivity::protocol::is_verified_wss_url(url))
         && url.as_str().len() <= 1024
 }
@@ -183,6 +185,30 @@ mod tests {
                 .parse()
                 .unwrap()
         ));
+    }
+
+    #[test]
+    fn native_quic_uri_explicit_version_survives_reloading_peer_history() {
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let history = TransportHistory::new(dir.clone());
+        let peer: Url = "quic://vpn.example:11012?version=2".parse().unwrap();
+        let listener: Url = "quic://vpn.example:11012?allow_v2=true".parse().unwrap();
+        history.save(
+            &peer,
+            None,
+            Some("network"),
+            HistoryRecord {
+                public_key: vec![3; 32],
+                ordered: vec![listener, peer.clone()],
+                last: Some(peer.clone()),
+            },
+        );
+        let restored = TransportHistory::new(dir.clone())
+            .get(&peer, None, Some("network"))
+            .unwrap();
+        assert_eq!(restored.ordered, [peer.clone()]);
+        assert_eq!(restored.last, Some(peer));
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
