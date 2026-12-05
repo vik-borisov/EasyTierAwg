@@ -5,17 +5,17 @@ milestone_name: Устойчивость протоколов к DPI
 current_phase: 04
 current_phase_name: Устойчивость QUIC
 status: executing
-last_updated: "2026-12-05T05:53:56.000Z"
+last_updated: "2026-12-05T06:26:52.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Подготовлены 04-03 и условный 04-04. GSD начал парное сравнение QUICv2.
-state_head: cb4ac804a9c2e5d1520656dee9e20ef46b5f01f1
+last_activity_desc: Оба блока 04-03 подтвердили +100 п. п. доставки QUICv2. Начаты чистые бюджетные серии 04-04.
+state_head: 1f0b4f063a3725c8b87b268bc6b91ce2b89a0548
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 21
-  completed_plans: 18
+  completed_plans: 19
   percent: 25
-stopped_at: Выполняется 04-03. 04-04 измеряет бюджеты чистого пути при подтверждённом приросте доставки. WSS-01 и AWG-01 остаются открытыми.
+stopped_at: 04-03 завершён с observed_pass. Выполняется 04-04. WSS-01 и AWG-01 остаются открытыми.
 ---
 
 # Project State
@@ -25,14 +25,14 @@ stopped_at: Выполняется 04-03. 04-04 измеряет бюджеты 
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Сравнить нативные QUICv1 и QUICv2 на стенде с прежними контролями. Пересчёт AWG подтвердил 40/40 доставок. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
+**Current focus:** Измерить три бюджета QUICv2 на чистом пути. Парная доставка дала +100 п. п. в обеих стендовых сериях. Пересчёт AWG подтвердил 40/40 доставок. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
 
 ## Current Position
 
 Phase: 04 (Устойчивость QUIC)
-Plan: 03 of 04 — парное сравнение доставки QUICv1/v2
+Plan: 04 of 04 — бюджеты QUICv2
 Status: Executing
-Last activity: 2026-12-05 — начато исполнение 04-03 для QUICv2.
+Last activity: 2026-12-05 — приняты оба блока 04-03, запущен 04-04.
 
 Progress: [███░░░░░░░] 25%
 
@@ -62,5 +62,7 @@ Progress: [███░░░░░░░] 25%
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
+
+[Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) подтверждена. Текущий запуск чистых бюджетов `quic-cost-0404-1f0b4f06`, серийные журналы в `/private/tmp/quic-cost-0404-1f0b4f06/`.
 
 Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).

@@ -42,5 +42,5 @@
 | LAB-02 | Phase 1 | Complete |
 | WSS-01 | Phase 2 | Открыто. Доставка и ротация подтверждены. [Приёмка p95 отложена до замеров на проде](phases/02-ustoychivost-wss/02-VERIFICATION.md). |
 | AWG-01 | Phase 3 | Открыто. [Архивы подтвердили 40/40 доставок, исходный отказ не воспроизвёлся](phases/03-ustoychivost-awg/03-VERIFICATION.md). |
-| QUIC-01 | Phase 4 | Открыто. [Доставка и допуск QUICv2 подтверждены на чистой сети](phases/04-ustoychivost-quic/04-VERIFICATION.md). |
+| QUIC-01 | Phase 4 | Открыто. [Доказаны допуск и стендовый прирост доставки, выполняются бюджеты](phases/04-ustoychivost-quic/04-VERIFICATION.md). |
 | COST-01 | Phase 1 | Complete |
