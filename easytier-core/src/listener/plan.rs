@@ -501,7 +501,7 @@ mod tests {
         let enabled: Url = "quic://127.0.0.1:11012?allow_v2=true".parse().unwrap();
         let wrong_role = "quic://127.0.0.1:11012?version=2".parse().unwrap();
 
-        assert!(validate_quic_listener_urls(&[enabled.clone()]).is_ok());
+        assert!(validate_quic_listener_urls(std::slice::from_ref(&enabled)).is_ok());
         assert!(
             validate_quic_listener_urls(&[wrong_role])
                 .unwrap_err()

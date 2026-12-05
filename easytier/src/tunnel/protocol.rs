@@ -768,7 +768,9 @@ mod tests {
                 .upgrade_client(ConnectedTransport::Udp(connected), remote_url)
                 .await;
             if !connects {
-                let error = result.err().expect("explicit QUICv2 must not fall back");
+                let Err(error) = result else {
+                    panic!("explicit QUICv2 must not fall back");
+                };
                 assert!(
                     error.chain().any(|cause| matches!(
                         cause.downcast_ref::<quinn::ConnectionError>(),

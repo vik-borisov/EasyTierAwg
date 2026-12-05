@@ -206,7 +206,7 @@ mod tests {
         let restored = TransportHistory::new(dir.clone())
             .get(&peer, None, Some("network"))
             .unwrap();
-        assert_eq!(restored.ordered, [peer.clone()]);
+        assert_eq!(restored.ordered, std::slice::from_ref(&peer));
         assert_eq!(restored.last, Some(peer));
         fs::remove_dir_all(dir).unwrap();
     }
