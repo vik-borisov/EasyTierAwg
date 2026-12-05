@@ -2,20 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
-current_phase: 2
-current_phase_name: Устойчивость WSS
-status: verifying
-last_updated: "2026-12-05T06:36:19.000Z"
+current_phase: 05
+current_phase_name: Интеграция QUICv2
+current_plan: 1
+status: executing
+last_updated: "2026-12-05T06:49:11.651Z"
 last_activity: 2026-12-05
-last_activity_desc: Фаза 04 принята на стенде. Два блока подтвердили +100 п. п., все 12 чистых бюджетов прошли.
-state_head: a26d5c2ad0cfb199394cf4440a267286feb98fbd
+last_activity_desc: Добавлена и спланирована фаза 05. QUICv1 сохраняется по умолчанию, QUICv2 включается явно.
+state_head: 2f96a42d9d7835b3ccfa019dc6d98ac10e131af4
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 2
-  total_plans: 21
+  total_plans: 23
   completed_plans: 20
-  percent: 50
-stopped_at: QUIC-01 принят на стенде. WSS-01 ждёт продовых замеров p95, AWG-01 ждёт воспроизводимого исходного отказа.
+  percent: 40
+stopped_at: Фаза 05 готова к исполнению. Первая волна переносит QUICv2 на актуальный main, вторая проверяет обновление клиента и сервера по одному.
 ---
 
 # Project State
@@ -25,16 +26,17 @@ stopped_at: QUIC-01 принят на стенде. WSS-01 ждёт продов
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** QUICv2 прошёл стендовую приёмку доставки и бюджета. Пересчёт AWG подтвердил 40/40 доставок. Проверки AWG продолжатся при воспроизводимом отказе. Бюджет p95 WSS открыт до [продовых замеров](spikes/field-candidate-comparison/wss-production-observability.md).
+**Current focus:** Интегрировать QUICv2 на актуальном `main` с сохранением v1 по умолчанию. В фазе 05 проверяется совместимость при обновлении клиента и сервера по одному. [Решения фазы 05](phases/05-integratsiya-quicv2/05-CONTEXT.md)
 
 ## Current Position
 
-Phase: 02 (Устойчивость WSS)
-Plan: отложенная проверка p95
-Status: Awaiting production measurements
-Last activity: 2026-12-05 — завершена фаза 04, открытые проверки фаз 02 и 03 отложены.
+Phase: 05 (Интеграция QUICv2) — READY TO EXECUTE
+Current Plan: 1
+Total Plans in Phase: 2
+Status: Ready to execute
+Last activity: 2026-12-05 — спланированы интеграция QUICv2 и проверка поэтапного обновления.
 
-Progress: [█████░░░░░] 50%
+Progress: [████░░░░░░] 40%
 
 ## Accumulated Context
 
@@ -51,6 +53,10 @@ Progress: [█████░░░░░] 50%
 - Suricata сочла DNS на UDP/443 трафиком QUIC. В отдельном пилоте nDPI DNS доставлен в обоих режимах, а правило QUIC остановило HTTP/3 в ON. Все 8 контролей прошли. [Пилот Suricata](labs/01-dpi/evidence/pilot02-diagnostic/README.md) · [Пилот nDPI](labs/01-dpi/evidence/pilot-quic/README.md)
 - Полевые измерения отложены до появления маршрута с воспроизводимым сбоем. [Границы v1](REQUIREMENTS.md)
 
+### Roadmap Evolution
+
+- Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и проверяет обновление по одному узлу.
+
 ## Deferred Verification
 
 | Phase | State | Resume |
@@ -65,4 +71,4 @@ Last session: 2026-12-05
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
-Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).
+Следующий исполняемый план — [05-01](phases/05-integratsiya-quicv2/05-01-PLAN.md). Решения по предыдущим фазам — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).

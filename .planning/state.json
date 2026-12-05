@@ -22,12 +22,17 @@
       "number": "4",
       "name": "Устойчивость QUIC",
       "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "Интеграция QUICv2",
+      "status": "in_progress"
     }
   ],
   "next": {
-    "command": "$gsd-progress",
-    "label": "Ожидаются данные для WSS и AWG",
-    "reason": "QUIC-01 принят на стенде · p95 WSS ждёт продовых замеров, AWG-01 ждёт воспроизводимого исходного отказа"
+    "command": "$gsd-execute-phase 05",
+    "label": "Начать интеграцию QUICv2",
+    "reason": "Фаза 05 · v1 по умолчанию, v2 по явной настройке, проверка обоих порядков обновления"
   },
-  "updated_at": "2026-12-05T06:36:19.000Z"
+  "updated_at": "2026-12-05T06:46:36.000Z"
 }
