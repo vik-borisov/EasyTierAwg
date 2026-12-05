@@ -34,15 +34,15 @@
 
 ## Требования фазы 06
 
-Требования для [Quinn #2740](https://github.com/quinn-rs/quinn/issues/2740). Тесты [`c6ef924d`](https://github.com/vik-borisov/quinn/commit/c6ef924d0b3df7c44a4e61cc1ba6ac54a9b6bf89) подтверждают рукопожатие Quinn ↔ Quinn на явно выбранной v2 с Retry и без него. Границы и проверяемые критерии зафиксированы в [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md).
+Текущий объём работы по [Quinn #2740](https://github.com/quinn-rs/quinn/issues/2740). Тесты [`c6ef924d`](https://github.com/vik-borisov/quinn/commit/c6ef924d0b3df7c44a4e61cc1ba6ac54a9b6bf89) подтверждают рукопожатие Quinn ↔ Quinn на явно выбранной v2 с Retry и без него. Границы и проверяемые критерии зафиксированы в [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md).
 
 - [ ] **QUINN-01** — Клиент и сервер Quinn устанавливают QUICv2 с явным выбором версии. Критерии приёмки включают стандартные типы длинных заголовков, ключи Initial и Retry по эталонным векторам, двустороннюю передачу и проверку обеих ролей с независимой реализацией. [RFC 9369 §3](https://www.rfc-editor.org/rfc/rfc9369.html#section-3) · [Векторы](https://www.rfc-editor.org/rfc/rfc9369.html#appendix-A)
 - [ ] **QUINN-02** — На QUICv2 обе стороны передают, разбирают и проверяют аутентифицированный `version_information`. Тесты подтверждают положительный обмен, отказ при некорректном параметре, несовпадении заявленной и согласованной версии и отсутствии параметра после выбора версии по пакету Version Negotiation. [RFC 9369 §4](https://www.rfc-editor.org/rfc/rfc9369.html#section-4) · [RFC 9368 §3–4](https://www.rfc-editor.org/rfc/rfc9368.html#section-3)
 - [ ] **QUINN-03** — При несовместимом первом пакете клиент выбирает разрешённую общую версию по RFC 9368 и подтверждает выбор в TLS handshake. Тесты покрывают одну повторную попытку с общей версией, отсутствие общей версии, игнорирование пакетов с исходной версией или неверными CID и отказ при расхождении выбора с аутентифицированным списком сервера. [RFC 9368 §2.1, §4 и §8](https://www.rfc-editor.org/rfc/rfc9368.html#section-2.1) · [Quinn #1235](https://github.com/quinn-rs/quinn/issues/1235)
 - [ ] **QUINN-04** — `NEW_TOKEN` привязан к версии на стороне клиента и сервера. Тесты проверяют, что токен можно использовать на той же версии, а в обоих направлениях v1 ↔ v2 клиент его пропускает и сервер не считает адрес подтверждённым, если получил токен другой версии. Действительный клиент продолжает обычную валидацию адреса. [RFC 9369 §5](https://www.rfc-editor.org/rfc/rfc9369.html#section-5)
-- [ ] **QUINN-05** — TLS session tickets привязаны к версии на обеих сторонах. Тесты покрывают возобновление на той же версии и полное рукопожатие без принятия 0-RTT при смене версии в обоих направлениях. [RFC 9369 §5](https://www.rfc-editor.org/rfc/rfc9369.html#section-5)
+- [ ] **QUINN-05** — TLS session tickets привязаны к версии на обеих сторонах. Сохранить resumption и 0-RTT для v1. На базовом пути v2 использовать полный TLS без билетов и ранних данных. Изолированное возобновление v2 допускается при проверке обеих ролей на публичном API штатного rustls. [RFC 9369 §5](https://www.rfc-editor.org/rfc/rfc9369.html#section-5)
 - [ ] **QUINN-06** — QUICv2 включается явно на каждой стороне. Клиент по умолчанию начинает с v1, в том числе при включённой v2. Проверяются обе роли со старым QUICv1 и отсутствие выбора v2 без локального разрешения. [RFC 9368 §8](https://www.rfc-editor.org/rfc/rfc9368.html#section-8)
-- [ ] **QUINN-07** — При взаимном разрешении обеих версий Quinn может переключиться v1 ↔ v2 в том же рукопожатии без дополнительного RTT. Трасса с Retry и без него подтверждает исходную и согласованную версии и сохранение правил Retry и 0-RTT. [RFC 9368 §2.3](https://www.rfc-editor.org/rfc/rfc9368.html#section-2.3) · [RFC 9369 §4.1](https://www.rfc-editor.org/rfc/rfc9369.html#section-4.1)
+**Отложено. QUINN-07** — При взаимном разрешении обеих версий Quinn может переключиться v1 ↔ v2 в том же рукопожатии без дополнительного RTT. Трасса с Retry и без него подтверждает исходную и согласованную версии и сохранение правил Retry и 0-RTT. [RFC 9368 §2.3](https://www.rfc-editor.org/rfc/rfc9368.html#section-2.3) · [RFC 9369 §4.1](https://www.rfc-editor.org/rfc/rfc9369.html#section-4.1)
 
 ## Out of Scope
 
@@ -60,5 +60,6 @@
 | AWG-01 | Phase 3 | Открыто. [Архивы подтвердили 40/40 доставок, исходный отказ не воспроизвёлся](phases/03-ustoychivost-awg/03-VERIFICATION.md). |
 | QUIC-01 | Phase 4 | [Принято на стенде. Подтверждены допуск, прирост и бюджеты](phases/04-ustoychivost-quic/04-VERIFICATION.md). |
 | QUIC-02 | Phase 5 | Принято по 6/6 стендовым попыткам. [Приёмка интеграции](phases/05-integratsiya-quicv2/05-VERIFICATION.md). |
-| QUINN-01–07 | Phase 6 | Зафиксированы в [06-SPEC.md](phases/06-quicv2-v-upstream-quinn/06-SPEC.md), реализация открыта. |
+| QUINN-01–06 | Phase 6 | Текущий объём на штатном rustls. [Спецификация](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) |
+| QUINN-07 | Phase 6 | Отложено до отдельного решения по TLS-провайдеру. [06-05](phases/06-quicv2-v-upstream-quinn/06-05-DEFERRED.md) |
 | COST-01 | Phase 1 | Complete |

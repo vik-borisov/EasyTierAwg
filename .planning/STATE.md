@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 06
 current_phase_name: QUICv2 в upstream Quinn
-current_plan: 1
-status: executing
-stopped_at: Планы фазы 06 готовы. Совместимое переключение зависит от проверки TLS-провайдера.
-last_updated: "2026-12-05T09:53:49.465Z"
+current_plan: 3
+status: paused
+stopped_at: Завершены 06-01 и 06-02. Реализация приостановлена перед завершением 06-03, требования обновлены для штатного rustls.
+last_updated: "2026-12-05T15:32:23.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Фаза 05 завершена после шести сквозных проверок QUICv1 и QUICv2.
-state_head: 232c94dc1c6d7599519d056f9187c8804ea1e5e0
+last_activity_desc: Согласован объём фазы 06 на штатном rustls 0.23.46. Совместимое переключение отложено.
+state_head: 16636e677ad6b3e3bcb24c5e59ac22b9d0c64e92
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 28
-  completed_plans: 21
+  total_plans: 27
+  completed_plans: 23
   percent: 50
 ---
 
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 06 (QUICv2 в upstream Quinn) — READY TO EXECUTE
-Current Plan: 1
-Total Plans in Phase: 6
-Status: Ready to execute
-Last activity: 2026-12-05 — шесть сквозных проверок QUICv1 и QUICv2 прошли.
+Phase: 06 (QUICv2 в upstream Quinn) — PAUSED
+Current Plan: 3
+Total Plans in Phase: 5
+Status: Paused after 06-02
+Last activity: 2026-12-05 — требования обновлены для штатного rustls. Два активных плана из пяти завершены.
 
 Progress: [█████░░░░░] 50%
 
@@ -57,7 +57,7 @@ Progress: [█████░░░░░] 50%
 
 - Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и оставляет v1 версией по умолчанию.
 - Добавлена фаза 06 «QUICv2 в upstream Quinn» для требований RFC 9369 и задач [Quinn #2740](https://github.com/quinn-rs/quinn/issues/2740) и [#1235](https://github.com/quinn-rs/quinn/issues/1235).
-- В [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) зафиксированы явное включение v2, первый Initial v1 по умолчанию и совместимое переключение v1 ↔ v2 без дополнительного RTT.
+- В [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) зафиксированы явное включение v2, первый Initial v1 по умолчанию и повторная попытка после допустимого VN. Совместимое переключение в одной TLS-сессии перенесено в [06-05](phases/06-quicv2-v-upstream-quinn/06-05-DEFERRED.md).
 
 ## Deferred Verification
 
@@ -70,8 +70,8 @@ Progress: [█████░░░░░] 50%
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: Планы фазы 06 готовы. Совместимое переключение зависит от проверки TLS-провайдера.
-Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-01-PLAN.md
+Stopped at: 06-01 и 06-02 завершены. Незавершённый черновик несовместимого VN остался в локальном checkout Quinn поверх `fb63b881`. Изменения адаптера TLS убраны из checkout.
+Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-03-PLAN.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 

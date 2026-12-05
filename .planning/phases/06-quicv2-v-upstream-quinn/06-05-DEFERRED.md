@@ -1,7 +1,9 @@
 ---
 phase: 06-quicv2-v-upstream-quinn
 plan: "05"
-type: execute
+type: deferred
+status: deferred
+deferred_reason: "Совместимое переключение требует изменения контракта rustls; текущая фаза ограничена штатным rustls 0.23.46."
 wave: 4
 depends_on: ["06-01", "06-02", "06-03", "06-04"]
 files_modified:
@@ -14,7 +16,7 @@ files_modified:
   - ../../.worktrees/quinn-upstream-quic-v2/quinn-proto/src/tests/mod.rs
   - ../../.worktrees/quinn-upstream-quic-v2/quinn-proto/src/tests/util.rs
   - ../../.worktrees/quinn-upstream-quic-v2/quinn-proto/src/tests/token.rs
-autonomous: true
+autonomous: false
 requirements: ["QUINN-02", "QUINN-05", "QUINN-06", "QUINN-07"]
 must_haves:
   truths:
@@ -29,7 +31,9 @@ must_haves:
       via: "выбор версии до вывода ключей, подтверждение в TLS до принятия"
 ---
 
-# Совместимое переключение v1 ↔ v2 без дополнительного RTT
+# Отложенный план 06-05 · Совместимое переключение v1 ↔ v2
+
+Документ сохраняет первоначальный объём и детали для будущего решения о TLS-провайдере. Он исключён из активного поиска `*-PLAN.md`. Условие `provider_gate`, зависимости, команды и критерии ниже принадлежат отложенному объёму. Действующая фаза использует штатный rustls 0.23.46 и отдельный Initial после несовместимого Version Negotiation.
 
 <objective>
 Реализовать совместимое переключение обеих версий в той же попытке и TLS-сессии. Использовать контракт, проверенный в 06-01 и подключённый в 06-04, серверный порядок D-02, версионную модель ключей и требования AC-07.
