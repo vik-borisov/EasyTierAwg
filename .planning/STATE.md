@@ -11,11 +11,11 @@ last_activity: 2026-12-05
 last_activity_desc: Фаза 05 завершена после шести сквозных проверок QUICv1 и QUICv2.
 state_head: d46efe89e54f0d3957f5fa729cade7bf0f9a3538
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 3
   total_plans: 22
   completed_plans: 21
-  percent: 60
+  percent: 50
 stopped_at: План 05-01 выполнен. Полевые проверки фаз 02 и 03 отложены.
 ---
 
@@ -36,7 +36,7 @@ Total Plans in Phase: 1
 Status: Phase 05 complete
 Last activity: 2026-12-05 — шесть сквозных проверок QUICv1 и QUICv2 прошли.
 
-Progress: [██████░░░░] 60%
+Progress: [█████░░░░░] 50%
 
 ## Accumulated Context
 
@@ -56,6 +56,8 @@ Progress: [██████░░░░] 60%
 ### Roadmap Evolution
 
 - Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и оставляет v1 версией по умолчанию.
+- Добавлена фаза 06 «QUICv2 в upstream Quinn» для требований RFC 9369 и задач [Quinn #2740](https://github.com/quinn-rs/quinn/issues/2740) и [#1235](https://github.com/quinn-rs/quinn/issues/1235).
+- В [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) зафиксированы явное включение v2, первый Initial v1 по умолчанию и совместимое переключение v1 ↔ v2 без дополнительного RTT.
 
 ## Deferred Verification
 

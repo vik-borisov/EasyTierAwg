@@ -27,12 +27,17 @@
       "number": "5",
       "name": "Интеграция QUICv2",
       "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "QUICv2 в upstream Quinn",
+      "status": "pending"
     }
   ],
   "next": {
-    "command": "$gsd-progress",
-    "label": "Проверить состояние проекта",
-    "reason": "План 05-01 выполнен. Полевые проверки WSS и AWG отложены."
+    "command": "$gsd-discuss-phase 06",
+    "label": "Обсудить реализацию QUICv2 в Quinn",
+    "reason": "Семь требований и критерии приёмки зафиксированы в 06-SPEC.md."
   },
-  "updated_at": "2026-12-05T07:46:24.267Z"
+  "updated_at": "2026-12-05T09:17:54.777Z"
 }

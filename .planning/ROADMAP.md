@@ -13,6 +13,7 @@
 - [ ] **Phase 3: Устойчивость AWG** — проверить доставку между двумя узлами EasyTier по изменённому профилю AWG и стоимость на чистом маршруте.
 - [x] **Phase 4: Устойчивость QUIC** — проверить выигрыш выбранного варианта QUIC, фактический транспорт и стоимость на чистом маршруте. (completed 2026-12-05)
 - [x] **Phase 5: Интеграция QUICv2** — перенести нативный QUICv2 на актуальный `main` с явным выбором версии. (completed 2026-12-05)
+- [ ] **Phase 6: QUICv2 в upstream Quinn** — проработать и проверить требования RFC 9369 для Quinn #2740.
 
 ## Phase Details
 
@@ -153,6 +154,14 @@
 **Wave 1**
 - [x] 05-01 — [Интегрировать явный выбор QUICv2 с сохранением v1 по умолчанию](phases/05-integratsiya-quicv2/05-01-PLAN.md). [Приёмка](phases/05-integratsiya-quicv2/05-VERIFICATION.md)
 
+### Phase 6: QUICv2 в upstream Quinn
+
+**Goal:** Подготовить поддержку QUICv2 по RFC 9369 в Quinn и подтвердить её протокольными тестами.
+**Depends on:** Phase 5
+**Requirements:** QUINN-01, QUINN-02, QUINN-03, QUINN-04, QUINN-05, QUINN-06, QUINN-07
+**References:** [Спецификация 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) · [QUICv2 #2740](https://github.com/quinn-rs/quinn/issues/2740) · [Согласование версий #1235](https://github.com/quinn-rs/quinn/issues/1235) · [Текущий патч](https://github.com/vik-borisov/quinn/commit/c6ef924d0b3df7c44a4e61cc1ba6ac54a9b6bf89)
+**Plans:** 0
+
 ## Progress
 
 Во всех трёх протокольных фазах бюджеты одинаковы. На короткой и объёмной нагрузках отдельно p95 времени до первого полезного байта должен составлять ≤125% базы, медиана полезной скорости ≥85%, медиана внешних байтов ≤120%. Если порог прироста или любой бюджет не выдержан, сохраняем измерения и оставляем требование открытым.
@@ -164,5 +173,6 @@
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 4/4 | Complete    | 2026-12-05 |
 | 5. Интеграция QUICv2 | 1/1 | Complete    | 2026-12-05 |
+| 6. QUICv2 в upstream Quinn | 0/0 | Pending | — |
 
 У WSS подтверждены доставка и ротация ECH. Бюджет p95 открыт до продовых замеров. У AWG исходный отказ не воспроизвёлся. У QUICv2 подтверждены совместимость, допуск, стендовый прирост и все три бюджета чистого пути. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-VERIFICATION.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)
