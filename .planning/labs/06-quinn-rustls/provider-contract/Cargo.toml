@@ -1,0 +1,14 @@
+[package]
+name = "phase06-rustls-provider-contract"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["ring"]
+ring = ["rustls/ring"]
+aws-lc-rs = ["rustls/aws_lc_rs"]
+
+[dependencies]
+rustls = { path = "rustls-local", default-features = false, features = ["std"] }
+rcgen = { version = "=0.14.10", default-features = false, features = ["ring"] }

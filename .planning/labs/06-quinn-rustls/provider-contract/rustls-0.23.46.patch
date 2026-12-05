@@ -1,0 +1,136 @@
+--- a/src/quic.rs
++++ b/src/quic.rs
+@@ -19,0 +20 @@
++    use alloc::boxed::Box;
+@@ -208,0 +210 @@
++            inner.common_state.quic.original_version = quic_version;
+@@ -213,0 +216,15 @@
++        /// Probe-only transition after emitting ClientHello and before reading TLS input.
++        pub fn probe_select_version(&mut self, version: Version) -> Result<(), Error> {
++            let quic = &mut self.inner.core.common_state.quic;
++            if quic.input_started
++                || !quic.hs_queue.is_empty()
++                || quic.version_selected
++                || !quic.original_version.probe_compatible(version)
++            {
++                return Err(Error::General("QUIC version transition is unavailable".into()));
++            }
++            quic.version = version;
++            quic.version_selected = true;
++            Ok(())
++        }
++
+@@ -298,0 +316 @@
++            core.common_state.quic.original_version = quic_version;
+@@ -299,0 +318,13 @@
++        }
++
++        /// Probe-only callback for a complete ClientHello, before server TLS output and keys.
++        pub fn probe_set_version_selector(
++            &mut self,
++            selector: impl FnOnce(&[u8]) -> Result<(Version, Vec<u8>), Error> + Send + Sync + 'static,
++        ) -> Result<(), Error> {
++            let quic = &mut self.inner.core.common_state.quic;
++            if quic.input_started || quic.version_selector.is_some() {
++                return Err(Error::General("QUIC version selector is unavailable".into()));
++            }
++            quic.version_selector = Some(Box::new(selector));
++            Ok(())
+@@ -397 +428 @@
+-                self.core.common_state.quic.version,
++                self.core.common_state.quic.original_version,
+@@ -404,0 +436 @@
++            self.core.common_state.quic.input_started |= !plaintext.is_empty();
+@@ -472,0 +505,4 @@
++#[cfg(feature = "std")]
++pub(crate) type ProbeVersionSelector =
++    Box<dyn FnOnce(&[u8]) -> Result<(Version, Vec<u8>), Error> + Send + Sync>;
++
+@@ -485,0 +522,7 @@
++    pub(crate) original_version: Version,
++    #[cfg(feature = "std")]
++    pub(crate) input_started: bool,
++    #[cfg(feature = "std")]
++    pub(crate) version_selected: bool,
++    #[cfg(feature = "std")]
++    pub(crate) version_selector: Option<ProbeVersionSelector>,
+@@ -990,0 +1034,13 @@
++    #[cfg(feature = "std")]
++    pub(crate) fn probe_compatible(self, selected: Self) -> bool {
++        matches!((self, selected), (Self::V1 | Self::V2, Self::V1 | Self::V2))
++    }
++
++    pub(crate) fn probe_ticket_marker(self) -> [u8; 6] {
++        [b'Q', b'U', b'I', b'C', 1, match self {
++            Self::V1Draft => 0,
++            Self::V1 => 1,
++            Self::V2 => 2,
++        }]
++    }
++
+--- a/src/server/tls13.rs
++++ b/src/server/tls13.rs
+@@ -123,0 +124 @@
++            original_quic_version: Option<crate::quic::Version>,
+@@ -125,5 +126,2 @@
+-            if self.config.ticketer.enabled() {
+-                self.config
+-                    .ticketer
+-                    .decrypt(ticket)
+-                    .and_then(|plain| persist::ServerSessionValue::read_bytes(&plain).ok())
++            let plain = if self.config.ticketer.enabled() {
++                self.config.ticketer.decrypt(ticket)?
+@@ -131,5 +129,7 @@
+-                self.config
+-                    .session_storage
+-                    .take(ticket)
+-                    .and_then(|plain| persist::ServerSessionValue::read_bytes(&plain).ok())
+-            }
++                self.config.session_storage.take(ticket)?
++            };
++            let encoded = match original_quic_version {
++                Some(version) => plain.strip_prefix(&version.probe_ticket_marker())?,
++                None => plain.as_slice(),
++            };
++            persist::ServerSessionValue::read_bytes(encoded).ok()
+@@ -220,0 +221,23 @@
++            #[cfg(feature = "std")]
++            if let Some(select) = cx.common.quic.version_selector.take() {
++                let params = client_hello
++                    .transport_parameters
++                    .as_ref()
++                    .ok_or_else(|| Error::General("missing stable QUIC transport parameters".into()))?;
++                let (version, reply) = select(params.bytes())?;
++                if !cx.common.quic.original_version.probe_compatible(version) {
++                    return Err(Error::General("unsupported QUIC version transition".into()));
++                }
++                cx.common.quic.version = version;
++                cx.common.quic.version_selected = true;
++                cx.common.quic.params = Some(params.bytes().to_vec());
++                self.extra_exts.transport_parameters = Some(
++                    crate::msgs::handshake::TransportParameters::Quic(Payload::new(reply)),
++                );
++            } else if cx.common.quic.version_selected
++                && client_hello.transport_parameters.as_ref().map(Payload::bytes)
++                    != cx.common.quic.params.as_deref()
++            {
++                return Err(Error::General("QUIC parameters changed after TLS HRR".into()));
++            }
++
+@@ -312 +335,4 @@
+-                        .attempt_tls13_ticket_decryption(&psk_id.identity.0)
++                        .attempt_tls13_ticket_decryption(
++                            &psk_id.identity.0,
++                            cx.common.is_quic().then_some(cx.common.quic.original_version),
++                        )
+@@ -1341 +1367 @@
+-        let plain =
++        let session =
+@@ -1342,0 +1369,7 @@
++        let plain = if cx.common.is_quic() {
++            let mut versioned = cx.common.quic.version.probe_ticket_marker().to_vec();
++            versioned.extend_from_slice(&session);
++            versioned
++        } else {
++            session
++        };
