@@ -5,17 +5,17 @@ milestone_name: Устойчивость протоколов к DPI
 current_phase: 04
 current_phase_name: Устойчивость QUIC
 status: executing
-last_updated: "2026-12-05T05:52:05.000Z"
+last_updated: "2026-12-05T05:53:56.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Пересчитаны исходные серии AWG. Отказ не воспроизвёлся. GSD продолжает QUICv2.
-state_head: b9d6aa1600d68ca9664bac51b9d342d98ceeee96
+last_activity_desc: Подготовлены 04-03 и условный 04-04. GSD начал парное сравнение QUICv2.
+state_head: cb4ac804a9c2e5d1520656dee9e20ef46b5f01f1
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 19
+  total_plans: 21
   completed_plans: 18
   percent: 25
-stopped_at: WSS-01 открыт по p95 до продовых замеров. AWG-01 ждёт воспроизводимого отказа. Готовится парная серия QUICv2.
+stopped_at: Выполняется 04-03. 04-04 измеряет бюджеты чистого пути при подтверждённом приросте доставки. WSS-01 и AWG-01 остаются открытыми.
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 04 (Устойчивость QUIC)
-Plan: подготовка 04-03
+Plan: 03 of 04 — парное сравнение доставки QUICv1/v2
 Status: Executing
-Last activity: 2026-12-05 — пересчёт AWG подтвердил отсутствие воспроизводимого исходного отказа.
+Last activity: 2026-12-05 — начато исполнение 04-03 для QUICv2.
 
 Progress: [███░░░░░░░] 25%
 

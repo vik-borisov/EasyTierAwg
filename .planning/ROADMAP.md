@@ -124,10 +124,19 @@
 2. Доля подтверждённых передач через TUN в каждой серии выросла минимум на 20 п.п.
 3. Собственные измерения варианта на чистом маршруте укладываются во все три бюджета на каждой из двух нагрузок.
 
-**Plans:** 2
+**Plans:** 4
 
+**Wave 1**
 - [x] 04-01 — [Нативная сборка и совместимость со стандартным QUICv2](phases/04-ustoychivost-quic/04-01-SUMMARY.md).
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 04-02 — [Доставка через TUN и проверка ключа peer на двух узлах](phases/04-ustoychivost-quic/04-02-SUMMARY.md).
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-03 — [Парное сравнение доставки QUICv1 и QUICv2](phases/04-ustoychivost-quic/04-03-PLAN.md).
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-04 — [Бюджеты QUICv2 на чистом пути при подтверждённом приросте](phases/04-ustoychivost-quic/04-04-PLAN.md).
 
 ## Progress
 
@@ -136,8 +145,8 @@
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
 | 1. Исходная доставка и методика измерений | 3/3 | Complete    | 2026-12-04 |
-| 2. Устойчивость WSS | 11/12 | In Progress | — |
+| 2. Устойчивость WSS | 13/14 | Deferred | — |
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
-| 4. Устойчивость QUIC | 2/2 | In Progress | — |
+| 4. Устойчивость QUIC | 2/4 | In Progress | — |
 
-У WSS подтверждены нативный ECH и допуск. У сборки с буфером 16 КиБ нарушен бюджет p95 первого байта во всех четырёх сравнениях. У AWG исходного отказа нет. Оба плана QUIC дали результаты по совместимости и допуску, а требование о приросте при фильтрации остаётся открытым. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-BASELINE.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)
+У WSS подтверждены доставка и ротация ECH. Бюджет p95 открыт до продовых замеров. У AWG исходный отказ не воспроизвёлся. У QUICv2 подтверждены совместимость и допуск, идёт парное сравнение доставки. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-VERIFICATION.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)

@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-autonomous --from 03",
-    "label": "Продолжить AWG и QUICv2",
-    "reason": "p95 WSS открыт до продовых замеров"
+    "command": "$gsd-execute-phase 04 --gaps-only",
+    "label": "Сравнить доставку QUICv1 и QUICv2",
+    "reason": "AWG-01 ждёт воспроизводимого исходного отказа, p95 WSS отложен до продовых замеров"
   },
-  "updated_at": "2026-12-05T05:51:07.000Z"
+  "updated_at": "2026-12-05T05:53:56.000Z"
 }
