@@ -35,9 +35,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-discuss-phase 06",
-    "label": "Обсудить реализацию QUICv2 в Quinn",
-    "reason": "Семь требований и критерии приёмки зафиксированы в 06-SPEC.md."
+    "command": "$gsd-plan-phase 06",
+    "label": "Спланировать реализацию QUICv2 в Quinn",
+    "reason": "Требования и решения зафиксированы в 06-SPEC.md и 06-CONTEXT.md."
   },
-  "updated_at": "2026-12-05T09:17:54.777Z"
+  "updated_at": "2026-12-05T09:33:43.438Z"
 }

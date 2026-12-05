@@ -6,17 +6,17 @@ current_phase: 05
 current_phase_name: Интеграция QUICv2
 current_plan: 1
 status: completed
-last_updated: "2026-12-05T07:46:24.267Z"
+stopped_at: Контекст фазы 06 согласован
+last_updated: "2026-12-05T09:33:43.438Z"
 last_activity: 2026-12-05
 last_activity_desc: Фаза 05 завершена после шести сквозных проверок QUICv1 и QUICv2.
-state_head: d46efe89e54f0d3957f5fa729cade7bf0f9a3538
+state_head: b4b640b6e1310b0eaed9494c8b55d9afa887c34a
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 22
   completed_plans: 21
   percent: 50
-stopped_at: План 05-01 выполнен. Полевые проверки фаз 02 и 03 отложены.
 ---
 
 # Project State
@@ -70,6 +70,8 @@ Progress: [█████░░░░░] 50%
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
+Stopped at: Контекст фазы 06 согласован
+Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-CONTEXT.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
