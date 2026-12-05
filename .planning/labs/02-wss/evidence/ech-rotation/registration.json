@@ -1,0 +1,41 @@
+{
+  "blocks": [
+    "block-1",
+    "block-2"
+  ],
+  "cli_sha256": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+  "client_procedure": "Retain the existing initiator for the first stale window, then use fresh clients for the remaining controls.",
+  "core_sha256": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+  "image_sha256": "330ca008b8eda702b9769c73ba02a64fcaa638b1fa501cf3c5427cc033af1cf2",
+  "observations": {
+    "delivery_deadline_ns": 4000000000,
+    "negative_window_ns": 30000000000,
+    "payload_bytes": 262144,
+    "probe_interval_ns": 1000000000,
+    "recovery_deadline_ns": 30000000000
+  },
+  "paired_result_sha256": "ab808b1a6ceadf248298a3a3d632fa8a65d8ec59c726f67759c5519d71bd7c37",
+  "runner_sha256": "fe89515a0169e4432654da9bb5993d2a1dea52af1602799467a83132134eba23",
+  "scenarios": [
+    "baseline-aa",
+    "stale-live-ab",
+    "stale-fresh-ab",
+    "updated-bb",
+    "wrong-ca-bb",
+    "wrong-peer-bb",
+    "restored-bb",
+    "rollback-aa"
+  ],
+  "schema": 1,
+  "server_procedure": "Restart the listener with the desired ECHConfig/private-key paths and stable TLS/peer identity.",
+  "staged_sha256": {
+    "cli": "9b64bb3a5b9ae7b1bd472f352ef53ffcbae3d83007f1699e1fa202befff93aac",
+    "core": "5bdc9a33d9aabf0bc4670e65a20c1cda23360f8cc81d319fd3cf2e7435690294",
+    "dpi0_lab.py": "50ca770d68252eb2d11cce5f2ff5f07016bce8fe20664592c9eaa39f3ec9f37e",
+    "dpi1_lab.py": "52d4732e12084189ab12b63050634128c4af2c48230492fd209e5f7267d7f0f2",
+    "ech_material.py": "f513a5e381a62238f5500a0210bbce84a49632780e6641b84f86ae60d3bf984b",
+    "pilot_guest.py": "3fffb977826473578027913a5dc803f53ffed112ebab83e0914d15cee66c6f5f",
+    "rotation_guest.py": "59ff77bf2b8a30be272ccf534b107b5986888af1f6e78a1e93d46e282776a2a3",
+    "wss_guest.py": "bf46ed6d9344bb4c7de09853e9ea45b174fcda7e58fe7d9d59b5dca2ef33c81f"
+  }
+}

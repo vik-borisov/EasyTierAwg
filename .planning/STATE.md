@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 02
 current_phase_name: Устойчивость WSS
-status: executing
-last_updated: "2026-12-05T05:23:59.000Z"
+status: verifying
+last_updated: "2026-12-05T05:37:43.000Z"
 last_activity: 2026-12-05
-last_activity_desc: 02-13 завершён. Оба блока подтвердили +100 п. п. доставки WSS с ECH.
-state_head: ebb3f772cbdbc940b0906b3e025767063db0c09a
+last_activity_desc: 02-14 завершён. В двух VM приняты все 16 сценариев ротации ECH.
+state_head: cff0ee971b121924361fa4a5d962ef958f3cdba8
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 19
-  completed_plans: 17
+  completed_plans: 18
   percent: 25
-stopped_at: 02-13 подтвердил критерий доставки. Начата стендовая проверка ротации ECH по 02-14. Бюджет p95 остаётся открытым.
+stopped_at: 02-13 и 02-14 завершены. WSS-01 открыт по бюджету p95. Наблюдение за штатными разрывами и рукопожатиями относится к FIELD-02.
 ---
 
 # Project State
@@ -25,14 +25,14 @@ stopped_at: 02-13 подтвердил критерий доставки. Нач
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Проверить ротацию нативного ECH на стенде. У буферизованного кандидата подтверждён прирост доставки в обоих стендовых блоках. Остаётся открытой приёмка p95 первого полезного байта (164,02–177,20% базы при лимите 125%). Длительное наблюдение за разрывами и рукопожатиями относится к [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md).
+**Current focus:** У буферизованного кандидата подтверждены прирост доставки и штатная ротация ECH. Остаётся открытой приёмка p95 первого полезного байта (164,02–177,20% базы при лимите 125%). Длительное наблюдение за разрывами и рукопожатиями относится к [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md).
 
 ## Current Position
 
 Phase: 02 (Устойчивость WSS)
 Plan: 14 of 14 — ротация ECH
-Status: Executing
-Last activity: 2026-12-05 — приняты пилот и оба блока 02-13.
+Status: Verifying
+Last activity: 2026-12-05 — приняты оба блока ротации 02-14.
 
 Progress: [███░░░░░░░] 25%
 
@@ -54,6 +54,6 @@ Progress: [███░░░░░░░] 25%
 ## Session Continuity
 
 Last session: 2026-12-05
-Стендовый запуск `wss-paired-0213-6bd4a31c-r3` завершён. [Пилот, два основных блока и пересчёт](labs/02-wss/evidence/ech-paired/result.json).
+[Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
 
 Решения по требованиям и основания для продолжения — [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md), [AWG-01](phases/03-ustoychivost-awg/03-BASELINE.md) и [QUIC-01](phases/04-ustoychivost-quic/04-VERIFICATION.md).

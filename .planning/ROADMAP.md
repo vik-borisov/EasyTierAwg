@@ -86,7 +86,7 @@
 - [x] 02-13 — [Парное сравнение доставки WSS с ECH и без](phases/02-ustoychivost-wss/02-13-SUMMARY.md). Прирост доставки +100 п. п. в каждом из двух блоков.
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 02-14 — [Ротация конфигурации ECH с проверкой сертификата и peer](phases/02-ustoychivost-wss/02-14-PLAN.md).
+- [x] 02-14 — [Ротация конфигурации ECH с проверкой сертификата и peer](phases/02-ustoychivost-wss/02-14-SUMMARY.md). Приняты все 16 сценариев двух блоков.
 
 **Продовое тестирование v2.** Подсчёт разрывов WSS и рукопожатий по логам перенесён в [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md).
 
