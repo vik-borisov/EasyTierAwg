@@ -217,6 +217,11 @@ jobs:
           DOWNSTREAM_DISPATCH_TOKEN: ${{ secrets.DOWNSTREAM_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ -z "$CODEARTS_PRIVATE_OHPM" || -z "$DOWNSTREAM_DISPATCH_TOKEN" ]]; then
+            echo "::notice::Skipping OHOS publishing and downstream builds because publishing credentials are incomplete."
+            exit 0
+          fi
+
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             pull_requests=$(gh api \
               -H "Accept: application/vnd.github+json" \

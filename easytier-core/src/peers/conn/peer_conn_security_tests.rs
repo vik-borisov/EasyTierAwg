@@ -328,7 +328,7 @@ async fn credential_without_secret_stays_zero_tag_with_legacy_hmac_digest() {
     pair.succeed().await;
     let remote = pair.server.noise_handshake_result.as_ref().unwrap();
     assert_eq!(remote.peer_identity_type, PeerIdentityType::Credential);
-    assert_eq!(remote.secret_digest, vec![0; 32]);
+    assert_eq!(remote.secret_digest, [0; 32]);
 }
 
 #[tokio::test(start_paused = true)]

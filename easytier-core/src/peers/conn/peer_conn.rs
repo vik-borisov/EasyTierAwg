@@ -43,6 +43,7 @@ use crate::peers::{
 };
 use crate::{
     config::PeerId,
+    foundation::stats::CounterHandle,
     packet::{PacketType, ZCPacket},
     peers::conn::peer_session::{PeerSessionStore, SessionKey, UpsertResponderSessionReturn},
     peers::error::Error,
@@ -86,7 +87,7 @@ struct NoiseHandshakeResult {
     peer_identity_type: PeerIdentityType,
     remote_network_name: String,
 
-    secret_digest: Vec<u8>,
+    secret_digest: NetworkSecretDigest,
 
     // foreign network manager use this to verify peer.
     // the challenge will be sent to authorized peer and compare the proof against it.
@@ -294,6 +295,7 @@ pub struct PeerConn {
     #[allow(dead_code)]
     tunnel: Arc<Mutex<Box<dyn Any + Send + 'static>>>,
     sink: MpscTunnelSender,
+    send_queue_full: Option<CounterHandle>,
     recv: Mutex<Option<Pin<Box<dyn ZCPacketStream>>>>,
     tunnel_info: Option<TunnelInfo>,
     tunnel_metadata: crate::tunnel::TunnelMetadata,
@@ -415,6 +417,7 @@ impl PeerConn {
 
             tunnel: Arc::new(Mutex::new(tunnel_owner)),
             sink,
+            send_queue_full: None,
             recv: Mutex::new(Some(recv)),
             tunnel_info,
             tunnel_metadata,
@@ -1176,9 +1179,18 @@ impl PeerConn {
             secure_auth_level: auth,
             peer_identity_type: identity_type,
             remote_network_name,
-            secret_digest: network.secret_digest().unwrap_or_default().to_vec(),
+            secret_digest: network.secret_digest().unwrap_or_default(),
             client_secret_proof: None,
             remote_features: reply.features,
+        })
+    }
+
+    fn noise_identity_digest(digest: &[u8]) -> Result<NetworkSecretDigest, Error> {
+        NetworkSecretDigest::try_from(digest).map_err(|_| {
+            Error::WaitRespError(format!(
+                "invalid encrypted initiator identity digest length: {}",
+                digest.len()
+            ))
         })
     }
 
@@ -1239,7 +1251,6 @@ impl PeerConn {
             ));
         }
         if identity.a_conn_id.is_none()
-            || identity.secret_digest.len() != std::mem::size_of::<NetworkSecretDigest>()
             || identity
                 .secret_proof_32
                 .as_ref()
@@ -1249,6 +1260,7 @@ impl PeerConn {
                 "invalid encrypted initiator identity".to_owned(),
             ));
         }
+        let identity_digest = Self::noise_identity_digest(&identity.secret_digest)?;
         let remote_network_name = identity.a_network_name.clone();
         let same_network = remote_network_name == self.context.network_name();
         let client_challenge = Self::noise_proof_challenge(&transcript, true);
@@ -1343,14 +1355,13 @@ impl PeerConn {
                 .network_identity()
                 .secret_digest()
                 .unwrap_or_default()
-                .to_vec()
         } else if !same_network && identity.secret_proof_32.is_some() {
             // A foreign relay cannot check another network's secret. This tag
             // groups its first publisher's peers without exporting a legacy
             // login digest. Credential peers always remain unclaimed.
-            identity.secret_digest
+            identity_digest
         } else {
-            vec![0; std::mem::size_of::<NetworkSecretDigest>()]
+            NetworkSecretDigest::default()
         };
         Ok(NoiseHandshakeResult {
             peer_id: remote_peer_id,
@@ -1378,7 +1389,7 @@ impl PeerConn {
             network_name: noise.remote_network_name.clone(),
 
             features: noise.remote_features.clone(),
-            network_secret_digest: noise.secret_digest.clone(),
+            network_secret_digest: noise.secret_digest.to_vec(),
         }
     }
 
@@ -1643,6 +1654,10 @@ impl PeerConn {
         self.sink.set_network_slots(slots);
     }
 
+    pub(super) fn set_send_queue_full_counter(&mut self, counter: CounterHandle) {
+        self.send_queue_full = Some(counter);
+    }
+
     pub async fn send_msg(&self, msg: ZCPacket) -> Result<(), Error> {
         // A slow ordinary queue must not stall a shared packet dispatcher.
         // Drop the current item (including its whole RPC batch) on overflow.
@@ -1658,7 +1673,11 @@ impl PeerConn {
             result
         };
         if let Err(error) = result {
-            if !matches!(error, TunnelError::BufferFull) {
+            if matches!(error, TunnelError::BufferFull) {
+                if let Some(counter) = &self.send_queue_full {
+                    counter.inc();
+                }
+            } else {
                 self.close_event_notifier.notify_close();
             }
             return Err(error.into());
@@ -1832,8 +1851,26 @@ mod fec_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{peers::test_support::NoopPeerContext, tunnel::ring::create_ring_tunnel_pair};
+    use crate::{
+        foundation::stats::{LabelSet, MetricName, StatsManager},
+        peers::test_support::NoopPeerContext,
+        tunnel::ring::create_ring_tunnel_pair,
+    };
     use futures::FutureExt;
+
+    #[test]
+    fn noise_identity_digest_requires_exactly_32_bytes() {
+        assert_eq!(PeerConn::noise_identity_digest(&[0; 32]).unwrap(), [0; 32]);
+        assert_eq!(PeerConn::noise_identity_digest(&[7; 32]).unwrap(), [7; 32]);
+
+        for digest_len in [0, 1, 31, 33, 64] {
+            let result = PeerConn::noise_identity_digest(&vec![7; digest_len]);
+            assert!(
+                matches!(result, Err(Error::WaitRespError(_))),
+                "accepted a digest of {digest_len} bytes"
+            );
+        }
+    }
 
     #[tokio::test]
     async fn full_ordinary_queue_drops_items_without_blocking_other_connections() {
@@ -1853,6 +1890,10 @@ mod tests {
             );
             let network_slots = Arc::new(tokio::sync::Semaphore::new(1));
             conn.set_network_queue_slots(network_slots.clone());
+            let stats = StatsManager::new();
+            conn.set_send_queue_full_counter(
+                stats.get_counter(MetricName::PeerSendQueueFull, LabelSet::new()),
+            );
             let packet = |kind| {
                 let mut packet = ZCPacket::new_with_payload(b"queued");
                 packet.fill_peer_manager_hdr(1, 2, kind as u8);
@@ -1928,6 +1969,14 @@ mod tests {
                 "a full heartbeat queue must keep its waiting behavior"
             );
             assert!(!conn.is_closed(), "{tunnel_type}");
+            // One per rejected send, a whole batch included; waiting
+            // heartbeats are not rejections.
+            assert!(
+                stats
+                    .export_prometheus()
+                    .contains("peer_send_queue_full 2\n"),
+                "{tunnel_type}"
+            );
         }
     }
 
