@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
-current_phase: 05
-current_phase_name: Интеграция QUICv2
+current_phase: 06
+current_phase_name: QUICv2 в upstream Quinn
 current_plan: 1
-status: completed
-stopped_at: Контекст фазы 06 согласован
-last_updated: "2026-12-05T09:33:43.438Z"
+status: executing
+stopped_at: Планы фазы 06 готовы. Совместимое переключение зависит от проверки TLS-провайдера.
+last_updated: "2026-12-05T09:53:49.465Z"
 last_activity: 2026-12-05
 last_activity_desc: Фаза 05 завершена после шести сквозных проверок QUICv1 и QUICv2.
-state_head: b4b640b6e1310b0eaed9494c8b55d9afa887c34a
+state_head: 232c94dc1c6d7599519d056f9187c8804ea1e5e0
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 22
+  total_plans: 28
   completed_plans: 21
   percent: 50
 ---
@@ -30,10 +30,10 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 
 ## Current Position
 
-Phase: 05 (Интеграция QUICv2)
+Phase: 06 (QUICv2 в upstream Quinn) — READY TO EXECUTE
 Current Plan: 1
-Total Plans in Phase: 1
-Status: Phase 05 complete
+Total Plans in Phase: 6
+Status: Ready to execute
 Last activity: 2026-12-05 — шесть сквозных проверок QUICv1 и QUICv2 прошли.
 
 Progress: [█████░░░░░] 50%
@@ -70,8 +70,8 @@ Progress: [█████░░░░░] 50%
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: Контекст фазы 06 согласован
-Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-CONTEXT.md
+Stopped at: Планы фазы 06 готовы. Совместимое переключение зависит от проверки TLS-провайдера.
+Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-01-PLAN.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 

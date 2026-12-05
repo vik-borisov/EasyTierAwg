@@ -160,7 +160,23 @@
 **Depends on:** Phase 5
 **Requirements:** QUINN-01, QUINN-02, QUINN-03, QUINN-04, QUINN-05, QUINN-06, QUINN-07
 **References:** [Спецификация 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) · [QUICv2 #2740](https://github.com/quinn-rs/quinn/issues/2740) · [Согласование версий #1235](https://github.com/quinn-rs/quinn/issues/1235) · [Текущий патч](https://github.com/vik-borisov/quinn/commit/c6ef924d0b3df7c44a4e61cc1ba6ac54a9b6bf89)
-**Plans:** 0
+**Plans:** 6
+
+**Wave 1**
+- [ ] 06-01 — [Подтвердить границу TLS-провайдера](phases/06-quicv2-v-upstream-quinn/06-01-PLAN.md).
+- [ ] 06-02 — [Прямой QUICv2, version_information и публичный API](phases/06-quicv2-v-upstream-quinn/06-02-PLAN.md).
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-03 — [Несовместимый Version Negotiation и подтверждение выбора](phases/06-quicv2-v-upstream-quinn/06-03-PLAN.md).
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-04 — [Привязать NEW_TOKEN и TLS resumption к версии](phases/06-quicv2-v-upstream-quinn/06-04-PLAN.md).
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-05 — [Совместимое переключение v1 ↔ v2 без дополнительного RTT](phases/06-quicv2-v-upstream-quinn/06-05-PLAN.md).
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06-06 — [Межреализационная и регрессионная приёмка](phases/06-quicv2-v-upstream-quinn/06-06-PLAN.md).
 
 ## Progress
 
@@ -173,6 +189,6 @@
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 4/4 | Complete    | 2026-12-05 |
 | 5. Интеграция QUICv2 | 1/1 | Complete    | 2026-12-05 |
-| 6. QUICv2 в upstream Quinn | 0/0 | Pending | — |
+| 6. QUICv2 в upstream Quinn | 0/6 | Planned | — |
 
 У WSS подтверждены доставка и ротация ECH. Бюджет p95 открыт до продовых замеров. У AWG исходный отказ не воспроизвёлся. У QUICv2 подтверждены совместимость, допуск, стендовый прирост и все три бюджета чистого пути. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-VERIFICATION.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)

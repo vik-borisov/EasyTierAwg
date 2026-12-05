@@ -1,0 +1,14 @@
+[package]
+name = "phase06-rustls-version-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+probe-version-hook = []
+
+[dependencies]
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
+rcgen = { version = "=0.14.10", default-features = false, features = ["ring"] }

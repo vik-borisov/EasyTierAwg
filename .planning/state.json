@@ -35,9 +35,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-plan-phase 06",
-    "label": "Спланировать реализацию QUICv2 в Quinn",
-    "reason": "Требования и решения зафиксированы в 06-SPEC.md и 06-CONTEXT.md."
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 6 of 6 · 50% · executing"
   },
-  "updated_at": "2026-12-05T09:33:43.438Z"
+  "updated_at": "2026-12-05T09:52:13.393Z"
 }
