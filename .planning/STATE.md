@@ -6,17 +6,17 @@ current_phase: 05
 current_phase_name: Интеграция QUICv2
 current_plan: 1
 status: executing
-last_updated: "2026-12-05T06:49:11.651Z"
+last_updated: "2026-12-05T07:00:20.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Добавлена и спланирована фаза 05. QUICv1 сохраняется по умолчанию, QUICv2 включается явно.
-state_head: 2f96a42d9d7835b3ccfa019dc6d98ac10e131af4
+last_activity_desc: Фаза 05 сведена к интеграции QUICv2 и сквозной проверке обеих версий.
+state_head: d44673257a6b92cd77b4ba0c40acbfd9488b2138
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 23
+  total_plans: 22
   completed_plans: 20
   percent: 40
-stopped_at: Фаза 05 готова к исполнению. Первая волна переносит QUICv2 на актуальный main, вторая проверяет обновление клиента и сервера по одному.
+stopped_at: План 05-01 готов к исполнению. Он переносит QUICv2 на актуальный main и проверяет v1 по умолчанию и явный v2.
 ---
 
 # Project State
@@ -26,15 +26,15 @@ stopped_at: Фаза 05 готова к исполнению. Первая во�
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Интегрировать QUICv2 на актуальном `main` с сохранением v1 по умолчанию. В фазе 05 проверяется совместимость при обновлении клиента и сервера по одному. [Решения фазы 05](phases/05-integratsiya-quicv2/05-CONTEXT.md)
+**Current focus:** Интегрировать QUICv2 на актуальном `main` с сохранением v1 по умолчанию и проверить сквозную доставку на обеих версиях. [Решения фазы 05](phases/05-integratsiya-quicv2/05-CONTEXT.md)
 
 ## Current Position
 
 Phase: 05 (Интеграция QUICv2) — READY TO EXECUTE
 Current Plan: 1
-Total Plans in Phase: 2
+Total Plans in Phase: 1
 Status: Ready to execute
-Last activity: 2026-12-05 — спланированы интеграция QUICv2 и проверка поэтапного обновления.
+Last activity: 2026-12-05 — уточнён объём плана интеграции QUICv2.
 
 Progress: [████░░░░░░] 40%
 
@@ -55,7 +55,7 @@ Progress: [████░░░░░░] 40%
 
 ### Roadmap Evolution
 
-- Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и проверяет обновление по одному узлу.
+- Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и оставляет v1 версией по умолчанию.
 
 ## Deferred Verification
 
