@@ -31,13 +31,13 @@
     {
       "number": "6",
       "name": "QUICv2 в upstream Quinn",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 6 of 6 · 50% · executing"
+    "command": "$gsd-progress",
+    "label": "Проверить статус",
+    "reason": "Фаза 06 завершена. Фазы 02 и 03 ожидают полевых наблюдений."
   },
-  "updated_at": "2026-12-05T09:52:13.393Z"
+  "updated_at": "2026-12-06T04:16:51.775Z"
 }

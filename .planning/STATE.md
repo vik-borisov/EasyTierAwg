@@ -6,11 +6,11 @@ current_phase: 06
 current_phase_name: QUICv2 в upstream Quinn
 current_plan: 5
 status: paused
-stopped_at: Фаза 06 завершена. Фазы 02 и 03 ожидают полевых наблюдений.
-last_updated: "2026-12-06T04:14:56.184Z"
+stopped_at: Фаза 06 завершена на штатном rustls. Фазы 02 и 03 ожидают полевых наблюдений.
+last_updated: "2026-12-06T04:16:51.775Z"
 last_activity: 2026-12-06
 last_activity_desc: Пройдены AC-01–06 на штатном rustls. Совместимое переключение отложено.
-state_head: c41b23bc37fa46297bf6ef8f2a28e465f16d89e4
+state_head: 4f190732c81d63a7240d4603b5f5212ba71a6921
 progress:
   total_phases: 6
   completed_phases: 4
@@ -68,10 +68,10 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-06
+Last session: 2026-12-06T04:16:51.422Z
 
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: Фаза 06 завершена. Фазы 02 и 03 остаются отложенными до полевых наблюдений.
+Stopped at: Фаза 06 завершена на штатном rustls. Фазы 02 и 03 ожидают полевых наблюдений.
 Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-VERIFICATION.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
