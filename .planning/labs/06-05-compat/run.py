@@ -7,6 +7,7 @@ import hashlib
 import importlib.metadata
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -14,6 +15,7 @@ import tempfile
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from decode import decode_trace
 
@@ -72,6 +74,22 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def pinned_rustls(lockfile):
+    packages = re.split(r"(?m)^\[\[package\]\]$", lockfile.read_text(encoding="utf-8"))
+    rustls = [package for package in packages[1:] if re.search(r'(?m)^name = "rustls"$', package)]
+    require(len(rustls) == 1, "Cargo.lock must contain exactly one rustls package")
+    match = re.search(r'(?m)^version = "([^"]+)"\nsource = "(git\+[^"]+)"$', rustls[0])
+    require(match is not None, "Cargo.lock must resolve rustls from Git")
+    version, source = match.groups()
+    url = urlsplit(source[4:])
+    require(
+        re.fullmatch(r"[0-9a-f]{40}", url.fragment)
+        and parse_qs(url.query).get("rev") == [url.fragment],
+        "Cargo.lock must pin rustls to its full resolved Git commit",
+    )
+    return {"rustls": version, "rustls_source": source, "quinn_cargo_lock_sha256": digest(lockfile)}
+
+
 def create_certificate(scratch):
     config = scratch / "openssl.cnf"
     config.write_text(
@@ -95,9 +113,11 @@ def build_quinn(checkout, patched, scratch, backend, source):
         shutil.copytree(checkout, source, ignore=shutil.ignore_patterns(".git", "target"))
         shutil.copyfile(LAB / "quinn_peer.rs", source / "quinn/examples/quinn_0605_peer.rs")
     target = Path(os.environ.get("CARGO_TARGET_DIR", scratch / "target")).resolve()
+    cargo = ["cargo", "build", "--locked"]
+    if patched is not None:
+        cargo += ["--offline", "--config", f"patch.crates-io.rustls.path={json.dumps(str(patched))}"]
     command(
-        "cargo", "--config", f"patch.crates-io.rustls.path={json.dumps(str(patched))}",
-        "build", "--locked", "--offline", "--quiet", "-p", "quinn", "--example", "quinn_0605_peer",
+        *cargo, "--quiet", "-p", "quinn", "--example", "quinn_0605_peer",
         "--no-default-features", "--features", f"runtime-tokio,{backend}", "--target-dir", target,
         cwd=source,
     )
@@ -529,7 +549,12 @@ def main():
     parser.add_argument("--check", action="store_true", required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--checkout", type=Path, default=QUINN)
-    parser.add_argument("--rustls-source", type=Path)
+    rustls = parser.add_mutually_exclusive_group()
+    rustls.add_argument("--rustls-source", type=Path)
+    rustls.add_argument(
+        "--pinned-rustls", action="store_true",
+        help="use the Git-pinned rustls in the Quinn checkout's Cargo.lock",
+    )
     parser.add_argument("--ngtcp2-peer", type=Path)
     parser.add_argument("--backend", choices=("rustls-ring", "rustls-aws-lc-rs"), action="append")
     parser.add_argument("--case", action="append", help="run named cases plus their direct controls")
@@ -553,16 +578,21 @@ def main():
         cases = [case for case in cases if case.name in selected]
     metadata = {
         "quinn_base": BASE, "quinn_head": head, "quinn_diff_sha256": digest(evidence / "quinn.diff"),
-        "rustls": "0.23.48", "rustls_patch_sha256": digest(LAB / "rustls-quic-version.patch"),
         "ngtcp2": NGTCP2, "relay_delay_ms": LATENCY * 1000, "backends": {},
         "cryptography": importlib.metadata.version("cryptography"),
     }
+    if args.pinned_rustls:
+        metadata.update(pinned_rustls(checkout / "Cargo.lock"))
+    else:
+        metadata.update(rustls="0.23.48", rustls_patch_sha256=digest(LAB / "rustls-quic-version.patch"))
     with tempfile.TemporaryDirectory(prefix="quinn-0605-udp-") as directory:
         scratch = Path(directory)
         create_certificate(scratch)
-        patched = args.rustls_source.resolve() if args.rustls_source else scratch / "rustls"
-        if not args.rustls_source:
-            command("bash", LAB / "check-provider.sh", "--materialize", patched)
+        patched = None
+        if not args.pinned_rustls:
+            patched = args.rustls_source.resolve() if args.rustls_source else scratch / "rustls"
+            if not args.rustls_source:
+                command("bash", LAB / "check-provider.sh", "--materialize", patched)
         ngtcp2 = args.ngtcp2_peer.resolve() if args.ngtcp2_peer else scratch / "ngtcp2-peer"
         if not args.ngtcp2_peer:
             command("bash", LAB / "build-ngtcp2-peer.sh", scratch, ngtcp2)
