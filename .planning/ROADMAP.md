@@ -13,7 +13,7 @@
 - [ ] **Phase 3: Устойчивость AWG** — проверить доставку между двумя узлами EasyTier по изменённому профилю AWG и стоимость на чистом маршруте.
 - [x] **Phase 4: Устойчивость QUIC** — проверить выигрыш выбранного варианта QUIC, фактический транспорт и стоимость на чистом маршруте. (completed 2026-12-05)
 - [x] **Phase 5: Интеграция QUICv2** — перенести нативный QUICv2 на актуальный `main` с явным выбором версии. (completed 2026-12-05)
-- [ ] **Phase 6: QUICv2 в upstream Quinn** — проработать и проверить требования RFC 9369 для Quinn #2740.
+- [x] **Phase 6: QUICv2 в upstream Quinn** — проработать и проверить требования RFC 9369 для Quinn #2740. (completed 2026-12-06)
 
 ## Phase Details
 
@@ -173,9 +173,9 @@
 - [x] 06-04 — [Привязать NEW_TOKEN и TLS resumption к версии](phases/06-quicv2-v-upstream-quinn/06-04-PLAN.md).
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 06-06 — [Межреализационная и регрессионная приёмка](phases/06-quicv2-v-upstream-quinn/06-06-PLAN.md).
+- [x] 06-06 — [Межреализационная и регрессионная приёмка](phases/06-quicv2-v-upstream-quinn/06-06-PLAN.md).
 
-**Отложено:** QUINN-07 и [06-05](phases/06-quicv2-v-upstream-quinn/06-05-DEFERRED.md) — совместимая смена версии в одной сессии. Реализация фазы приостановлена после 06-02.
+**Отложено:** QUINN-07 и [06-05](phases/06-quicv2-v-upstream-quinn/06-05-DEFERRED.md) — совместимая смена версии в одной сессии.
 
 ## Progress
 
@@ -188,6 +188,6 @@
 | 3. Устойчивость AWG | 0/0 | Deferred | — |
 | 4. Устойчивость QUIC | 4/4 | Complete    | 2026-12-05 |
 | 5. Интеграция QUICv2 | 1/1 | Complete    | 2026-12-05 |
-| 6. QUICv2 в upstream Quinn | 4/5 | In Progress | — |
+| 6. QUICv2 в upstream Quinn | 5/5 | Complete    | 2026-12-06 |
 
 У WSS подтверждены доставка и ротация ECH. Бюджет p95 открыт до продовых замеров. У AWG исходный отказ не воспроизвёлся. У QUICv2 подтверждены совместимость, допуск, стендовый прирост и все три бюджета чистого пути. [WSS](phases/02-ustoychivost-wss/02-VERIFICATION.md) · [AWG](phases/03-ustoychivost-awg/03-VERIFICATION.md) · [QUIC](phases/04-ustoychivost-quic/04-VERIFICATION.md)

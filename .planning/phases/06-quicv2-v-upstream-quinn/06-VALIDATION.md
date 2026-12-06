@@ -1,19 +1,19 @@
 ---
 phase: "06"
 slug: "quicv2-v-upstream-quinn"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
-implementation_status: paused
+status: passed
+nyquist_compliant: true
+wave_0_complete: true
+implementation_status: complete
 active_plans: 5
-completed_active_plans: 2
+completed_active_plans: 5
 deferred_plans: ["06-05"]
 created: "2026-12-05"
 ---
 
 # Фаза 06 · Проверка действующего объёма
 
-Действующий объём задан в [06-SPEC.md](06-SPEC.md) и [06-CONTEXT.md](06-CONTEXT.md). Исполнение приостановлено. Из пяти активных планов завершены исторические 06-01 и 06-02. Их результаты сохраняются как доказательства. Первоначальный план совместимого переключения сохранён в [06-05-DEFERRED.md](06-05-DEFERRED.md).
+Действующий объём задан в [06-SPEC.md](06-SPEC.md) и [06-CONTEXT.md](06-CONTEXT.md). Проверены пять активных планов. Исторический 06-01 хранит лабораторные доказательства. Итоговая проверка для этого объёма описана в [06-VERIFICATION.md](06-VERIFICATION.md). Первоначальный план совместимого переключения сохранён в [06-05-DEFERRED.md](06-05-DEFERRED.md).
 
 ## Test Infrastructure
 
@@ -41,12 +41,12 @@ created: "2026-12-05"
 |---|---|---|---|---|---|---|
 | 06-01 | 01 / 1 | Историческое исследование | T-06-01 | Граница штатного rustls и исходные ограничения переключения | 06-01-SUMMARY.md и сохранённая лабораторная проба | Complete |
 | 06-02 | 02 / 1 | QUINN-01, QUINN-02, QUINN-06 | T-06-02 | Прямой v2, version_information, opt-in | 06-02-SUMMARY.md, explicit_quic_v2_version_information и quic_version_* | Complete |
-| 06-03-01 | 03 / 2 | QUINN-03 | T-06-03 | Разрешённый новый Initial после VN | `cargo test --locked -p quinn-proto quic_incompatible_vn_valid` | Pending |
-| 06-03-02 | 03 / 2 | QUINN-02, QUINN-03, QUINN-06 | T-06-03 | Игнорируемые VN, аутентификация, старый v1 | `cargo test --locked -p quinn-proto quic_incompatible_vn_` и `cargo test --locked -p quinn --lib` | Pending |
-| 06-04-01 | 04 / 3 | QUINN-04 | T-06-04 | NEW_TOKEN, старая реализация TokenStore, обычная валидация адреса | `cargo test --locked -p quinn-proto quic_versioned_token_` | Pending |
-| 06-04-02 | 04 / 3 | QUINN-05 | T-06-04 | v1 resumption и консервативный либо доказанно изолированный v2 режим | `cargo test --locked -p quinn-proto quic_versioned_resumption_` | Pending |
-| 06-06-01 | 06 / 4 | QUINN-01 | T-06-06 | RFC-векторы и независимый прямой v2 с Retry и без него | `cargo test --locked -p quinn-proto quic_v2_rfc9369_`, `python3 -B .planning/labs/06-quic-interop/run.py --check` из EasyTier | Pending |
-| 06-06-02 | 06 / 4 | QUINN-01–06 | T-06-06 | Прямые версии, повторная попытка VN, resumption, обе TLS-конфигурации | Полный прогон из Test Infrastructure и loopback | Pending |
+| 06-03-01 | 03 / 2 | QUINN-03 | T-06-03 | Разрешённый новый Initial после VN | `cargo test --locked -p quinn-proto quic_incompatible_vn_valid` | Passed |
+| 06-03-02 | 03 / 2 | QUINN-02, QUINN-03, QUINN-06 | T-06-03 | Игнорируемые VN, аутентификация, старый v1 | `cargo test --locked -p quinn-proto quic_incompatible_vn_` и `cargo test --locked -p quinn --lib` | Passed |
+| 06-04-01 | 04 / 3 | QUINN-04 | T-06-04 | NEW_TOKEN, старая реализация TokenStore, обычная валидация адреса | `cargo test --locked -p quinn-proto quic_versioned_token_` | Passed |
+| 06-04-02 | 04 / 3 | QUINN-05 | T-06-04 | v1 resumption и консервативный либо доказанно изолированный v2 режим | `cargo test --locked -p quinn-proto quic_versioned_resumption_` | Passed |
+| 06-06-01 | 06 / 4 | QUINN-01 | T-06-06 | RFC-векторы и независимый прямой v2 с Retry и без него | `cargo test --locked -p quinn-proto quic_v2_rfc9369_`, `python3 -B .planning/labs/06-quic-interop/run.py --check` из EasyTier | Passed |
+| 06-06-02 | 06 / 4 | QUINN-01–06 | T-06-06 | Прямые версии, повторная попытка VN, resumption, обе TLS-конфигурации | Полный прогон из Test Infrastructure и loopback | Passed |
 
 ## Матрица токенов, TLS tickets и 0-RTT
 
@@ -65,9 +65,9 @@ created: "2026-12-05"
 ## Wave 0 Requirements
 
 - [x] Существуют Pair, базовый прямой v2 и version_information из завершённого 06-02.
-- [ ] 06-03 добавляет тесты аутентифицированного несовместимого VN с контролем числа новых попыток.
-- [ ] 06-04 добавляет положительный v1 resumption, клиентский и серверный отрицательные сценарии и общий пользовательский конфиг.
-- [ ] 06-06 добавляет закреплённый независимый peer и воспроизводимый loopback-раннер.
+- [x] 06-03 добавляет тесты аутентифицированного несовместимого VN с контролем числа новых попыток.
+- [x] 06-04 добавляет положительный v1 resumption, клиентский и серверный отрицательные сценарии и общий пользовательский конфиг.
+- [x] 06-06 добавляет закреплённый независимый peer и воспроизводимый loopback-раннер.
 
 ## Deferred Verification
 
@@ -81,10 +81,10 @@ created: "2026-12-05"
 
 ## Validation Sign-Off
 
-- [ ] Проходят задачи активных планов 03, 04 и 06, итоговый счёт выполненных активных планов равен 5/5.
-- [ ] AC-01 подтверждён векторами и независимым peer в обеих ролях.
-- [ ] AC-02–06 оценены в актуальных границах SPEC и имеют доказательства.
-- [ ] Режим v2 tickets указан явно, v1 resumption и пользовательские конфигурации проверены.
-- [ ] Зависимость использует официальный rustls 0.23.46, регрессии обеих TLS-конфигураций проходят.
-- [ ] В итоговом отчёте AC-07 имеет deferred и описан остаточный объём Quinn #2740.
-- [ ] Статус и nyquist_compliant обновлены после фактической проверки.
+- [x] Проходят задачи активных планов 03, 04 и 06, итоговый счёт выполненных активных планов равен 5/5.
+- [x] AC-01 подтверждён векторами и независимым peer в обеих ролях.
+- [x] AC-02–06 оценены в актуальных границах SPEC и имеют доказательства.
+- [x] Режим v2 tickets указан явно, v1 resumption и пользовательские конфигурации проверены.
+- [x] Зависимость использует официальный rustls 0.23.46, регрессии обеих TLS-конфигураций проходят.
+- [x] В итоговом отчёте AC-07 имеет deferred и описан остаточный объём Quinn #2740.
+- [x] Статус и nyquist_compliant обновлены после фактической проверки.

@@ -1,7 +1,7 @@
 # Phase 06 · QUICv2 в upstream Quinn — Context
 
 **Gathered:** 2026-12-05
-**Status:** Объём обновлён, реализация приостановлена после 06-02
+**Status:** Активный объём реализован и проверен на штатном rustls
 
 <domain>
 

@@ -1,0 +1,393 @@
+{
+  "quinn_commit": "7dff5e3ac390a10d70ad11fdc32b99fa5edf0469",
+  "quinn_binary_sha256": "807fb69d2512f3adfa79d63a1b577d31009c10f28a0e58282ccd5a3a7f236658",
+  "aioquic": "1.2.0",
+  "rustls": "0.23.46",
+  "relay_one_way_delay_ms": 5.0,
+  "cases": [
+    {
+      "name": "v2_quinn_client",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 77988,
+      "server_pid": 77987,
+      "client_port": 57574,
+      "server_port": 59928,
+      "relay_port": 57871,
+      "first_version": 2,
+      "version": 2,
+      "retry": false,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v2_quinn_client.pcap",
+      "pcap_sha256": "32f57ca78bc35a973b58af1a0a2ab83040ab5cc57315bb548b0d84c20da24bce",
+      "first_server_handshake_ms": 11.352,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "server",
+          "ms": 11.352,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 19.169,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "v2_quinn_client_retry",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 77990,
+      "server_pid": 77989,
+      "client_port": 65205,
+      "server_port": 65470,
+      "relay_port": 50212,
+      "first_version": 2,
+      "version": 2,
+      "retry": true,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v2_quinn_client_retry.pcap",
+      "pcap_sha256": "5771b48f33bdc1605343584ac11a91db98fe4b20e4837bd954aeb00e8ea43e2e",
+      "first_server_handshake_ms": 42.4,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 29.93,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 256,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "v2_quinn_server",
+      "client": "aioquic",
+      "server": "quinn",
+      "client_pid": 77995,
+      "server_pid": 77993,
+      "client_port": 62113,
+      "server_port": 58065,
+      "relay_port": 56038,
+      "first_version": 2,
+      "version": 2,
+      "retry": false,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v2_quinn_server.pcap",
+      "pcap_sha256": "98eae4e1c70a1f47484f9782933f97bed360c5b687c0d41493d2e6d833586b99",
+      "first_server_handshake_ms": 7.32,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "server",
+          "ms": 7.32,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 16.07,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "v2_quinn_server_retry",
+      "client": "aioquic",
+      "server": "quinn",
+      "client_pid": 78012,
+      "server_pid": 78011,
+      "client_port": 61528,
+      "server_port": 60276,
+      "relay_port": 49391,
+      "first_version": 2,
+      "version": 2,
+      "retry": true,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v2_quinn_server_retry.pcap",
+      "pcap_sha256": "7fd150e1fa905ee736633b19b52b505c5c7b03ef6a803ae3370d01c44c3d6635",
+      "first_server_handshake_ms": 23.045,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 15.804,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 57,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "v2_first_initial_lost",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 78014,
+      "server_pid": 78013,
+      "client_port": 53382,
+      "server_port": 55282,
+      "relay_port": 49405,
+      "first_version": 2,
+      "version": 2,
+      "retry": false,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v2_first_initial_lost.pcap",
+      "pcap_sha256": "a4d3d18637d8999a7d5d766683c57d0d407538ce2df4d3f15cb4e013b24f1260",
+      "first_server_handshake_ms": 1021.761,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": true,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "client",
+          "ms": 1001.791,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 1001.96,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "v1_default_with_v2_allowed",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 78031,
+      "server_pid": 78028,
+      "client_port": 55582,
+      "server_port": 53889,
+      "relay_port": 54615,
+      "first_version": 1,
+      "version": 1,
+      "retry": false,
+      "version_negotiation": false,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "v1_default_with_v2_allowed.pcap",
+      "pcap_sha256": "63a097e1defcee18213db33a5db52722af15e47d143307ca0773d8b519c4ea20",
+      "first_server_handshake_ms": 10.716,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "server",
+          "ms": 10.716,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 18.065,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "vn_v1_to_v2",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 78033,
+      "server_pid": 78032,
+      "client_port": 61373,
+      "server_port": 59465,
+      "relay_port": 59020,
+      "first_version": 1,
+      "version": 2,
+      "retry": false,
+      "version_negotiation": true,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "vn_v1_to_v2.pcap",
+      "pcap_sha256": "260815f0c0bbd3356b445ed37d46dd59b88554f439de8a8fd56d49a87e1321d5",
+      "first_server_handshake_ms": 23.979,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "server",
+          "ms": 6.53,
+          "dropped": false,
+          "kind": "VERSION_NEGOTIATION",
+          "version": 0,
+          "token_bytes": 0,
+          "versions": [
+            1798521807
+          ]
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 13.404,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    },
+    {
+      "name": "vn_v2_to_v1",
+      "client": "quinn",
+      "server": "aioquic",
+      "client_pid": 78035,
+      "server_pid": 78034,
+      "client_port": 59436,
+      "server_port": 63935,
+      "relay_port": 55293,
+      "first_version": 2,
+      "version": 1,
+      "retry": false,
+      "version_negotiation": true,
+      "full_stream_bytes_each_direction": 65536,
+      "pcap": "vn_v2_to_v1.pcap",
+      "pcap_sha256": "b4a793144fbb2ee2e30a1882369662c5ee4f1647f74749fc4660a19125c1deea",
+      "first_server_handshake_ms": 23.949,
+      "negotiation_flights": [
+        {
+          "datagram": 0,
+          "direction": "client",
+          "ms": 0.0,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1798521807,
+          "token_bytes": 0,
+          "versions": []
+        },
+        {
+          "datagram": 1,
+          "direction": "server",
+          "ms": 6.565,
+          "dropped": false,
+          "kind": "VERSION_NEGOTIATION",
+          "version": 0,
+          "token_bytes": 0,
+          "versions": [
+            1
+          ]
+        },
+        {
+          "datagram": 2,
+          "direction": "client",
+          "ms": 13.458,
+          "dropped": false,
+          "kind": "INITIAL",
+          "version": 1,
+          "token_bytes": 0,
+          "versions": []
+        }
+      ]
+    }
+  ]
+}

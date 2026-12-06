@@ -4,19 +4,19 @@ milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
 current_phase: 06
 current_phase_name: QUICv2 в upstream Quinn
-current_plan: 3
+current_plan: 5
 status: paused
-stopped_at: 06-04 завершён на штатном rustls. Выполняется итоговая приёмка 06-06.
-last_updated: "2026-12-06T04:00:51.029Z"
-last_activity: 2026-12-05
-last_activity_desc: Согласован объём фазы 06 на штатном rustls 0.23.46. Совместимое переключение отложено.
-state_head: 2aa5d09bf1e45bbac43b06be39378c7d5656aa2d
+stopped_at: Фаза 06 завершена. Фазы 02 и 03 ожидают полевых наблюдений.
+last_updated: "2026-12-06T04:14:56.184Z"
+last_activity: 2026-12-06
+last_activity_desc: Пройдены AC-01–06 на штатном rustls. Совместимое переключение отложено.
+state_head: c41b23bc37fa46297bf6ef8f2a28e465f16d89e4
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 27
-  completed_plans: 25
-  percent: 50
+  completed_plans: 26
+  percent: 67
 ---
 
 # Project State
@@ -26,17 +26,17 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Интеграция QUICv2 проверена на чистом стенде. Полевые проверки WSS и AWG отложены. [Приёмка фазы 05](phases/05-integratsiya-quicv2/05-VERIFICATION.md)
+**Current focus:** Активный объём Quinn QUICv2 завершён на штатном rustls. Полевые проверки WSS и AWG отложены. [Приёмка фазы 06](phases/06-quicv2-v-upstream-quinn/06-VERIFICATION.md)
 
 ## Current Position
 
-Phase: 06 (QUICv2 в upstream Quinn) — PAUSED
-Current Plan: 3
+Phase: 06 — QUICv2 в upstream Quinn
+Current Plan: 5
 Total Plans in Phase: 5
-Status: Paused after 06-02
-Last activity: 2026-12-05 — требования обновлены для штатного rustls. Два активных плана из пяти завершены.
+Status: Phase 06 complete. Field verification deferred for 02 and 03.
+Last activity: 2026-12-06 — пройдены шесть критериев приёмки текущего объёма.
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 67%
 
 ## Accumulated Context
 
@@ -68,10 +68,11 @@ Progress: [█████░░░░░] 50%
 
 ## Session Continuity
 
-Last session: 2026-12-05
+Last session: 2026-12-06
+
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: 06-04 завершён на штатном rustls. Выполняется итоговая приёмка 06-06.
-Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-06-PLAN.md
+Stopped at: Фаза 06 завершена. Фазы 02 и 03 остаются отложенными до полевых наблюдений.
+Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-VERIFICATION.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
