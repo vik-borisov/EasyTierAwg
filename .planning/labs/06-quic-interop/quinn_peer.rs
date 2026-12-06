@@ -5,6 +5,7 @@ use ::rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
 
 const ALPN: &[u8] = b"quinn-phase06";
 const SIZE: usize = 65536;
+const KEY_UPDATE_MARKER: [u8; 1] = [0xff];
 
 fn payload(mask: u8) -> Vec<u8> {
     (0..SIZE).map(|offset| offset as u8 ^ mask).collect()
@@ -25,9 +26,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 async fn run() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let [role, supported, initial, retry, relay_port, cert_dir] = args.as_slice() else {
-        return Err("expected role, supported, initial, retry, relay port, cert dir".into());
+    let [role, supported, initial, retry, relay_port, cert_dir, key_update] = args.as_slice()
+    else {
+        return Err("expected role, supported, initial, retry, relay port, cert dir, key update".into());
     };
+    let key_update = key_update == "yes";
 
     let cert_dir = Path::new(cert_dir);
     let cert = CertificateDer::from(fs::read(cert_dir.join("cert.der"))?);
@@ -53,9 +56,18 @@ async fn run() -> Result<(), Box<dyn Error>> {
         }
         let connection = incoming.await?;
         let (mut send, mut receive) = connection.accept_bi().await?;
+        if key_update {
+            let mut marker = [0];
+            receive.read_exact(&mut marker).await?;
+            assert_eq!(marker, KEY_UPDATE_MARKER);
+            send.write_all(&KEY_UPDATE_MARKER).await?;
+        }
         let mut request = vec![0; SIZE];
         receive.read_exact(&mut request).await?;
         assert_eq!(request, payload(0));
+        if key_update {
+            connection.force_key_update();
+        }
         send.write_all(&payload(0xff)).await?;
         send.finish()?;
         let mut receipt = [0];
@@ -80,6 +92,13 @@ async fn run() -> Result<(), Box<dyn Error>> {
         let remote = format!("127.0.0.1:{relay_port}").parse()?;
         let connection = endpoint.connect(remote, "localhost")?.await?;
         let (mut send, mut receive) = connection.open_bi().await?;
+        if key_update {
+            send.write_all(&KEY_UPDATE_MARKER).await?;
+            let mut marker = [0];
+            receive.read_exact(&mut marker).await?;
+            assert_eq!(marker, KEY_UPDATE_MARKER);
+            connection.force_key_update();
+        }
         send.write_all(&payload(0)).await?;
         let mut response = vec![0; SIZE];
         receive.read_exact(&mut response).await?;

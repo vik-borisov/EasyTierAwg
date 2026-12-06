@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from aioquic.buffer import Buffer
 from aioquic.quic.packet import pull_quic_header
@@ -21,6 +22,23 @@ QUINN = LAB.parents[4] / ".worktrees" / "quinn-upstream-quic-v2"
 VERSIONS = {1: 1, 2: 0x6B3343CF}
 LATENCY = 0.005
 PASS_LINE = b"PASS 65536 65536"
+KEY_UPDATE_LINE = b"KEY_UPDATE received"
+REQUIRED_AIOQUIC = "1.7.1"
+
+
+class Case(NamedTuple):
+    name: str
+    client: str
+    server: str
+    client_versions: str
+    server_versions: str
+    client_initial: str
+    initial: int
+    final: int
+    retry: bool = False
+    vn: bool = False
+    drop: bool = False
+    key_update: bool = False
 
 
 def command(*args, **kwargs):
@@ -200,9 +218,10 @@ def verify_trace(relay, initial, agreed, retry, renegotiate, drop_initial):
 
 
 async def run_case(case, peers, scratch, evidence):
-    name, client, server, client_versions, server_versions, client_initial, initial, final, retry, vn, drop = case
+    name = case.name
     processes = []
     transport = None
+    key_update = "yes" if case.key_update else "no"
 
     async def start(peer, *args):
         process = await asyncio.create_subprocess_exec(
@@ -213,18 +232,22 @@ async def run_case(case, peers, scratch, evidence):
         return process
 
     try:
-        acceptor = await start(server, "server", server_versions, "default",
-                               "yes" if retry else "no", "0", str(scratch))
+        acceptor = await start(
+            case.server, "server", case.server_versions, "default",
+            "yes" if case.retry else "no", "0", str(scratch), key_update,
+        )
         line = await asyncio.wait_for(acceptor.stdout.readline(), 10)
         if not line.startswith(b"READY "):
             _, stderr = await acceptor.communicate()
             raise ValueError(f"{name} server failed to start: {line!r} {stderr.decode()}")
         server_port = int(line.split()[1])
         transport, relay = await asyncio.get_running_loop().create_datagram_endpoint(
-            lambda: Relay(server_port, drop), local_addr=("127.0.0.1", 0)
+            lambda: Relay(server_port, case.drop), local_addr=("127.0.0.1", 0)
         )
-        initiator = await start(client, "client", client_versions, client_initial,
-                                "no", str(relay.port), str(scratch))
+        initiator = await start(
+            case.client, "client", case.client_versions, case.client_initial,
+            "no", str(relay.port), str(scratch), key_update,
+        )
         exits = await asyncio.wait_for(
             asyncio.gather(initiator.communicate(), acceptor.communicate()), timeout=12
         )
@@ -239,13 +262,23 @@ async def run_case(case, peers, scratch, evidence):
                 for (stdout, stderr), process in reports
             )
             raise ValueError(f"{name} peer failure:\n{details}")
-        trace = verify_trace(relay, VERSIONS[initial], VERSIONS[final], retry, vn, drop)
-        print(f"PASS {name}: v{initial} to v{final}, {len(relay.traces)} UDP datagrams", flush=True)
+        if case.key_update:
+            aioquic_stdout = exits[0 if case.client == "aioquic" else 1][0]
+            require(KEY_UPDATE_LINE in aioquic_stdout.splitlines(), "missing key update receipt")
+        trace = verify_trace(
+            relay, VERSIONS[case.initial], VERSIONS[case.final], case.retry, case.vn, case.drop
+        )
+        print(
+            f"PASS {name}: v{case.initial} to v{case.final}, {len(relay.traces)} UDP datagrams",
+            flush=True,
+        )
         return {
-            "name": name, "client": client, "server": server,
+            "name": name, "client": case.client, "server": case.server,
             "client_pid": initiator.pid, "server_pid": acceptor.pid,
             "client_port": relay.client[1], "server_port": server_port, "relay_port": relay.port,
-            "first_version": initial, "version": final, "retry": retry, "version_negotiation": vn,
+            "first_version": case.initial, "version": case.final,
+            "retry": case.retry, "version_negotiation": case.vn,
+            "key_update_verified": case.key_update,
             "full_stream_bytes_each_direction": 65536,
             "pcap": f"{name}.pcap",
             "pcap_sha256": hashlib.sha256((evidence / f"{name}.pcap").read_bytes()).hexdigest(),
@@ -263,16 +296,18 @@ async def run_case(case, peers, scratch, evidence):
 async def run_matrix(binary, scratch, evidence, selection):
     peers = {"quinn": [str(binary)], "aioquic": [sys.executable, "-B", str(LAB / "aioquic_peer.py")]}
     cases = [
-        ("v2_quinn_client", "quinn", "aioquic", "2", "2", "2", 2, 2, False, False, False),
-        ("v2_quinn_client_retry", "quinn", "aioquic", "2", "2", "2", 2, 2, True, False, False),
-        ("v2_quinn_server", "aioquic", "quinn", "2", "2", "2", 2, 2, False, False, False),
-        ("v2_quinn_server_retry", "aioquic", "quinn", "2", "2", "2", 2, 2, True, False, False),
-        ("v2_first_initial_lost", "quinn", "aioquic", "2", "2", "2", 2, 2, False, False, True),
-        ("v1_default_with_v2_allowed", "quinn", "aioquic", "1,2", "1", "default", 1, 1, False, False, False),
-        ("vn_v1_to_v2", "quinn", "aioquic", "1,2", "2", "default", 1, 2, False, True, False),
-        ("vn_v2_to_v1", "quinn", "aioquic", "1,2", "1", "2", 2, 1, False, True, False),
+        Case("v2_quinn_client", "quinn", "aioquic", "2", "2", "2", 2, 2),
+        Case("v2_quinn_client_retry", "quinn", "aioquic", "2", "2", "2", 2, 2, retry=True),
+        Case("v2_quinn_server", "aioquic", "quinn", "2", "2", "2", 2, 2),
+        Case("v2_quinn_server_retry", "aioquic", "quinn", "2", "2", "2", 2, 2, retry=True),
+        Case("v2_quinn_client_key_update", "quinn", "aioquic", "2", "2", "2", 2, 2, key_update=True),
+        Case("v2_quinn_server_key_update", "aioquic", "quinn", "2", "2", "2", 2, 2, key_update=True),
+        Case("v2_first_initial_lost", "quinn", "aioquic", "2", "2", "2", 2, 2, drop=True),
+        Case("v1_default_with_v2_allowed", "quinn", "aioquic", "1,2", "1", "default", 1, 1),
+        Case("vn_v1_to_v2", "quinn", "aioquic", "1,2", "2", "default", 1, 2, vn=True),
+        Case("vn_v2_to_v1", "quinn", "aioquic", "1,2", "1", "2", 2, 1, vn=True),
     ]
-    chosen = [case for case in cases if not selection or case[0] in selection]
+    chosen = [case for case in cases if not selection or case.name in selection]
     require(len(chosen) == (len(selection) if selection else len(cases)), "unknown or repeated test name")
     return [await run_case(case, peers, scratch, evidence) for case in chosen]
 
@@ -286,7 +321,7 @@ def main():
     parser.add_argument("--case", action="append", default=[])
     args = parser.parse_args()
     version = importlib.metadata.version("aioquic")
-    require(version == "1.2.0", f"expected aioquic 1.2.0, got {version}")
+    require(version == REQUIRED_AIOQUIC, f"expected aioquic {REQUIRED_AIOQUIC}, got {version}")
     revision = subprocess.check_output(
         ["git", "-C", args.checkout, "rev-parse", "HEAD"], text=True
     ).strip()
