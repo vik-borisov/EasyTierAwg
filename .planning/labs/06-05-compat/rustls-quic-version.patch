@@ -1,0 +1,466 @@
+diff --git a/src/quic.rs b/src/quic.rs
+index efa7a8d..6328cc9 100644
+--- a/src/quic.rs
++++ b/src/quic.rs
+@@ -17,17 +17,19 @@ use crate::tls13::key_schedule::{
+ 
+ #[cfg(feature = "std")]
+ mod connection {
++    use alloc::boxed::Box;
+     use alloc::vec::Vec;
+     use core::fmt::{self, Debug};
+     use core::ops::{Deref, DerefMut};
+ 
+     use pki_types::ServerName;
+ 
+-    use super::{DirectionalKeys, KeyChange, Space, Version};
++    use super::{DirectionalKeys, KeyChange, Space, Suite, Version};
+     use crate::client::{ClientConfig, ClientConnectionData};
+     use crate::common_state::{CommonState, DEFAULT_BUFFER_LIMIT, Protocol};
+     use crate::conn::{ConnectionCore, SideData};
+-    use crate::enums::{AlertDescription, ContentType, ProtocolVersion};
++    use crate::crypto::CryptoProvider;
++    use crate::enums::{AlertDescription, CipherSuite, ContentType, ProtocolVersion};
+     use crate::error::{Error, PeerMisbehaved};
+     use crate::msgs::base::Payload;
+     use crate::msgs::deframer::buffers::{DeframerVecBuffer, Locator};
+@@ -39,6 +41,27 @@ mod connection {
+     use crate::sync::Arc;
+     use crate::vecbuf::ChunkVecBuffer;
+ 
++    fn check_explicit_initial(provider: &CryptoProvider, initial: Suite) -> Result<(), Error> {
++        if initial.suite.common.suite != CipherSuite::TLS13_AES_128_GCM_SHA256
++            || initial.quic.aead_key_len() != 16
++        {
++            return Err(Error::General(
++                "QUIC Initial protection requires TLS13_AES_128_GCM_SHA256".into(),
++            ));
++        }
++        if !provider
++            .cipher_suites
++            .iter()
++            .filter_map(|suite| suite.tls13())
++            .any(|suite| suite.quic.is_some())
++        {
++            return Err(Error::General(
++                "at least one ciphersuite must support QUIC".into(),
++            ));
++        }
++        Ok(())
++    }
++
+     /// A QUIC client or server connection.
+     #[derive(Debug)]
+     pub enum Connection {
+@@ -199,7 +222,33 @@ mod connection {
+             alpn_protocols: Vec<Vec<u8>>,
+         ) -> Result<Self, Error> {
+             config.check_quic()?;
++            Self::new_inner(config, quic_version, name, params, alpn_protocols)
++        }
++
++        /// Make a QUIC client connection when Initial protection uses an explicit suite.
++        ///
++        /// The transport uses the supplied AES-128-GCM-SHA256 suite for Initial packets.
++        /// TLS negotiates a QUIC-capable suite from the client's crypto provider.
++        pub fn new_with_initial_suite(
++            config: Arc<ClientConfig>,
++            quic_version: Version,
++            name: ServerName<'static>,
++            params: Vec<u8>,
++            initial: Suite,
++        ) -> Result<Self, Error> {
++            config.check_quic_tls_version()?;
++            check_explicit_initial(config.crypto_provider(), initial)?;
++            let alpn_protocols = config.alpn_protocols.clone();
++            Self::new_inner(config, quic_version, name, params, alpn_protocols)
++        }
+ 
++        fn new_inner(
++            config: Arc<ClientConfig>,
++            quic_version: Version,
++            name: ServerName<'static>,
++            params: Vec<u8>,
++            alpn_protocols: Vec<Vec<u8>>,
++        ) -> Result<Self, Error> {
+             let exts = ClientExtensionsInput {
+                 transport_parameters: Some(match quic_version {
+                     Version::V1Draft => TransportParameters::QuicDraft(Payload::new(params)),
+@@ -211,11 +260,32 @@ mod connection {
+ 
+             let mut inner = ConnectionCore::for_client(config, name, exts, Protocol::Quic)?;
+             inner.common_state.quic.version = quic_version;
++            inner.common_state.quic.original_version = quic_version;
+             Ok(Self {
+                 inner: inner.into(),
+             })
+         }
+ 
++        /// Select a compatible version for Handshake and 1-RTT protection.
++        ///
++        /// Call this once, after emitting ClientHello and before processing
++        /// any server handshake bytes. It does not affect 0-RTT keys.
++        pub fn select_quic_version(&mut self, version: Version) -> Result<(), Error> {
++            let quic = &mut self.inner.core.common_state.quic;
++            if quic.input_started
++                || !quic.hs_queue.is_empty()
++                || quic.version_selected
++                || !quic.original_version.is_compatible_with(version)
++            {
++                return Err(Error::General(
++                    "QUIC version transition is unavailable".into(),
++                ));
++            }
++            quic.version = version;
++            quic.version_selected = true;
++            Ok(())
++        }
++
+         /// Returns True if the server signalled it will process early data.
+         ///
+         /// If you sent early data and this returns false at the end of the
+@@ -274,7 +344,30 @@ mod connection {
+             params: Vec<u8>,
+         ) -> Result<Self, Error> {
+             config.quic_initial_suite()?;
++            Self::new_inner(config, quic_version, params)
++        }
++
++        /// Make a QUIC server connection when Initial protection uses an explicit suite.
++        ///
++        /// The transport uses the supplied AES-128-GCM-SHA256 suite for Initial packets.
++        /// TLS negotiates a QUIC-capable suite from the server's crypto provider.
++        pub fn new_with_initial_suite(
++            config: Arc<ServerConfig>,
++            quic_version: Version,
++            params: Vec<u8>,
++            initial: Suite,
++        ) -> Result<Self, Error> {
++            config.check_quic_tls_version()?;
++            check_explicit_initial(config.crypto_provider(), initial)?;
++            config.check_quic_early_data()?;
++            Self::new_inner(config, quic_version, params)
++        }
+ 
++        fn new_inner(
++            config: Arc<ServerConfig>,
++            quic_version: Version,
++            params: Vec<u8>,
++        ) -> Result<Self, Error> {
+             let exts = ServerExtensionsInput {
+                 transport_parameters: Some(match quic_version {
+                     Version::V1Draft => TransportParameters::QuicDraft(Payload::new(params)),
+@@ -285,9 +378,34 @@ mod connection {
+             let mut core = ConnectionCore::for_server(config, exts)?;
+             core.common_state.protocol = Protocol::Quic;
+             core.common_state.quic.version = quic_version;
++            core.common_state.quic.original_version = quic_version;
+             Ok(Self { inner: core.into() })
+         }
+ 
++        /// Install a selector that receives the first ClientHello's transport parameters
++        /// and returns the compatible version and the server's transport parameters.
++        ///
++        /// Install it before processing handshake bytes. The selection is retained
++        /// through HelloRetryRequest.
++        pub fn set_quic_version_selector(
++            &mut self,
++            selector: impl FnOnce(&[u8]) -> Result<(Version, Vec<u8>), Error> + Send + Sync + 'static,
++        ) -> Result<(), Error> {
++            let quic = &mut self.inner.core.common_state.quic;
++            if quic.input_started
++                || quic.version_selector.is_some()
++                || !quic
++                    .original_version
++                    .is_compatible_with(quic.original_version)
++            {
++                return Err(Error::General(
++                    "QUIC version selector is unavailable".into(),
++                ));
++            }
++            quic.version_selector = Some(Box::new(selector));
++            Ok(())
++        }
++
+         /// Explicitly discard early data, notifying the client
+         ///
+         /// Useful if invariants encoded in `received_resumption_data()` cannot be respected.
+@@ -384,7 +502,7 @@ mod connection {
+                     .quic
+                     .early_secret
+                     .as_ref()?,
+-                self.core.common_state.quic.version,
++                self.core.common_state.quic.original_version,
+             ))
+         }
+ 
+@@ -424,6 +542,7 @@ mod connection {
+             note = "replaced by `read_hs_in_space()` which checks handshake message alignment"
+         )]
+         pub fn read_hs(&mut self, plaintext: &[u8]) -> Result<(), Error> {
++            self.core.common_state.quic.input_started |= !plaintext.is_empty();
+             let range = self.deframer_buffer.extend(plaintext);
+ 
+             self.core.hs_deframer.input_message(
+@@ -493,6 +612,10 @@ mod connection {
+ #[cfg(feature = "std")]
+ pub use connection::{ClientConnection, Connection, ConnectionCommon, ServerConnection};
+ 
++#[cfg(feature = "std")]
++pub(crate) type VersionSelector =
++    Box<dyn FnOnce(&[u8]) -> Result<(Version, Vec<u8>), Error> + Send + Sync>;
++
+ #[derive(Default)]
+ pub(crate) struct Quic {
+     /// QUIC transport parameters received from the peer during the handshake
+@@ -506,6 +629,13 @@ pub(crate) struct Quic {
+     #[cfg(feature = "std")]
+     pub(crate) returned_traffic_keys: bool,
+     pub(crate) version: Version,
++    pub(crate) original_version: Version,
++    #[cfg(feature = "std")]
++    pub(crate) input_started: bool,
++    #[cfg(feature = "std")]
++    pub(crate) version_selected: bool,
++    #[cfg(feature = "std")]
++    pub(crate) version_selector: Option<VersionSelector>,
+ }
+ 
+ #[cfg(feature = "std")]
+@@ -1011,6 +1141,20 @@ pub enum Version {
+ }
+ 
+ impl Version {
++    #[cfg(feature = "std")]
++    pub(crate) fn is_compatible_with(self, selected: Self) -> bool {
++        matches!((self, selected), (Self::V1 | Self::V2, Self::V1 | Self::V2))
++    }
++
++    pub(crate) fn ticket_marker(self) -> [u8; 6] {
++        let code = match self {
++            Self::V1Draft => 0,
++            Self::V1 => 1,
++            Self::V2 => 2,
++        };
++        [b'Q', b'U', b'I', b'C', 1, code]
++    }
++
+     fn initial_salt(self) -> &'static [u8; 20] {
+         match self {
+             Self::V1Draft => &[
+diff --git a/src/server/tls13.rs b/src/server/tls13.rs
+index 2677998..c3c7d33 100644
+--- a/src/server/tls13.rs
++++ b/src/server/tls13.rs
+@@ -121,18 +121,18 @@ mod client_hello {
+         fn attempt_tls13_ticket_decryption(
+             &mut self,
+             ticket: &[u8],
++            original_quic_version: Option<crate::quic::Version>,
+         ) -> Option<persist::ServerSessionValue> {
+-            if self.config.ticketer.enabled() {
+-                self.config
+-                    .ticketer
+-                    .decrypt(ticket)
+-                    .and_then(|plain| persist::ServerSessionValue::read_bytes(&plain).ok())
++            let plain = if self.config.ticketer.enabled() {
++                self.config.ticketer.decrypt(ticket)?
+             } else {
+-                self.config
+-                    .session_storage
+-                    .take(ticket)
+-                    .and_then(|plain| persist::ServerSessionValue::read_bytes(&plain).ok())
+-            }
++                self.config.session_storage.take(ticket)?
++            };
++            let encoded = match original_quic_version {
++                Some(version) => plain.strip_prefix(&version.ticket_marker())?,
++                None => plain.as_slice(),
++            };
++            persist::ServerSessionValue::read_bytes(encoded).ok()
+         }
+ 
+         pub(in crate::server) fn handle_client_hello(
+@@ -218,6 +218,36 @@ mod client_hello {
+                 }
+             }
+ 
++            #[cfg(feature = "std")]
++            if let Some(select) = cx.common.quic.version_selector.take() {
++                let Some(params) = &client_hello.transport_parameters else {
++                    return Err(cx
++                        .common
++                        .missing_extension(PeerMisbehaved::MissingQuicTransportParameters));
++                };
++                let (version, reply) = select(params.bytes())?;
++                if !cx.common.quic.original_version.is_compatible_with(version) {
++                    return Err(Error::General("unsupported QUIC version transition".into()));
++                }
++                cx.common.quic.version = version;
++                cx.common.quic.version_selected = true;
++                cx.common.quic.params = Some(params.bytes().to_vec());
++                self.extra_exts.transport_parameters = Some(
++                    crate::msgs::handshake::TransportParameters::Quic(Payload::new(reply)),
++                );
++            } else if cx.common.quic.version_selected
++                && client_hello
++                    .transport_parameters
++                    .as_ref()
++                    .map(Payload::bytes)
++                    != cx.common.quic.params.as_deref()
++            {
++                return Err(cx.common.send_fatal_alert(
++                    AlertDescription::IllegalParameter,
++                    PeerMisbehaved::QuicTransportParametersDifferedOnRetry,
++                ));
++            }
++
+             // See if there is a KeyShare for the selected kx group.
+             let chosen_share_and_kxg = shares_ext.iter().find_map(|share| {
+                 (share.group == selected_kxg.name()).then_some((share, selected_kxg))
+@@ -309,7 +339,12 @@ mod client_hello {
+ 
+                 for (i, psk_id) in psk_offer.identities.iter().enumerate() {
+                     let maybe_resume_data = self
+-                        .attempt_tls13_ticket_decryption(&psk_id.identity.0)
++                        .attempt_tls13_ticket_decryption(
++                            &psk_id.identity.0,
++                            cx.common
++                                .is_quic()
++                                .then_some(cx.common.quic.original_version),
++                        )
+                         .map(|resumedata| {
+                             resumedata.set_freshness(psk_id.obfuscated_ticket_age, now)
+                         })
+@@ -1339,8 +1374,15 @@ impl ExpectFinished {
+ 
+         let now = config.current_time()?;
+ 
+-        let plain =
++        let session =
+             get_server_session_value(suite, resumption, cx, &nonce, now, age_add).get_encoding();
++        let plain = if cx.common.is_quic() {
++            let mut versioned = cx.common.quic.version.ticket_marker().to_vec();
++            versioned.extend_from_slice(&session);
++            versioned
++        } else {
++            session
++        };
+ 
+         let stateless = config.ticketer.enabled();
+         let (ticket, lifetime) = if stateless {
+diff --git a/src/error.rs b/src/error.rs
+index 5ae5249..46fac18 100644
+--- a/src/error.rs
++++ b/src/error.rs
+@@ -285,6 +285,7 @@ pub enum PeerMisbehaved {
+     PskExtensionWithMismatchedIdsAndBinders,
+     RefusedToFollowHelloRetryRequest,
+     RejectedEarlyDataInterleavedWithHandshakeMessage,
++    QuicTransportParametersDifferedOnRetry,
+     ResumptionAttemptedWithVariedEms,
+     ResumptionOfferedWithVariedCipherSuite,
+     ResumptionOfferedWithVariedEms,
+diff --git a/src/client/client_conn.rs b/src/client/client_conn.rs
+index 922870f..79d4636 100644
+--- a/src/client/client_conn.rs
++++ b/src/client/client_conn.rs
+@@ -426,6 +426,11 @@ impl ClientConfig {
+     /// (<https://www.rfc-editor.org/info/rfc9001#name-initial-secrets>), which is returned
+     /// on success. These are the same checks made when creating a QUIC client connection.
+     pub fn check_quic(&self) -> Result<quic::Suite, Error> {
++        self.check_quic_tls_version()?;
++        self.provider.quic_initial()
++    }
++
++    pub(crate) fn check_quic_tls_version(&self) -> Result<(), Error> {
+         if !self
+             .versions
+             .contains(ProtocolVersion::TLSv1_3)
+@@ -435,7 +440,7 @@ impl ClientConfig {
+             ));
+         }
+ 
+-        self.provider.quic_initial()
++        Ok(())
+     }
+ 
+     pub(super) fn needs_key_share(&self) -> bool {
+@@ -495,6 +500,7 @@ pub struct Resumption {
+ 
+     /// What mechanism is used for resuming a TLS 1.2 session.
+     pub(super) tls12_resumption: Tls12Resumption,
++    session_store_enabled: bool,
+ }
+ 
+ impl Resumption {
+@@ -507,6 +513,7 @@ impl Resumption {
+         Self {
+             store: Arc::new(super::handy::ClientSessionMemoryCache::new(num)),
+             tls12_resumption: Tls12Resumption::SessionIdOrTickets,
++            session_store_enabled: num != 0,
+         }
+     }
+ 
+@@ -517,6 +524,7 @@ impl Resumption {
+         Self {
+             store,
+             tls12_resumption: Tls12Resumption::SessionIdOrTickets,
++            session_store_enabled: true,
+         }
+     }
+ 
+@@ -525,9 +533,16 @@ impl Resumption {
+         Self {
+             store: Arc::new(NoClientSessionStorage),
+             tls12_resumption: Tls12Resumption::Disabled,
++            session_store_enabled: false,
+         }
+     }
+ 
++    /// Get the configured store for wrapping it with application-specific
++    /// session scoping, if session storage is enabled.
++    pub fn session_store(&self) -> Option<&Arc<dyn ClientSessionStore>> {
++        self.session_store_enabled.then_some(&self.store)
++    }
++
+     /// Configure whether TLS 1.2 sessions may be resumed, and by what mechanism.
+     ///
+     /// This is meaningless if you've disabled resumption entirely, which is the case in `no-std`
+diff --git a/src/server/server_conn.rs b/src/server/server_conn.rs
+index 29acf1a..983136e 100644
+--- a/src/server/server_conn.rs
++++ b/src/server/server_conn.rs
+@@ -558,21 +558,30 @@ impl ServerConfig {
+     /// (<https://www.rfc-editor.org/info/rfc9001#name-initial-secrets>). These are the
+     /// same checks made when creating a QUIC server connection.
+     pub fn quic_initial_suite(&self) -> Result<quic::Suite, Error> {
++        self.check_quic_tls_version()?;
++        let suite = self.provider.quic_initial()?;
++        self.check_quic_early_data()?;
++        Ok(suite)
++    }
++
++    pub(crate) fn check_quic_tls_version(&self) -> Result<(), Error> {
+         if !self.supports_version(ProtocolVersion::TLSv1_3, Protocol::Quic) {
+             return Err(Error::General(
+                 "TLS 1.3 support is required for QUIC".into(),
+             ));
+         }
+ 
+-        let suite = self.provider.quic_initial()?;
++        Ok(())
++    }
+ 
++    pub(crate) fn check_quic_early_data(&self) -> Result<(), Error> {
+         if self.max_early_data_size != 0 && self.max_early_data_size != 0xffff_ffff {
+             return Err(Error::General(
+                 "QUIC sessions must set a max early data of 0 or 2^32-1".into(),
+             ));
+         }
+ 
+-        Ok(suite)
++        Ok(())
+     }
+ 
+     /// Return `true` if connections made with this `ServerConfig` will
