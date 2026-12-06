@@ -6,16 +6,16 @@ current_phase: 06
 current_phase_name: QUICv2 в upstream Quinn
 current_plan: 3
 status: paused
-stopped_at: Завершены 06-01 и 06-02. Реализация приостановлена перед завершением 06-03, требования обновлены для штатного rustls.
-last_updated: "2026-12-05T15:32:23.000Z"
+stopped_at: 06-03 завершён, проверяется интеграция 06-04 на штатном rustls.
+last_updated: "2026-12-06T03:57:58.891Z"
 last_activity: 2026-12-05
 last_activity_desc: Согласован объём фазы 06 на штатном rustls 0.23.46. Совместимое переключение отложено.
-state_head: 16636e677ad6b3e3bcb24c5e59ac22b9d0c64e92
+state_head: 16c36a8b50a1970bcf80c42602e67074613fdb6e
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 27
-  completed_plans: 23
+  completed_plans: 24
   percent: 50
 ---
 
@@ -70,8 +70,8 @@ Progress: [█████░░░░░] 50%
 
 Last session: 2026-12-05
 [Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: 06-01 и 06-02 завершены. Незавершённый черновик несовместимого VN остался в локальном checkout Quinn поверх `fb63b881`. Изменения адаптера TLS убраны из checkout.
-Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-03-PLAN.md
+Stopped at: 06-03 завершён, проверяется интеграция 06-04 на штатном rustls.
+Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-04-PLAN.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
