@@ -32,6 +32,8 @@ pub const MAX_UDP_DATAGRAM_SIZE: usize = u16::MAX as usize;
 /// Keeping this capacity explicit avoids allocating the theoretical UDP maximum
 /// for every packet on native hosts that can detect truncation.
 pub const MAX_UDP_SESSION_DATAGRAM_SIZE: usize = 8 * 1024;
+/// Maximum receive work yielded to the session dispatcher at once.
+pub const UDP_SESSION_RECV_BATCH_SIZE: usize = 8;
 
 #[derive(Debug)]
 pub struct UdpSocketDatagram {
@@ -87,6 +89,18 @@ pub trait VirtualUdpSocket: Send + Sync + 'static {
     /// without the extra byte.
     async fn recv_session_datagram(&self) -> std::io::Result<UdpSocketDatagram> {
         recv_portable_datagram(self, MAX_UDP_SESSION_DATAGRAM_SIZE + 1).await
+    }
+
+    /// Appends up to [`UDP_SESSION_RECV_BATCH_SIZE`] session datagrams in receive order.
+    /// Do not wait to fill a batch. A successful call can discard all received datagrams.
+    /// The caller keeps `scratch` between calls for hosts that share packet storage.
+    async fn recv_session_datagrams(
+        &self,
+        datagrams: &mut Vec<UdpSocketDatagram>,
+        _scratch: &mut BytesMut,
+    ) -> io::Result<()> {
+        datagrams.push(self.recv_session_datagram().await?);
+        Ok(())
     }
 }
 
