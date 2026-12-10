@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::{HashMap, hash_map::Entry},
     time::{Duration, Instant},
 };
@@ -55,11 +56,15 @@ impl FrameCodec {
         Some(frame.into_bytes())
     }
 
-    pub(super) fn encode(&mut self, frame: &Bytes, max_inner: usize) -> Option<Vec<Bytes>> {
+    pub(super) fn encode<'a>(
+        &mut self,
+        frame: &'a Bytes,
+        max_inner: usize,
+    ) -> Option<Cow<'a, [Bytes]>> {
         let max_inner = max_inner.min(MAX_INNER_IP);
         let len = frame.len();
         if len <= max_inner {
-            return Some(vec![frame.clone()]);
+            return Some(Cow::Borrowed(std::slice::from_ref(frame)));
         }
 
         let payload = &frame[WG_TUNNEL_HEADER_SIZE..];
@@ -85,7 +90,7 @@ impl FrameCodec {
             packet.extend_from_slice(chunk);
             fragments.push(packet.freeze());
         }
-        Some(fragments)
+        Some(Cow::Owned(fragments))
     }
 
     pub(super) fn decode(&mut self, packet: &[u8]) -> Option<ZCPacket> {
