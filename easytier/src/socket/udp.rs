@@ -472,7 +472,7 @@ mod tests {
         );
         listener.listen().await.unwrap();
 
-        let receiver = UdpSocket::bind("[::]:0").await.unwrap();
+        let receiver = UdpSocket::bind("[::1]:0").await.unwrap();
         let runtime = native_host_runtime();
         send_v6_hole_punch_control_packet(
             runtime.as_ref(),
