@@ -295,13 +295,13 @@ if [[ -n "$udp_payload" ]]; then
     traffic_args=(-u -l "$udp_payload" -b "$udp_rate")
 fi
 
-ip netns exec "$namespace_a" taskset -c "$iperf_server_cpu" iperf3 -s \
+ip netns exec "$namespace_a" taskset -c "$iperf_server_cpu" iperf3 -s --json \
     >"$output_dir/iperf-server.log" 2>&1 &
 iperf_server_pid=$!
 sleep 0.5
 
 ip netns exec "$namespace_b" taskset -c "$iperf_client_cpu" \
-    iperf3 -c 10.250.0.1 -t 2 -O 1 --json "${traffic_args[@]}" \
+    iperf3 -c 10.250.0.1 -t 2 -O 1 --json --get-server-output "${traffic_args[@]}" \
     >"$output_dir/warmup.json"
 
 for direction in forward reverse; do
@@ -319,7 +319,7 @@ for direction in forward reverse; do
             iperf3 -c 10.250.0.1 \
             -t "$duration" \
             -O "$omit_seconds" \
-            --json \
+            --json --get-server-output \
             "${traffic_args[@]}" \
             "${reverse_arg[@]}" \
             >"$output.json"
