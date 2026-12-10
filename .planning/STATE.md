@@ -2,41 +2,37 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Устойчивость протоколов к DPI
-current_phase: 06
-current_phase_name: QUICv2 в upstream Quinn
-current_plan: 5
-status: paused
-stopped_at: Фаза 06 завершена на штатном rustls. Фазы 02 и 03 ожидают полевых наблюдений.
-last_updated: "2026-12-10T08:47:10.953Z"
-last_activity: 2026-12-10
-last_activity_desc: Проверены оптимизации EasyTier вне QUIC в GSD Quick 261210-c8h.
-state_head: 656053e8776338ee2aaa10fd52718e019c4345df
+status: Awaiting next milestone
+stopped_at: v1.0 закрыта с принятым исключением AWG-01. Возврат к AWG требует воспроизводимого отказа обычного профиля между двумя EasyTier.
+last_updated: "2026-12-10T19:15:25.763Z"
+last_activity: 2026-12-11
+last_activity_desc: v1.0 закрыта и архивирована с переносом AWG-01
+state_head: d813c0c1c7a2efac2785b78bb93eaa48d5216d48
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 27
-  completed_plans: 26
-  percent: 67
+  completed_plans: 27
+  percent: 83
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-11)
 
 **Core value:** повысить долю доставок через WSS, AWG и QUIC при фильтрации с соблюдением бюджетов на чистой сети.
-**Current focus:** Активный объём Quinn QUICv2 завершён на штатном rustls. Полевые проверки WSS и AWG отложены. [Приёмка фазы 06](phases/06-quicv2-v-upstream-quinn/06-VERIFICATION.md)
+**Current focus:** v1.0 архивирована, следующий этап ожидает планирования. [Запись об этапе](MILESTONES.md) · [Аудит закрытия](milestones/v1.0-MILESTONE-AUDIT.md)
+
+Для релизов EasyTierAwg используем штатную сборку с опубликованными версиями Quinn из crates.io. Результаты экспериментов QUICv2 остаются в архиве v1.0. К включению QUICv2 вернёмся после появления поддержки в релизе Quinn.
 
 ## Current Position
 
-Phase: 06 — QUICv2 в upstream Quinn
-Current Plan: 5
-Total Plans in Phase: 5
-Status: Phase 06 complete. Field verification deferred for 02 and 03.
-Last activity: 2026-12-10 — проверены оптимизации EasyTier вне QUIC в GSD Quick 261210-c8h.
-
-Progress: [███████░░░] 67%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-11 — v1.0 архивирована с переносом AWG-01.
 
 ## Accumulated Context
 
@@ -48,6 +44,10 @@ Progress: [███████░░░] 67%
 - С новой измерительной сборкой доставлены все 64 передачи. Монотонные замеры указывают на `setup_sealer`. Три расхождения часов вышли за заранее заданную погрешность. Бюджетные серии 02-10 получили `not_run`. [Диагностика](phases/02-ustoychivost-wss/02-09-SUMMARY.md) · [Решение](phases/02-ustoychivost-wss/02-10-SUMMARY.md)
 - В 02-11 пригодны все 64 хронометража. Синхронный вызов генерации временного ключа добавил 115,14 и 115,59 мс и объяснил не менее 99,91% задержки до ClientHello. [Диагностика HPKE](phases/02-ustoychivost-wss/02-11-SUMMARY.md)
 - В 02-12 пригодны 64 процесса и 512 генераций. `RAND_bytes` объяснил не менее 99,99% избытка первого вызова. Предварительное обращение перенесло задержку с изменением полного интервала менее чем на 0,6 мс. [Диагностика RNG](phases/02-ustoychivost-wss/02-12-SUMMARY.md)
+- На VDSina параллельный прогрев AWS-LC ухудшил холодный p95 на 55,84 мс. В отдельной серии BoringSSL HPKE дал p95 63,14 мс против 65,89 мс штатного WSS. Для разрыва в одинаковом возрасте процесса p95 восстановления составил 343,64 и 345,69 мс соответственно. [Замеры](phases/02-ustoychivost-wss/02-VERIFICATION.md)
+- Расширенный тест BoringSSL ECH подтвердил все три бюджета на 20 парах для каждого размера. На 256 КиБ p95, скорость и байты составили 106,77%, 88,75% и 99,58% штатного WSS. На 256 МиБ они составили 113,55%, 95,22% и 100,05%. Четыре негативных и два положительных сценария допуска прошли. [Патч](labs/02-wss/bench/boringssl-hpke/README.md) · [Стоимость и допуск](phases/02-ustoychivost-wss/02-VERIFICATION.md)
+- Два новых блока доставки дали 10/10 у BoringSSL ECH и 0/10 у штатного WSS при включённом правиле в каждом блоке. Независимый повтор объёмной нагрузки на VDSina также прошёл все бюджеты. [Завершение 02-02](phases/02-ustoychivost-wss/02-02-SUMMARY.md)
+- За 24 часа журнал VDSina показал два допуска и два удаления WSS. Для полевой классификации холодных запусков и p95 требуются метки инициатора. Полевых квалифицированных пар AWG по-прежнему 0. [Полевое окно WSS](spikes/field-candidate-comparison/wss-production-observability.md) · [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md)
 - В первом пилоте QUICv2 легитимный Initial отклонил UDP-обработчик самого EasyTier. После исправления QUICv1 и QUICv2 на чистом пути прошли по 10/10 доставок в каждом из двух блоков. В восьми контролях проверено одинаковое поведение со штатным сетевым секретом и явным ключом peer. [Отчёт QUIC](labs/04-quic/REPORT.md)
 - [Пересчёт GSD 014](phases/01-ishodnaya-dostavka-i-metodika-izmereniy/01-02-SUMMARY.md) подтвердил стоимость на историческом наборе. Для WSS/AWG прошли 18 из 18 контролей. [Принятый пилот](labs/01-dpi/evidence/pilot/README.md)
 - Suricata сочла DNS на UDP/443 трафиком QUIC. В отдельном пилоте nDPI DNS доставлен в обоих режимах, а правило QUIC остановило HTTP/3 в ON. Все 8 контролей прошли. [Пилот Suricata](labs/01-dpi/evidence/pilot02-diagnostic/README.md) · [Пилот nDPI](labs/01-dpi/evidence/pilot-quic/README.md)
@@ -65,21 +65,24 @@ Progress: [███████░░░] 67%
 |---|-------------|------|--------|--------|-----------|
 | 261210-c8h | Оптимизация EasyTier вне QUIC | 2026-12-10 | 656053e8 | gaps_found | [261210-c8h-easytier-non-quic-performance](./quick/261210-c8h-easytier-non-quic-performance/) |
 
-## Deferred Verification
+## Carryover
 
-| Phase | State | Resume |
-|---|---|---|
-| 02 | verification_deferred_gaps | `$gsd-plan-phase 02 --gaps` после продовых замеров [FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md) |
-| 03 | verification_deferred_gaps | `$gsd-plan-phase 03 --gaps` при воспроизводимом исходном отказе [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) |
+- AWG-01 перенесено при закрытии v1.0. Сравнение кандидата возобновляется при воспроизводимом отказе обычного AWG между двумя EasyTier. [Проверка](phases/03-ustoychivost-awg/03-VERIFICATION.md)
+
+[FIELD-02](spikes/field-candidate-comparison/wss-production-observability.md) относится к v2. Для корреляции стадий WSS на рабочем маршруте нужны метки инициатора.
 
 ## Session Continuity
 
-Last session: 2026-12-06T04:16:51.422Z
+Last session: 2026-12-10T19:15:25.763Z
 
-[Парное сравнение доставки](labs/02-wss/evidence/ech-paired/result.json) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) пересчитаны по первичным данным.
-Stopped at: Фаза 06 завершена на штатном rustls. Фазы 02 и 03 ожидают полевых наблюдений.
-Resume file: .planning/phases/06-quicv2-v-upstream-quinn/06-VERIFICATION.md
+[Стендовая доставка и бюджеты BoringSSL ECH](phases/02-ustoychivost-wss/02-02-SUMMARY.md) и [два блока ротации ECH](labs/02-wss/evidence/ech-rotation/result.json) проверены.
+Stopped at: v1.0 закрыта по решению владельца с переносом AWG-01.
+Resume file: .planning/milestones/v1.0-MILESTONE-AUDIT.md
 
 [Парная доставка QUICv2](labs/04-quic/paired/evidence/result.json) и [12 чистых бюджетов](labs/04-quic/cost/evidence/result.json) подтверждены по двум отдельным сериям.
 
-[05-01](phases/05-integratsiya-quicv2/05-01-SUMMARY.md) завершён. Открытые проверки [WSS-01](phases/02-ustoychivost-wss/02-VERIFICATION.md) и [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) ожидают оговорённых условий на реальной сети.
+[05-01](phases/05-integratsiya-quicv2/05-01-SUMMARY.md) завершён. Открытая проверка [AWG-01](phases/03-ustoychivost-awg/03-VERIFICATION.md) ожидает оговорённых условий на реальной сети.
+
+## Operator Next Steps
+
+- Start the next milestone with $gsd-new-milestone

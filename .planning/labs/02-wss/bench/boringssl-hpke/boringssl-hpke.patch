@@ -1,0 +1,561 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2585,6 +2585,7 @@
+  "base64 0.22.1",
+  "bon",
+  "boring",
++ "boring-sys",
+  "boringtun",
+  "boringtun-easytier",
+  "bytecodec",
+diff --git a/easytier/Cargo.toml b/easytier/Cargo.toml
+--- a/easytier/Cargo.toml
++++ b/easytier/Cargo.toml
+@@ -111,6 +111,7 @@
+ ], optional = true }
+ rcgen = { version = "0.14.10", optional = true }
+ boring = { version = "=5.6.1", optional = true }
++boring-sys = { version = "=5.6.1", optional = true }
+ tokio-boring = { version = "=5.6.1", optional = true }
+ tokio-rustls = { workspace = true, optional = true }
+ webpki-roots = { version = "1.0", optional = true }
+@@ -389,6 +390,7 @@
+ linux-netlink = ["dep:netlink-sys"]
+ proxy-cidr-monitor = ["easytier-core/proxy-cidr-monitor"]
+ wss-ech-lab = ["websocket", "rustls/aws_lc_rs"]
++wss-ech-boring-hpke-lab = ["wss-ech-lab", "dep:boring", "dep:boring-sys"]
+ websocket = [
+     "transport-tls",
+     "dep:tokio-websockets",
+diff --git a/easytier/src/easytier-core.rs b/easytier/src/easytier-core.rs
+--- a/easytier/src/easytier-core.rs
++++ b/easytier/src/easytier-core.rs
+@@ -31,7 +31,15 @@
+ 
+ rust_i18n::i18n!("locales", fallback = "en");
+ 
+-#[tokio::main(flavor = "current_thread")]
+-async fn main() -> std::process::ExitCode {
+-    core::main().await
++fn main() -> std::process::ExitCode {
++    #[cfg(all(feature = "wss-ech-lab", target_os = "linux"))]
++    if let Err(error) = easytier::wss_rng_prewarm::start() {
++        eprintln!("WSS RNG measurement startup failed: {error:#}");
++        return std::process::ExitCode::FAILURE;
++    }
++    tokio::runtime::Builder::new_current_thread()
++        .enable_all()
++        .build()
++        .expect("Failed building the Runtime")
++        .block_on(core::main())
+ }
+diff --git a/easytier/src/lib.rs b/easytier/src/lib.rs
+--- a/easytier/src/lib.rs
++++ b/easytier/src/lib.rs
+@@ -25,6 +25,8 @@
+ pub mod utils;
+ #[cfg(feature = "web-client")]
+ pub mod web_client;
++#[cfg(all(feature = "wss-ech-lab", target_os = "linux"))]
++pub mod wss_rng_prewarm;
+ 
+ #[cfg(test)]
+ mod tests;
+diff --git a/easytier/src/tunnel/mod.rs b/easytier/src/tunnel/mod.rs
+--- a/easytier/src/tunnel/mod.rs
++++ b/easytier/src/tunnel/mod.rs
+@@ -30,6 +30,9 @@
+ 
+ #[cfg(feature = "websocket")]
+ pub mod websocket;
++
++#[cfg(feature = "wss-ech-boring-hpke-lab")]
++mod wss_boring_hpke;
+ 
+ #[cfg(feature = "wss-ech-server-lab")]
+ mod wss_ech_server;
+diff --git a/easytier/src/tunnel/tls_transport.rs b/easytier/src/tunnel/tls_transport.rs
+--- a/easytier/src/tunnel/tls_transport.rs
++++ b/easytier/src/tunnel/tls_transport.rs
+@@ -48,8 +48,18 @@
+         "required WSS ECH needs a nonempty CA certificate file"
+     );
+     let bytes = std::fs::read(config_list).context("read required WSS ECHConfigList")?;
+-    let config =
+-        EchConfig::new(bytes.into(), ALL_SUPPORTED_SUITES).context("parse WSS ECHConfigList")?;
++    #[cfg(feature = "wss-ech-boring-hpke-lab")]
++    let (provider, suites) = match std::env::var("EASYTIER_LAB_WSS_HPKE") {
++        Err(std::env::VarError::NotPresent) => ("aws-lc", ALL_SUPPORTED_SUITES),
++        Ok(value) if value == "aws-lc" => ("aws-lc", ALL_SUPPORTED_SUITES),
++        Ok(value) if value == "boringssl" => ("boringssl", super::wss_boring_hpke::SUITES),
++        _ => anyhow::bail!("EASYTIER_LAB_WSS_HPKE accepts aws-lc or boringssl"),
++    };
++    #[cfg(not(feature = "wss-ech-boring-hpke-lab"))]
++    let suites = ALL_SUPPORTED_SUITES;
++    let config = EchConfig::new(bytes.into(), suites).context("parse WSS ECHConfigList")?;
++    #[cfg(feature = "wss-ech-boring-hpke-lab")]
++    eprintln!("wss_hpke_provider={provider}");
+     Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
+         rustls::crypto::ring::default_provider(),
+     ))
+diff --git a/easytier/src/tunnel/websocket.rs b/easytier/src/tunnel/websocket.rs
+--- a/easytier/src/tunnel/websocket.rs
++++ b/easytier/src/tunnel/websocket.rs
+@@ -390,7 +390,24 @@
+         };
+         let tls = tokio_rustls::TlsConnector::from(Arc::new(config));
+         let server_name = super::tls::server_name(&remote_url)?;
+-        let connection = tls.connect(server_name, stream).await?;
++        #[cfg(all(feature = "wss-ech-lab", target_os = "linux"))]
++        if require_ech {
++            crate::wss_rng_prewarm::constructor_event(
++                "constructor_start",
++                local_addr,
++                resolved_remote_addr,
++            );
++        }
++        let connecting = tls.connect(server_name, stream);
++        #[cfg(all(feature = "wss-ech-lab", target_os = "linux"))]
++        if require_ech {
++            crate::wss_rng_prewarm::constructor_event(
++                "constructor_end",
++                local_addr,
++                resolved_remote_addr,
++            );
++        }
++        let connection = connecting.await?;
+         if require_ech {
+             let status = connection.get_ref().1.ech_status();
+             if status != rustls::client::EchStatus::Accepted {
+diff --git a/easytier/src/tunnel/wss_boring_hpke.rs b/easytier/src/tunnel/wss_boring_hpke.rs
+new file mode 100644
+--- /dev/null
++++ b/easytier/src/tunnel/wss_boring_hpke.rs
+@@ -0,0 +1,343 @@
++use std::{ffi::c_int, ptr::NonNull, sync::Mutex};
++
++use boring_sys as ssl;
++use rustls::{
++    Error,
++    crypto::{
++        aws_lc_rs::hpke::DH_KEM_X25519_HKDF_SHA256_AES_128,
++        hpke::{
++            EncapsulatedSecret, Hpke, HpkeOpener, HpkePrivateKey, HpkePublicKey, HpkeSealer,
++            HpkeSuite,
++        },
++    },
++};
++
++const X25519_BYTES: usize = 32;
++
++#[derive(Debug)]
++struct BoringHpke;
++
++pub(crate) static SUITES: &[&dyn Hpke] = &[&BoringHpke];
++
++fn hpke_error(operation: &str) -> Error {
++    let error = boring::error::ErrorStack::get();
++    Error::General(format!("BoringSSL HPKE {operation}: {error}"))
++}
++
++fn checked_output(
++    status: c_int,
++    len: usize,
++    mut output: Vec<u8>,
++    operation: &str,
++) -> Result<Vec<u8>, Error> {
++    if status != 1 || len > output.len() {
++        return Err(hpke_error(operation));
++    }
++    output.truncate(len);
++    Ok(output)
++}
++
++struct NativeKey(NonNull<ssl::EVP_HPKE_KEY>);
++
++impl NativeKey {
++    fn new() -> Result<Self, Error> {
++        // The returned allocation is owned by NativeKey.
++        NonNull::new(unsafe { ssl::EVP_HPKE_KEY_new() })
++            .map(Self)
++            .ok_or_else(|| hpke_error("allocate recipient key"))
++    }
++}
++
++impl Drop for NativeKey {
++    fn drop(&mut self) {
++        unsafe { ssl::EVP_HPKE_KEY_free(self.0.as_ptr()) };
++    }
++}
++
++struct NativeContext(NonNull<ssl::EVP_HPKE_CTX>);
++
++// Each context owns its BoringSSL state and can move threads. Native mutation
++// is exclusive; no context pointer is exposed or used through a shared ref.
++unsafe impl Send for NativeContext {}
++
++impl NativeContext {
++    fn new() -> Result<Self, Error> {
++        // Both successfully set up and still-empty contexts may be freed.
++        NonNull::new(unsafe { ssl::EVP_HPKE_CTX_new() })
++            .map(Self)
++            .ok_or_else(|| hpke_error("allocate context"))
++    }
++}
++
++impl Drop for NativeContext {
++    fn drop(&mut self) {
++        unsafe { ssl::EVP_HPKE_CTX_free(self.0.as_ptr()) };
++    }
++}
++
++// Rustls requires Sync on both traits. The native context is only accessed
++// through &mut self, so get_mut uses the mutex without taking a lock.
++struct Context(Mutex<NativeContext>);
++
++impl std::fmt::Debug for Context {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        formatter
++            .debug_struct("BoringHpkeContext")
++            .finish_non_exhaustive()
++    }
++}
++
++impl Context {
++    fn pointer(&mut self) -> Result<*mut ssl::EVP_HPKE_CTX, Error> {
++        self.0
++            .get_mut()
++            .map(|ctx| ctx.0.as_ptr())
++            .map_err(|_| Error::General("BoringSSL HPKE context is poisoned".into()))
++    }
++}
++
++impl HpkeSealer for Context {
++    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, Error> {
++        let context = self.pointer()?;
++        // Rustls only obtains this sealer after successful sender setup.
++        let overhead = unsafe { ssl::EVP_HPKE_CTX_max_overhead(context) };
++        let capacity = plaintext
++            .len()
++            .checked_add(overhead)
++            .ok_or_else(|| Error::General("BoringSSL HPKE ciphertext size overflow".into()))?;
++        let mut output = vec![0; capacity];
++        let mut len = 0;
++        // All buffers stay live for the call and max_out_len bounds writes.
++        let status = unsafe {
++            ssl::EVP_HPKE_CTX_seal(
++                context,
++                output.as_mut_ptr(),
++                &mut len,
++                output.len(),
++                plaintext.as_ptr(),
++                plaintext.len(),
++                aad.as_ptr(),
++                aad.len(),
++            )
++        };
++        checked_output(status, len, output, "seal")
++    }
++}
++
++impl HpkeOpener for Context {
++    fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, Error> {
++        let context = self.pointer()?;
++        let mut output = vec![0; ciphertext.len()];
++        let mut len = 0;
++        // The recipient API writes at most ciphertext.len() bytes.
++        let status = unsafe {
++            ssl::EVP_HPKE_CTX_open(
++                context,
++                output.as_mut_ptr(),
++                &mut len,
++                output.len(),
++                ciphertext.as_ptr(),
++                ciphertext.len(),
++                aad.as_ptr(),
++                aad.len(),
++            )
++        };
++        checked_output(status, len, output, "open")
++    }
++}
++
++impl Hpke for BoringHpke {
++    fn seal(
++        &self,
++        info: &[u8],
++        aad: &[u8],
++        plaintext: &[u8],
++        pub_key: &HpkePublicKey,
++    ) -> Result<(EncapsulatedSecret, Vec<u8>), Error> {
++        let (enc, mut context) = self.setup_sealer(info, pub_key)?;
++        Ok((enc, context.seal(aad, plaintext)?))
++    }
++
++    fn setup_sealer(
++        &self,
++        info: &[u8],
++        pub_key: &HpkePublicKey,
++    ) -> Result<(EncapsulatedSecret, Box<dyn HpkeSealer>), Error> {
++        let context = NativeContext::new()?;
++        let mut encapsulated = vec![0; X25519_BYTES];
++        let mut len = 0;
++        // SetupBaseS generates fresh encapsulation randomness in BoringSSL.
++        // The selected suite writes a 32-byte X25519 encapsulated key.
++        let status = unsafe {
++            ssl::EVP_HPKE_CTX_setup_sender(
++                context.0.as_ptr(),
++                encapsulated.as_mut_ptr(),
++                &mut len,
++                encapsulated.len(),
++                ssl::EVP_hpke_x25519_hkdf_sha256(),
++                ssl::EVP_hpke_hkdf_sha256(),
++                ssl::EVP_hpke_aes_128_gcm(),
++                pub_key.0.as_ptr(),
++                pub_key.0.len(),
++                info.as_ptr(),
++                info.len(),
++            )
++        };
++        if status != 1 || len != X25519_BYTES {
++            return Err(hpke_error("set up sender"));
++        }
++        Ok((
++            EncapsulatedSecret(encapsulated),
++            Box::new(Context(Mutex::new(context))),
++        ))
++    }
++
++    fn open(
++        &self,
++        enc: &EncapsulatedSecret,
++        info: &[u8],
++        aad: &[u8],
++        ciphertext: &[u8],
++        secret_key: &HpkePrivateKey,
++    ) -> Result<Vec<u8>, Error> {
++        self.setup_opener(enc, info, secret_key)?
++            .open(aad, ciphertext)
++    }
++
++    fn setup_opener(
++        &self,
++        enc: &EncapsulatedSecret,
++        info: &[u8],
++        secret_key: &HpkePrivateKey,
++    ) -> Result<Box<dyn HpkeOpener>, Error> {
++        let key = NativeKey::new()?;
++        let private = secret_key.secret_bytes();
++        // BoringSSL copies the private key into the owning EVP_HPKE_KEY.
++        let initialized = unsafe {
++            ssl::EVP_HPKE_KEY_init(
++                key.0.as_ptr(),
++                ssl::EVP_hpke_x25519_hkdf_sha256(),
++                private.as_ptr(),
++                private.len(),
++            )
++        };
++        if initialized != 1 {
++            return Err(hpke_error("import recipient key"));
++        }
++        let context = NativeContext::new()?;
++        // SetupBaseR derives and owns the recipient state even after key drops.
++        let status = unsafe {
++            ssl::EVP_HPKE_CTX_setup_recipient(
++                context.0.as_ptr(),
++                key.0.as_ptr(),
++                ssl::EVP_hpke_hkdf_sha256(),
++                ssl::EVP_hpke_aes_128_gcm(),
++                enc.0.as_ptr(),
++                enc.0.len(),
++                info.as_ptr(),
++                info.len(),
++            )
++        };
++        if status != 1 {
++            return Err(hpke_error("set up recipient"));
++        }
++        Ok(Box::new(Context(Mutex::new(context))))
++    }
++
++    fn generate_key_pair(&self) -> Result<(HpkePublicKey, HpkePrivateKey), Error> {
++        let key = NativeKey::new()?;
++        let generated = unsafe {
++            ssl::EVP_HPKE_KEY_generate(key.0.as_ptr(), ssl::EVP_hpke_x25519_hkdf_sha256())
++        };
++        if generated != 1 {
++            return Err(hpke_error("generate recipient key"));
++        }
++        let mut public = vec![0; X25519_BYTES];
++        let mut public_len = 0;
++        let status = unsafe {
++            ssl::EVP_HPKE_KEY_public_key(
++                key.0.as_ptr(),
++                public.as_mut_ptr(),
++                &mut public_len,
++                public.len(),
++            )
++        };
++        if status != 1 || public_len != X25519_BYTES {
++            return Err(hpke_error("export public key"));
++        }
++        let mut private = vec![0; X25519_BYTES];
++        let mut private_len = 0;
++        let status = unsafe {
++            ssl::EVP_HPKE_KEY_private_key(
++                key.0.as_ptr(),
++                private.as_mut_ptr(),
++                &mut private_len,
++                private.len(),
++            )
++        };
++        // Rustls zeroizes the exported bytes on every path from this point.
++        let private = HpkePrivateKey::from(private);
++        if status != 1 || private_len != X25519_BYTES {
++            return Err(hpke_error("export private key"));
++        }
++        Ok((HpkePublicKey(public), private))
++    }
++
++    fn suite(&self) -> HpkeSuite {
++        DH_KEM_X25519_HKDF_SHA256_AES_128.suite()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn interop_with_aws_lc_in_both_roles() {
++        let candidate = SUITES[0];
++        let reference = DH_KEM_X25519_HKDF_SHA256_AES_128;
++        for (sender, recipient) in [
++            (candidate, reference as &dyn Hpke),
++            (reference as &dyn Hpke, candidate),
++        ] {
++            let (pk, sk) = recipient.generate_key_pair().unwrap();
++            let info = b"example HPKE application context";
++            let (enc, mut tx) = sender.setup_sealer(info, &pk).unwrap();
++            let mut rx = recipient.setup_opener(&enc, info, &sk).unwrap();
++            for record in [b"first".as_slice(), b"second", b""] {
++                let ciphertext = tx.seal(b"aad", record).unwrap();
++                assert_eq!(rx.open(b"aad", &ciphertext).unwrap(), record);
++            }
++        }
++    }
++
++    #[test]
++    fn authenticates_payload_and_uses_fresh_encapsulation() {
++        let candidate = SUITES[0];
++        let (pk, sk) = candidate.generate_key_pair().unwrap();
++        let (enc, ciphertext) = candidate.seal(b"info", b"aad", b"message", &pk).unwrap();
++        assert_eq!(
++            candidate
++                .open(&enc, b"info", b"aad", &ciphertext, &sk)
++                .unwrap(),
++            b"message"
++        );
++        assert!(
++            candidate
++                .open(&enc, b"info", b"wrong", &ciphertext, &sk)
++                .is_err()
++        );
++        assert!(
++            candidate
++                .open(&enc, b"wrong", b"aad", &ciphertext, &sk)
++                .is_err()
++        );
++        let (next, _) = candidate.setup_sealer(b"info", &pk).unwrap();
++        assert_ne!(enc.0, next.0);
++        assert!(
++            candidate
++                .setup_sealer(b"info", &HpkePublicKey(vec![0; X25519_BYTES]))
++                .is_err()
++        );
++    }
++}
+diff --git a/easytier/src/wss_rng_prewarm.rs b/easytier/src/wss_rng_prewarm.rs
+new file mode 100644
+--- /dev/null
++++ b/easytier/src/wss_rng_prewarm.rs
+@@ -0,0 +1,78 @@
++use std::{ffi::OsStr, fmt, net::SocketAddr, sync::OnceLock};
++
++use nix::libc;
++
++const SWITCH: &str = "EASYTIER_LAB_WSS_RNG_PREWARM";
++static MODE: OnceLock<Mode> = OnceLock::new();
++
++#[derive(Clone, Copy)]
++enum Mode {
++    Off,
++    Parallel,
++}
++
++impl Mode {
++    fn label(self) -> &'static str {
++        match self {
++            Self::Off => "off",
++            Self::Parallel => "parallel",
++        }
++    }
++
++    fn event(self, phase: &str, details: fmt::Arguments<'_>) {
++        let mut timestamp = libc::timespec {
++            tv_sec: 0,
++            tv_nsec: 0,
++        };
++        // The output pointer is valid for this call and no clock state is changed.
++        let result = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut timestamp) };
++        let monotonic_ns = if result == 0 {
++            timestamp.tv_sec as i128 * 1_000_000_000 + timestamp.tv_nsec as i128
++        } else {
++            -1
++        };
++        let pid = std::process::id();
++        // gettid takes no arguments and returns the caller's Linux thread ID.
++        let tid = unsafe { libc::syscall(libc::SYS_gettid) };
++        eprintln!(
++            "wss_rng_prewarm=event mode={} phase={phase} monotonic_ns={monotonic_ns} pid={pid} tid={tid}{details}",
++            self.label(),
++        );
++    }
++}
++
++pub fn start() -> anyhow::Result<()> {
++    let mode = match std::env::var_os(SWITCH).as_deref() {
++        None => Mode::Off,
++        Some(value) if value == OsStr::new("off") => Mode::Off,
++        Some(value) if value == OsStr::new("parallel") => Mode::Parallel,
++        Some(_) => anyhow::bail!("{SWITCH} accepts off or parallel"),
++    };
++    MODE.set(mode)
++        .map_err(|_| anyhow::anyhow!("WSS RNG measurement was already initialized"))?;
++    mode.event("main", format_args!(""));
++
++    if matches!(mode, Mode::Parallel) {
++        std::thread::Builder::new()
++            .name("wss-rng-prewarm".into())
++            .spawn(move || {
++                mode.event("worker_started", format_args!(""));
++                let mut unused = [0; 32];
++                let ok = rustls::crypto::aws_lc_rs::default_provider()
++                    .secure_random
++                    .fill(&mut unused)
++                    .is_ok();
++                mode.event("worker_finished", format_args!(" ok={ok}"));
++            })?;
++    }
++    Ok(())
++}
++
++pub(crate) fn constructor_event(phase: &str, local_addr: SocketAddr, peer_addr: SocketAddr) {
++    if let Some(mode) = MODE.get() {
++        mode.event(
++            phase,
++            format_args!(" local_addr={local_addr} peer_addr={peer_addr}"),
++        );
++    }
++}
