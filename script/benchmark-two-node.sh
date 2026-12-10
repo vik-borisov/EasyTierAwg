@@ -272,6 +272,9 @@ snapshot_node() {
         { sub(/^.*\) /, ""); printf "%.6f\n", ($12 + $13) / hz }
     ' "/proc/$pid/stat" >"$output.cpu-seconds"
     ip -s -j -n "$namespace" link show >"$output.links.json"
+    if [[ "$delay_ms" != 0 ]]; then
+        ip netns exec "$namespace" tc -s -j qdisc show >"$output.qdisc.json"
+    fi
     if [[ -n "$cli" ]]; then
         rpc "$namespace" stats prometheus >"$output.metrics"
     fi
