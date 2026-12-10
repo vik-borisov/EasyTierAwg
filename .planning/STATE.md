@@ -7,10 +7,10 @@ current_phase_name: QUICv2 в upstream Quinn
 current_plan: 5
 status: paused
 stopped_at: Фаза 06 завершена на штатном rustls. Фазы 02 и 03 ожидают полевых наблюдений.
-last_updated: "2026-12-06T04:16:51.775Z"
-last_activity: 2026-12-06
-last_activity_desc: Пройдены AC-01–06 на штатном rustls. Совместимое переключение отложено.
-state_head: 4f190732c81d63a7240d4603b5f5212ba71a6921
+last_updated: "2026-12-10T08:47:10.953Z"
+last_activity: 2026-12-10
+last_activity_desc: Проверены оптимизации EasyTier вне QUIC в GSD Quick 261210-c8h.
+state_head: 656053e8776338ee2aaa10fd52718e019c4345df
 progress:
   total_phases: 6
   completed_phases: 4
@@ -34,7 +34,7 @@ Phase: 06 — QUICv2 в upstream Quinn
 Current Plan: 5
 Total Plans in Phase: 5
 Status: Phase 06 complete. Field verification deferred for 02 and 03.
-Last activity: 2026-12-06 — пройдены шесть критериев приёмки текущего объёма.
+Last activity: 2026-12-10 — проверены оптимизации EasyTier вне QUIC в GSD Quick 261210-c8h.
 
 Progress: [███████░░░] 67%
 
@@ -58,6 +58,12 @@ Progress: [███████░░░] 67%
 - Добавлена фаза 05 «Интеграция QUICv2». Она переносит проверенный прототип на актуальный `main` и оставляет v1 версией по умолчанию.
 - Добавлена фаза 06 «QUICv2 в upstream Quinn» для требований RFC 9369 и задач [Quinn #2740](https://github.com/quinn-rs/quinn/issues/2740) и [#1235](https://github.com/quinn-rs/quinn/issues/1235).
 - В [спецификации 06](phases/06-quicv2-v-upstream-quinn/06-SPEC.md) зафиксированы явное включение v2, первый Initial v1 по умолчанию и повторная попытка после допустимого VN. Совместимое переключение в одной TLS-сессии перенесено в [06-05](phases/06-quicv2-v-upstream-quinn/06-05-DEFERRED.md).
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Status | Directory |
+|---|-------------|------|--------|--------|-----------|
+| 261210-c8h | Оптимизация EasyTier вне QUIC | 2026-12-10 | 656053e8 | gaps_found | [261210-c8h-easytier-non-quic-performance](./quick/261210-c8h-easytier-non-quic-performance/) |
 
 ## Deferred Verification
 
