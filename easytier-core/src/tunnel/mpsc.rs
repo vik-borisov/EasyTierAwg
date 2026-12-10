@@ -1,7 +1,7 @@
 use std::{
     pin::Pin,
     sync::{
-        Arc,
+        Arc, OnceLock,
         atomic::{AtomicU32, Ordering},
     },
     time::Duration,
@@ -17,7 +17,10 @@ use tokio::{
 };
 
 use crate::{
-    foundation::time::{Instant, timeout},
+    foundation::{
+        stats::CounterHandle,
+        time::{Instant, timeout},
+    },
     packet::{PacketType, ZCPacket},
     peers::traffic_metrics::{TrafficKind, traffic_kind},
     proto::common::TunnelInfo,
@@ -31,6 +34,12 @@ struct QueuedPacket {
     packet: ZCPacket,
     _slot: Option<OwnedSemaphorePermit>,
     enqueued_at: Option<Instant>,
+}
+
+#[derive(Default)]
+struct QueueExpiry {
+    max_delay_us: AtomicU32,
+    counter: OnceLock<CounterHandle>,
 }
 
 pub(crate) fn is_heartbeat(packet: &ZCPacket) -> bool {
@@ -58,7 +67,7 @@ pub struct MpscTunnelSender {
     heartbeat: Option<Sender<QueuedPacket>>,
     base_slots: Option<Arc<Semaphore>>,
     network_slots: Option<Arc<Semaphore>>,
-    max_queue_delay_us: Option<Arc<AtomicU32>>,
+    expiry: Option<Arc<QueueExpiry>>,
 }
 
 impl MpscTunnelSender {
@@ -67,8 +76,14 @@ impl MpscTunnelSender {
     }
 
     pub(crate) fn set_max_queue_delay_us(&self, delay: u32) {
-        if let Some(max_queue_delay_us) = &self.max_queue_delay_us {
-            max_queue_delay_us.store(delay, Ordering::Relaxed);
+        if let Some(expiry) = &self.expiry {
+            expiry.max_delay_us.store(delay, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn set_expired_counter(&self, counter: CounterHandle) {
+        if let Some(expiry) = &self.expiry {
+            let _ = expiry.counter.set(counter);
         }
     }
 
@@ -149,7 +164,7 @@ impl MpscTunnelSender {
 pub(crate) struct MpscTunnelReceiver {
     receiver: Receiver<QueuedPacket>,
     heartbeat: Option<Receiver<QueuedPacket>>,
-    max_queue_delay_us: Option<Arc<AtomicU32>>,
+    expiry: Option<Arc<QueueExpiry>>,
     pending: std::vec::IntoIter<ZCPacket>,
 }
 
@@ -166,19 +181,19 @@ impl MpscTunnelReceiver {
         } else {
             (None, None)
         };
-        let max_queue_delay_us = connection.then(|| Arc::new(AtomicU32::new(0)));
+        let expiry = connection.then(|| Arc::new(QueueExpiry::default()));
         (
             MpscTunnelSender {
                 sender,
                 heartbeat: heartbeat_tx,
                 base_slots: connection.then(|| Arc::new(Semaphore::new(ORDINARY_QUEUE_CAPACITY))),
                 network_slots: None,
-                max_queue_delay_us: max_queue_delay_us.clone(),
+                expiry: expiry.clone(),
             },
             Self {
                 receiver,
                 heartbeat: heartbeat_rx,
-                max_queue_delay_us,
+                expiry,
                 pending: Vec::new().into_iter(),
             },
         )
@@ -186,11 +201,14 @@ impl MpscTunnelReceiver {
 
     fn dequeue(&mut self, queued: QueuedPacket) -> Option<ZCPacket> {
         if let Some(enqueued_at) = queued.enqueued_at
-            && let Some(max_queue_delay_us) = &self.max_queue_delay_us
+            && let Some(expiry) = &self.expiry
         {
-            let limit_us = max_queue_delay_us.load(Ordering::Relaxed);
+            let limit_us = expiry.max_delay_us.load(Ordering::Relaxed);
             let age = enqueued_at.elapsed();
             if limit_us != 0 && age > Duration::from_micros(limit_us.into()) {
+                if let Some(counter) = expiry.counter.get() {
+                    counter.inc();
+                }
                 tracing::trace!(?age, limit_us, "dropping expired peer send packet");
                 return None;
             }
@@ -394,6 +412,7 @@ impl<T> Drop for MpscTunnel<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::foundation::stats::{LabelSet, MetricName, StatsManager};
 
     #[tokio::test]
     async fn sender_falls_back_to_waiting_when_channel_is_full() {
@@ -403,7 +422,7 @@ mod tests {
             heartbeat: None,
             base_slots: None,
             network_slots: None,
-            max_queue_delay_us: None,
+            expiry: None,
         };
         sender
             .send(ZCPacket::new_with_payload(b"first"))
@@ -436,6 +455,9 @@ mod tests {
         let network_slots = Arc::new(Semaphore::new(1));
         let (mut sender, mut receiver) = MpscTunnelReceiver::channel(true);
         sender.set_network_slots(network_slots.clone());
+        let stats = StatsManager::new();
+        let expired = stats.get_counter(MetricName::PeerSendQueueExpired, LabelSet::new());
+        sender.set_expired_counter(expired.clone());
         let make_packet = |kind: PacketType, payload: &[u8]| {
             let mut packet = ZCPacket::new_with_payload(payload);
             packet.fill_peer_manager_hdr(1, 2, kind as u8);
@@ -480,6 +502,7 @@ mod tests {
         assert_eq!(receiver.recv().await.unwrap().payload(), b"fresh");
         assert_eq!(network_slots.available_permits(), 1);
         assert!(receiver.try_recv().is_none());
+        assert_eq!(expired.get(), ORDINARY_QUEUE_CAPACITY as u64);
     }
 
     #[test]
