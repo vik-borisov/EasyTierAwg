@@ -17,7 +17,10 @@ pub(super) struct Snapshot {
 
 #[cfg(all(feature = "proxy-smoltcp-stack", feature = "endpoint-discovery"))]
 pub(super) mod monitor {
-    use std::{sync::Weak, time::Duration};
+    use std::{
+        sync::{Arc, Weak},
+        time::Duration,
+    };
 
     use tokio::task::{AbortHandle, JoinSet};
     use tokio_util::sync::CancellationToken;
@@ -93,11 +96,19 @@ pub(super) mod monitor {
     struct State {
         candidates: BTreeMap<PeerId, Candidate>,
         active: Option<PeerId>,
+        route_candidates: Option<Arc<[(PeerId, u32)]>>,
     }
 
     impl State {
-        fn reconcile(&mut self, routes: Vec<(PeerId, u32)>, now: Instant) {
-            let routes: BTreeMap<_, _> = routes.into_iter().collect();
+        fn reconcile(&mut self, routes: Arc<[(PeerId, u32)]>, now: Instant) -> bool {
+            let previous = self.route_candidates.replace(routes.clone());
+            if previous
+                .is_some_and(|previous| Arc::ptr_eq(&previous, &routes) || previous == routes)
+            {
+                return false;
+            }
+
+            let routes: BTreeMap<_, _> = routes.iter().copied().collect();
             self.candidates.retain(|peer_id, candidate| {
                 if let Some(hops) = routes.get(peer_id) {
                     candidate.hops = *hops;
@@ -113,6 +124,7 @@ pub(super) mod monitor {
                     .entry(peer_id)
                     .or_insert_with(|| Candidate::new(hops, now));
             }
+            true
         }
 
         fn select(&mut self) {
@@ -161,6 +173,7 @@ pub(super) mod monitor {
         let mut tick = interval(REFRESH_INTERVAL);
         let mut state = State::default();
         let mut settings: Option<Settings> = None;
+        let mut probe_url = None;
         let mut probes = JoinSet::new();
         loop {
             let completed = tokio::select! {
@@ -180,6 +193,9 @@ pub(super) mod monitor {
                 }
                 probes.abort_all();
                 state = State::default();
+                probe_url = updated
+                    .as_ref()
+                    .and_then(|policy| Url::parse(&policy.probe_url).ok());
                 settings = updated;
             }
             let Some(policy) = &settings else {
@@ -189,14 +205,14 @@ pub(super) mod monitor {
                 continue;
             };
             let now = Instant::now();
-            state.reconcile(
+            let routes_changed = state.reconcile(
                 manager
                     .get_route()
-                    .exit_node_ipv4_candidates(&policy.group)
+                    .exit_node_ipv4_candidate_snapshot(&policy.group)
                     .await,
                 now,
             );
-            match completed {
+            let probe_changed = match completed {
                 Some(Ok((task_id, (peer_id, success)))) => {
                     if let Some(candidate) = state.candidates.get_mut(&peer_id)
                         && candidate
@@ -205,9 +221,13 @@ pub(super) mod monitor {
                             .is_some_and(|probe| probe.id() == task_id)
                     {
                         candidate.complete(success);
+                        true
+                    } else {
+                        false
                     }
                 }
                 Some(Err(error)) if !error.is_cancelled() => {
+                    tracing::warn!(%error, "IPv4 exit probe task failed unexpectedly");
                     if let Some(candidate) = state.candidates.values_mut().find(|candidate| {
                         candidate
                             .probe
@@ -215,15 +235,19 @@ pub(super) mod monitor {
                             .is_some_and(|probe| probe.id() == error.id())
                     }) {
                         candidate.complete(false);
+                        true
+                    } else {
+                        false
                     }
-                    tracing::warn!(%error, "IPv4 exit probe task failed unexpectedly");
                 }
-                _ => {}
+                _ => false,
+            };
+            if policy_changed || routes_changed || probe_changed {
+                state.select();
+                state.publish(&manager, settings.as_ref());
             }
-            state.select();
-            state.publish(&manager, settings.as_ref());
 
-            let Ok(url) = Url::parse(&policy.probe_url) else {
+            let Some(url) = &probe_url else {
                 continue;
             };
             let mut due: Vec<_> = state
@@ -266,8 +290,9 @@ pub(super) mod monitor {
         #[test]
         fn checks_health_then_selects_and_keeps_a_healthy_active_gateway() {
             let mut state = State::default();
-            let routes = vec![(3, 1), (2, 1), (1, 2)];
-            state.reconcile(routes.clone(), Instant::now());
+            let routes: Arc<[_]> = Arc::from([(3, 1), (2, 1), (1, 2)]);
+            assert!(state.reconcile(routes.clone(), Instant::now()));
+            assert!(!state.reconcile(routes.clone(), Instant::now()));
             state.select();
             assert_eq!(state.active, None);
             for candidate in state.candidates.values_mut() {
@@ -284,10 +309,10 @@ pub(super) mod monitor {
             state.candidates.get_mut(&2).unwrap().complete(true);
             state.select();
             assert_eq!(state.active, Some(3));
-            state.reconcile(vec![(2, 1), (1, 2)], Instant::now());
+            assert!(state.reconcile(Arc::from([(2, 1), (1, 2)]), Instant::now()));
             state.select();
             assert_eq!(state.active, Some(2));
-            state.reconcile(Vec::new(), Instant::now());
+            assert!(state.reconcile(Arc::from([]), Instant::now()));
             state.select();
             assert_eq!(state.active, None);
             state.reconcile(routes, Instant::now());
