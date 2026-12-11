@@ -393,6 +393,18 @@ async fn awg_transport_retries_lost_handshake() {
 }
 
 #[test]
+fn awg_frame_at_path_budget_is_borrowed() {
+    let mut sender = FrameCodec::default();
+    let payload = [0x26; MAX_INNER_IP - WG_TUNNEL_HEADER_SIZE - PEER_MANAGER_HEADER_SIZE];
+    let frame = FrameCodec::prepare(ZCPacket::new_with_payload(&payload)).unwrap();
+    let records = sender.encode(&frame, MAX_INNER_IP).unwrap();
+
+    assert_eq!(frame.len(), MAX_INNER_IP);
+    assert_eq!(records.len(), 1);
+    assert!(std::ptr::eq(&records[0], &frame));
+}
+
+#[test]
 fn awg_fragments_are_reassembled_out_of_order() {
     let mut sender = FrameCodec::default();
     let mut receiver = FrameCodec::default();

@@ -1,9 +1,15 @@
 use std::{
-    io,
+    io, mem,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6},
+    os::fd::AsRawFd,
 };
 
 use bytes::BytesMut;
+use easytier_core::socket::udp::{
+    MAX_UDP_SESSION_DATAGRAM_SIZE, UDP_SESSION_RECV_BATCH_SIZE, UdpSocketDatagram,
+    UdpSocketRecvMeta,
+};
+use nix::libc;
 use tokio::net::UdpSocket;
 
 pub(crate) fn enable_recv_pktinfo(socket: &UdpSocket) -> io::Result<()> {
@@ -98,6 +104,121 @@ pub(crate) async fn recv_datagram_with_dst_ip(
     Ok((payload, remote_addr, dst_ip))
 }
 
+pub(crate) async fn recv_session_datagrams(
+    socket: &UdpSocket,
+    datagrams: &mut Vec<UdpSocketDatagram>,
+    scratch: &mut BytesMut,
+) -> io::Result<()> {
+    scratch.clear();
+    socket
+        .async_io(tokio::io::Interest::READABLE, || {
+            loop {
+                match recv_session_datagrams_once(socket, datagrams, scratch) {
+                    Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+                    result => return result,
+                }
+            }
+        })
+        .await
+}
+
+fn reserve_session_slab(scratch: &mut BytesMut) {
+    let slab_size = UDP_SESSION_RECV_BATCH_SIZE * MAX_UDP_SESSION_DATAGRAM_SIZE;
+    if !scratch.try_reclaim(slab_size) && !scratch.try_reclaim(MAX_UDP_SESSION_DATAGRAM_SIZE) {
+        *scratch = BytesMut::with_capacity(slab_size);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn recv_session_datagrams_once(
+    socket: &UdpSocket,
+    datagrams: &mut Vec<UdpSocketDatagram>,
+    scratch: &mut BytesMut,
+) -> io::Result<()> {
+    reserve_session_slab(scratch);
+    let capacity = MAX_UDP_SESSION_DATAGRAM_SIZE;
+    let window_count = (scratch.capacity() / capacity).min(UDP_SESSION_RECV_BATCH_SIZE);
+    let buffer = scratch.spare_capacity_mut().as_mut_ptr().cast::<u8>();
+    let mut slots: [_; UDP_SESSION_RECV_BATCH_SIZE] =
+        std::array::from_fn(|index| RecvSlot::new(buffer.wrapping_add(index * capacity), capacity));
+    let mut slot_iter = slots.iter_mut();
+    let mut messages: [libc::mmsghdr; UDP_SESSION_RECV_BATCH_SIZE] =
+        std::array::from_fn(|_| libc::mmsghdr {
+            msg_hdr: slot_iter.next().unwrap().header(),
+            msg_len: 0,
+        });
+    // The fd is non-blocking. Only the first window needs to be ready and each
+    // iovec passed to the kernel owns a disjoint region of the slab.
+    let received = unsafe {
+        libc::recvmmsg(
+            socket.as_raw_fd(),
+            messages.as_mut_ptr(),
+            window_count as _,
+            libc::MSG_DONTWAIT as _,
+            std::ptr::null_mut(),
+        )
+    };
+    if received < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let received = received as usize;
+    for (index, msg) in messages[..received].iter().enumerate() {
+        let len = msg.msg_len as usize;
+        let truncated = msg.msg_hdr.msg_flags & libc::MSG_TRUNC != 0 || len > capacity;
+        if truncated {
+            tracing::debug!(capacity, "dropping oversized udp session datagram");
+            if index + 1 < received {
+                *scratch = scratch.split_off(capacity);
+            }
+            continue;
+        }
+        let (remote_addr, dst_ip) = recv_address(&slots[index].name, &msg.msg_hdr)?;
+        let payload = if index + 1 < received {
+            // The next datagram starts after this window. Bytes between the
+            // payload end and that boundary remain uninitialized.
+            let remaining = scratch.split_off(capacity);
+            let mut payload = mem::replace(scratch, remaining);
+            unsafe { payload.set_len(len) };
+            payload
+        } else {
+            // Keep the unwritten tail of the last window available for reuse.
+            unsafe { scratch.set_len(len) };
+            scratch.split_to(len)
+        };
+        datagrams.push(UdpSocketDatagram {
+            payload,
+            remote_addr,
+            meta: UdpSocketRecvMeta { dst_ip },
+        });
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn recv_session_datagrams_once(
+    socket: &UdpSocket,
+    datagrams: &mut Vec<UdpSocketDatagram>,
+    scratch: &mut BytesMut,
+) -> io::Result<()> {
+    reserve_session_slab(scratch);
+    let capacity = MAX_UDP_SESSION_DATAGRAM_SIZE;
+    // The slab has at least one full receive window of writable storage.
+    let buffer = scratch.spare_capacity_mut().as_mut_ptr().cast::<u8>();
+    let (len, remote_addr, dst_ip, truncated) =
+        unsafe { recv_from_with_dst_ip_raw(socket, buffer, capacity) }?;
+    if truncated {
+        tracing::debug!(capacity, "dropping oversized udp session datagram");
+        return Ok(());
+    }
+    unsafe { scratch.set_len(len) };
+    datagrams.push(UdpSocketDatagram {
+        payload: scratch.split_to(len),
+        remote_addr,
+        meta: UdpSocketRecvMeta { dst_ip },
+    });
+    Ok(())
+}
+
 #[cfg(not(any(unix, windows)))]
 pub(crate) async fn recv_from_with_dst_ip(
     socket: &UdpSocket,
@@ -120,13 +241,54 @@ unsafe fn recv_from_with_dst_ip_raw(
     buf_ptr: *mut u8,
     buf_len: usize,
 ) -> io::Result<(usize, SocketAddr, Option<IpAddr>, bool)> {
-    use std::{mem, os::fd::AsRawFd};
+    let mut slot = RecvSlot::new(buf_ptr, buf_len);
+    let mut msg = slot.header();
+    let len = unsafe { libc::recvmsg(socket.as_raw_fd(), &mut msg, 0) };
+    if len < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let (remote_addr, dst_ip) = recv_address(&slot.name, &msg)?;
+    let truncated = msg.msg_flags & libc::MSG_TRUNC != 0;
+    Ok((len as usize, remote_addr, dst_ip, truncated))
+}
 
-    use nix::libc;
+#[repr(align(8))]
+struct ControlBuffer([u8; 256]);
 
-    #[repr(align(8))]
-    struct ControlBuffer([u8; 256]);
+struct RecvSlot {
+    name: libc::sockaddr_storage,
+    control: ControlBuffer,
+    iov: libc::iovec,
+}
 
+impl RecvSlot {
+    fn new(buf_ptr: *mut u8, buf_len: usize) -> Self {
+        Self {
+            name: unsafe { mem::zeroed() },
+            control: ControlBuffer([0; 256]),
+            iov: libc::iovec {
+                iov_base: buf_ptr.cast(),
+                iov_len: buf_len,
+            },
+        }
+    }
+
+    fn header(&mut self) -> libc::msghdr {
+        let mut msg: libc::msghdr = unsafe { mem::zeroed() };
+        msg.msg_name = std::ptr::from_mut(&mut self.name).cast();
+        msg.msg_namelen = mem::size_of::<libc::sockaddr_storage>() as _;
+        msg.msg_iov = &mut self.iov;
+        msg.msg_iovlen = 1;
+        msg.msg_control = self.control.0.as_mut_ptr().cast();
+        msg.msg_controllen = self.control.0.len() as _;
+        msg
+    }
+}
+
+fn recv_address(
+    name: &libc::sockaddr_storage,
+    msg: &libc::msghdr,
+) -> io::Result<(SocketAddr, Option<IpAddr>)> {
     fn sockaddr_to_socket_addr(
         storage: &libc::sockaddr_storage,
         len: libc::socklen_t,
@@ -168,29 +330,10 @@ unsafe fn recv_from_with_dst_ip_raw(
         }
     }
 
-    let mut iov = libc::iovec {
-        iov_base: buf_ptr as *mut libc::c_void,
-        iov_len: buf_len,
-    };
-    let mut name = unsafe { mem::zeroed::<libc::sockaddr_storage>() };
-    let mut control = ControlBuffer([0u8; 256]);
-    let mut msg = unsafe { mem::zeroed::<libc::msghdr>() };
-    msg.msg_name = &mut name as *mut _ as *mut libc::c_void;
-    msg.msg_namelen = mem::size_of::<libc::sockaddr_storage>() as _;
-    msg.msg_iov = &mut iov;
-    msg.msg_iovlen = 1;
-    msg.msg_control = control.0.as_mut_ptr() as *mut libc::c_void;
-    msg.msg_controllen = control.0.len() as _;
-
-    let len = unsafe { libc::recvmsg(socket.as_raw_fd(), &mut msg, 0) };
-    if len < 0 {
-        return Err(io::Error::last_os_error());
-    }
-
-    let remote_addr = sockaddr_to_socket_addr(&name, msg.msg_namelen)?;
+    let remote_addr = sockaddr_to_socket_addr(name, msg.msg_namelen)?;
     let mut dst_ip = None;
     unsafe {
-        let mut cmsg = libc::CMSG_FIRSTHDR(&msg);
+        let mut cmsg = libc::CMSG_FIRSTHDR(msg);
         while !cmsg.is_null() {
             #[cfg(any(target_os = "linux", target_os = "android"))]
             {
@@ -220,12 +363,11 @@ unsafe fn recv_from_with_dst_ip_raw(
                 let pktinfo = &*(libc::CMSG_DATA(cmsg) as *const libc::in6_pktinfo);
                 dst_ip = Some(IpAddr::V6(Ipv6Addr::from(pktinfo.ipi6_addr.s6_addr)));
             }
-            cmsg = libc::CMSG_NXTHDR(&msg, cmsg);
+            cmsg = libc::CMSG_NXTHDR(msg, cmsg);
         }
     }
 
-    let truncated = msg.msg_flags & libc::MSG_TRUNC != 0;
-    Ok((len as usize, remote_addr, dst_ip, truncated))
+    Ok((remote_addr, dst_ip))
 }
 
 #[cfg(any(target_os = "linux", target_os = "android"))]

@@ -131,6 +131,15 @@ impl VirtualUdpSocket for RuntimeUdpSocket {
             meta: UdpSocketRecvMeta { dst_ip },
         })
     }
+
+    #[cfg(unix)]
+    async fn recv_session_datagrams(
+        &self,
+        datagrams: &mut Vec<UdpSocketDatagram>,
+        scratch: &mut bytes::BytesMut,
+    ) -> std::io::Result<()> {
+        udp_src::recv_session_datagrams(&self.socket, datagrams, scratch).await
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -352,6 +361,71 @@ mod tests {
         assert_eq!(datagram.payload, b"after-oversized".as_slice());
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn runtime_udp_session_batches_preserve_payloads_and_packet_info() {
+        use easytier_core::socket::udp::UDP_SESSION_RECV_BATCH_SIZE;
+
+        let socket = Arc::new(UdpSocket::bind("0.0.0.0:0").await.unwrap());
+        let destination = SocketAddr::new(
+            Ipv4Addr::LOCALHOST.into(),
+            socket.local_addr().unwrap().port(),
+        );
+        let runtime_socket = RuntimeUdpSocket::new(socket);
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut expected = vec![vec![0x11; MAX_UDP_SESSION_DATAGRAM_SIZE], Vec::new()];
+        expected.extend((0..UDP_SESSION_RECV_BATCH_SIZE).map(|index| vec![index as u8; index + 1]));
+
+        client.send_to(&expected[0], destination).await.unwrap();
+        client
+            .send_to(&vec![0xFF; MAX_UDP_SESSION_DATAGRAM_SIZE + 1], destination)
+            .await
+            .unwrap();
+        let destination_for_packet = |index| {
+            if cfg!(target_os = "linux") && index % 2 == 1 {
+                SocketAddr::from(([127, 0, 0, 2], destination.port()))
+            } else {
+                destination
+            }
+        };
+        for (index, payload) in expected.iter().enumerate().skip(1) {
+            client
+                .send_to(payload, destination_for_packet(index))
+                .await
+                .unwrap();
+        }
+
+        let mut datagrams = Vec::new();
+        let mut scratch = bytes::BytesMut::new();
+        let mut received = Vec::new();
+        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            while received.len() < expected.len() {
+                runtime_socket
+                    .recv_session_datagrams(&mut datagrams, &mut scratch)
+                    .await
+                    .unwrap();
+                assert!(datagrams.len() <= UDP_SESSION_RECV_BATCH_SIZE);
+                #[cfg(target_os = "linux")]
+                if received.is_empty() {
+                    assert_eq!(datagrams.len(), UDP_SESSION_RECV_BATCH_SIZE - 1);
+                }
+                received.append(&mut datagrams);
+            }
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(received.len(), expected.len());
+        for (index, (datagram, expected_payload)) in received.iter().zip(expected).enumerate() {
+            assert_eq!(datagram.payload, expected_payload.as_slice());
+            assert_eq!(datagram.remote_addr, client.local_addr().unwrap());
+            assert_eq!(
+                datagram.meta.dst_ip,
+                Some(destination_for_packet(index).ip())
+            );
+        }
+    }
+
     #[tokio::test]
     async fn runtime_v4_hole_punch_control_packet_is_forwarded() {
         let local_addr = SocketAddr::from(([0, 0, 0, 0], 0));
@@ -398,7 +472,7 @@ mod tests {
         );
         listener.listen().await.unwrap();
 
-        let receiver = UdpSocket::bind("[::]:0").await.unwrap();
+        let receiver = UdpSocket::bind("[::1]:0").await.unwrap();
         let runtime = native_host_runtime();
         send_v6_hole_punch_control_packet(
             runtime.as_ref(),

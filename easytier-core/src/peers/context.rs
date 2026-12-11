@@ -719,6 +719,10 @@ pub(crate) trait PeerContext: Send + Sync {
         None
     }
 
+    fn send_queue_expired_counter(&self) -> Option<CounterHandle> {
+        None
+    }
+
     fn recv_limiter(
         &self,
         _network_name: &str,
@@ -1011,6 +1015,13 @@ impl PeerContext for CorePeerContext {
     fn send_queue_full_counter(&self) -> Option<CounterHandle> {
         Some(self.stats_manager.get_counter(
             MetricName::PeerSendQueueFull,
+            LabelSet::new().with_label_type(LabelType::NetworkName(self.network_name())),
+        ))
+    }
+
+    fn send_queue_expired_counter(&self) -> Option<CounterHandle> {
+        Some(self.stats_manager.get_counter(
+            MetricName::PeerSendQueueExpired,
             LabelSet::new().with_label_type(LabelType::NetworkName(self.network_name())),
         ))
     }

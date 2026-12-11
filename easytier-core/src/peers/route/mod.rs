@@ -104,6 +104,10 @@ pub trait Route {
         Vec::new()
     }
 
+    async fn exit_node_ipv4_candidate_snapshot(&self, group: &str) -> Arc<[(PeerId, u32)]> {
+        self.exit_node_ipv4_candidates(group).await.into()
+    }
+
     async fn is_exit_node_ipv4_candidate(&self, _group: &str, _peer_id: PeerId) -> bool {
         false
     }

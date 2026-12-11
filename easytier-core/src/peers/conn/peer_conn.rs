@@ -1658,6 +1658,10 @@ impl PeerConn {
         self.send_queue_full = Some(counter);
     }
 
+    pub(super) fn set_send_queue_expired_counter(&self, counter: CounterHandle) {
+        self.sink.set_expired_counter(counter);
+    }
+
     pub async fn send_msg(&self, msg: ZCPacket) -> Result<(), Error> {
         // A slow ordinary queue must not stall a shared packet dispatcher.
         // Drop the current item (including its whole RPC batch) on overflow.

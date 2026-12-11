@@ -35,8 +35,8 @@ use super::{
     },
     virtual_socket::{
         MAX_UDP_SESSION_DATAGRAM_SIZE, NoopUdpSessionStunResponder, PreferredIpv6Source,
-        UdpSessionStunResponder, UdpSocketRecvMeta, UdpSocketSendMeta, VirtualUdpSocket,
-        VirtualUdpSocketFactory,
+        UDP_SESSION_RECV_BATCH_SIZE, UdpSessionStunResponder, UdpSocketRecvMeta, UdpSocketSendMeta,
+        VirtualUdpSocket, VirtualUdpSocketFactory,
     },
 };
 
@@ -468,103 +468,112 @@ pub(super) async fn udp_session_layer_recv_task<S, R>(
     R: UdpSessionStunResponder<S>,
 {
     let control_permits = Arc::new(Semaphore::new(UDP_SESSION_QUEUE_CAPACITY));
+    let mut batch = Vec::with_capacity(UDP_SESSION_RECV_BATCH_SIZE);
+    let mut scratch = BytesMut::new();
     loop {
-        let datagram = match socket.recv_session_datagram().await {
-            Ok(datagram) => datagram,
-            Err(err) => {
-                tracing::debug!(?err, "udp session recv loop stopped");
-                let _ = session_shutdown_tx.send(true);
-                pending_connects.clear();
-                hole_punch_observers.clear();
-                close_all_udp_sessions(&sessions);
-                close_all_classified_udp_sessions(&classified_sessions);
-                break;
-            }
-        };
-        let payload = datagram.payload;
-        let remote_addr = datagram.remote_addr;
-        let recv_meta = datagram.meta;
-        if payload.len() > MAX_UDP_SESSION_DATAGRAM_SIZE {
-            tracing::debug!(
-                datagram_len = payload.len(),
-                max_datagram_len = MAX_UDP_SESSION_DATAGRAM_SIZE,
-                ?remote_addr,
-                "dropping oversized udp session datagram"
-            );
-            continue;
+        if let Err(err) = socket
+            .recv_session_datagrams(&mut batch, &mut scratch)
+            .await
+        {
+            tracing::debug!(?err, "udp session recv loop stopped");
+            let _ = session_shutdown_tx.send(true);
+            pending_connects.clear();
+            hole_punch_observers.clear();
+            close_all_udp_sessions(&sessions);
+            close_all_classified_udp_sessions(&classified_sessions);
+            break;
         }
-        let quic_key = ClassifiedUdpSessionKey::new(UdpSessionProtocol::Quic, remote_addr);
-        if classified_sessions.contains_key(&quic_key) {
-            dispatch_existing_classified_udp_datagram(
-                &classified_sessions,
-                quic_key,
-                UdpSessionDatagram::new(payload, recv_meta),
-            );
-            continue;
+        if batch.is_empty() {
+            // A receive can discard a full batch of truncated datagrams.
+            tokio::task::consume_budget().await;
         }
-        match classify_udp_datagram(payload) {
-            UdpDatagramClassification::Stun(datagram_payload) => {
-                spawn_stun_control_handler(
-                    socket.clone(),
-                    stun_responder.clone(),
-                    control_permits.clone(),
-                    datagram_payload.clone(),
-                    remote_addr,
+        for datagram in batch.drain(..) {
+            tokio::task::consume_budget().await;
+            let payload = datagram.payload;
+            let remote_addr = datagram.remote_addr;
+            let recv_meta = datagram.meta;
+            if payload.len() > MAX_UDP_SESSION_DATAGRAM_SIZE {
+                tracing::debug!(
+                    datagram_len = payload.len(),
+                    max_datagram_len = MAX_UDP_SESSION_DATAGRAM_SIZE,
+                    ?remote_addr,
+                    "dropping oversized udp session datagram"
                 );
-                dispatch_control_packet(
-                    &control,
-                    UdpSessionLayerControl::Stun {
-                        remote_addr,
-                        datagram: datagram_payload,
-                    },
-                );
+                continue;
             }
-            UdpDatagramClassification::SessionPacket {
-                kind,
-                datagram: datagram_payload,
-            } => {
-                dispatch_session_udp_datagram(
-                    socket.clone(),
+            let quic_key = ClassifiedUdpSessionKey::new(UdpSessionProtocol::Quic, remote_addr);
+            if classified_sessions.contains_key(&quic_key) {
+                dispatch_existing_classified_udp_datagram(
                     &classified_sessions,
-                    &classified_accepts,
-                    session_shutdown_tx.subscribe(),
-                    remote_addr,
-                    kind,
-                    UdpSessionDatagram::new(datagram_payload, recv_meta),
+                    quic_key,
+                    UdpSessionDatagram::new(payload, recv_meta),
                 );
+                continue;
             }
-            UdpDatagramClassification::EasyTier {
-                kind,
-                conn_id,
-                packet,
-            } => {
-                let unconsumed = dispatch_easy_tier_udp_datagram(
-                    &socket,
-                    &sessions,
-                    &pending_connects,
-                    &hole_punch_observers,
-                    &mux_accepted,
-                    &control,
-                    &control_permits,
-                    remote_addr,
+            match classify_udp_datagram(payload) {
+                UdpDatagramClassification::Stun(datagram_payload) => {
+                    spawn_stun_control_handler(
+                        socket.clone(),
+                        stun_responder.clone(),
+                        control_permits.clone(),
+                        datagram_payload.clone(),
+                        remote_addr,
+                    );
+                    dispatch_control_packet(
+                        &control,
+                        UdpSessionLayerControl::Stun {
+                            remote_addr,
+                            datagram: datagram_payload,
+                        },
+                    );
+                }
+                UdpDatagramClassification::SessionPacket {
                     kind,
-                    conn_id,
-                    packet,
-                    recv_meta,
-                    &session_shutdown_tx,
-                );
-                if let Some(packet) = unconsumed {
-                    let datagram = BytesMut::from(packet.into_bytes());
-                    let fallback = classify_session_udp_datagram(&datagram);
+                    datagram: datagram_payload,
+                } => {
                     dispatch_session_udp_datagram(
                         socket.clone(),
                         &classified_sessions,
                         &classified_accepts,
                         session_shutdown_tx.subscribe(),
                         remote_addr,
-                        fallback,
-                        UdpSessionDatagram::new(datagram, recv_meta),
+                        kind,
+                        UdpSessionDatagram::new(datagram_payload, recv_meta),
                     );
+                }
+                UdpDatagramClassification::EasyTier {
+                    kind,
+                    conn_id,
+                    packet,
+                } => {
+                    let unconsumed = dispatch_easy_tier_udp_datagram(
+                        &socket,
+                        &sessions,
+                        &pending_connects,
+                        &hole_punch_observers,
+                        &mux_accepted,
+                        &control,
+                        &control_permits,
+                        remote_addr,
+                        kind,
+                        conn_id,
+                        packet,
+                        recv_meta,
+                        &session_shutdown_tx,
+                    );
+                    if let Some(packet) = unconsumed {
+                        let datagram = BytesMut::from(packet.into_bytes());
+                        let fallback = classify_session_udp_datagram(&datagram);
+                        dispatch_session_udp_datagram(
+                            socket.clone(),
+                            &classified_sessions,
+                            &classified_accepts,
+                            session_shutdown_tx.subscribe(),
+                            remote_addr,
+                            fallback,
+                            UdpSessionDatagram::new(datagram, recv_meta),
+                        );
+                    }
                 }
             }
         }

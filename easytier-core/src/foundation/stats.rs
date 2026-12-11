@@ -219,6 +219,8 @@ pub enum MetricName {
 
     /// Sends rejected because a peer connection's ordinary send queue was full
     PeerSendQueueFull,
+    /// Data entries discarded after exceeding a peer connection's send queue delay
+    PeerSendQueueExpired,
 }
 
 impl fmt::Display for MetricName {
@@ -331,6 +333,7 @@ impl fmt::Display for MetricName {
             MetricName::TcpProxyConnect => write!(f, "tcp_proxy_connect"),
 
             MetricName::PeerSendQueueFull => write!(f, "peer_send_queue_full"),
+            MetricName::PeerSendQueueExpired => write!(f, "peer_send_queue_expired"),
         }
     }
 }

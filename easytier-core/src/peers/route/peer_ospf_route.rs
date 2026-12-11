@@ -225,6 +225,8 @@ pub struct OspfRouteTable {
     cidr_peer_id_map: ArcSwap<PrefixMap<Ipv4Cidr, PeerIdVersion>>,
     cidr_v6_peer_id_map: ArcSwap<PrefixMap<Ipv6Cidr, PeerIdVersion>>,
     next_hop_map_version: AtomicVersion,
+    // Auto-exit snapshots must see the address and next-hop maps from the same rebuild.
+    exit_candidate_route_revision: RwLock<u64>,
 }
 
 impl OspfRouteTable {
@@ -238,6 +240,7 @@ impl OspfRouteTable {
             cidr_peer_id_map: ArcSwap::new(Arc::new(PrefixMap::new())),
             cidr_v6_peer_id_map: ArcSwap::new(Arc::new(PrefixMap::new())),
             next_hop_map_version: AtomicVersion::new(),
+            exit_candidate_route_revision: RwLock::new(0),
         }
     }
 
@@ -390,6 +393,12 @@ impl OspfRouteTable {
     }
 
     pub fn clean_expired_route_info(&self) {
+        let mut revision = self.exit_candidate_route_revision.write();
+        *revision = revision.wrapping_add(1);
+        self.retain_current_route_info();
+    }
+
+    fn retain_current_route_info(&self) {
         let cur_version = self.next_hop_map_version.get();
         self.next_hop_map.retain(|_, v| {
             // remove next hop map for peers we cannot reach.
@@ -511,7 +520,6 @@ impl OspfRouteTable {
         cost_calc: &T,
     ) {
         let version = snapshot.version;
-        self.sync_suppressed_peer_ids(snapshot);
         let lookup = snapshot.lookup();
 
         let local_proxy_cidrs = lookup
@@ -525,10 +533,13 @@ impl OspfRouteTable {
         let (graph, start_node) =
             Self::build_peer_graph_from_snapshot(my_peer_id, snapshot, &lookup, cost_calc);
 
+        let mut revision = self.exit_candidate_route_revision.write();
+        *revision = revision.wrapping_add(1);
+        self.sync_suppressed_peer_ids(snapshot);
         if graph.node_count() == 0 {
             tracing::warn!("no peer in graph, cannot build next hop map");
             self.next_hop_map_version.set_if_larger(version);
-            self.clean_expired_route_info();
+            self.retain_current_route_info();
             return;
         }
         if start_node == NodeIndex::end() {
@@ -538,7 +549,7 @@ impl OspfRouteTable {
                 "my peer id is missing in graph, skip next-hop rebuild this round"
             );
             self.next_hop_map_version.set_if_larger(version);
-            self.clean_expired_route_info();
+            self.retain_current_route_info();
             return;
         }
 
@@ -687,7 +698,7 @@ impl OspfRouteTable {
             cidrs_v6 = ?self.cidr_v6_peer_id_map.load(),
             "update peer cidr map"
         );
-        self.clean_expired_route_info();
+        self.retain_current_route_info();
     }
 
     pub fn get_peer_id_for_proxy(&self, ip: &IpAddr) -> Option<PeerId> {
@@ -932,6 +943,8 @@ struct InterfacePeerSnapshot {
 struct SyncedRouteInfo {
     default_easytier_version: String,
     peer_infos: RwLock<OrderedHashMap<PeerId, RoutePeerInfo>>,
+    // Updated under the peer info write lock on accepted remote updates and removals.
+    exit_candidate_peer_info_revision: AtomicU64,
     // Keep the original protobuf bytes so unknown fields survive multi-hop propagation.
     raw_peer_infos: DashMap<PeerId, RawRoutePeerInfo>,
     conn_map: RwLock<OrderedHashMap<PeerId, RouteConnInfo>>,
@@ -1297,6 +1310,8 @@ impl SyncedRouteInfo {
                 peer_infos.remove(peer_id);
                 conn_map.remove(peer_id);
             }
+            self.exit_candidate_peer_info_revision
+                .fetch_add(1, Ordering::Relaxed);
         }
 
         {
@@ -1438,6 +1453,8 @@ impl SyncedRouteInfo {
                 self.raw_peer_infos
                     .insert(route_info.peer_id, raw_route_info.clone());
                 guard.insert(route_info.peer_id, route_info);
+                self.exit_candidate_peer_info_revision
+                    .fetch_add(1, Ordering::Relaxed);
                 need_inc_version = true;
             }
         }
@@ -2390,6 +2407,13 @@ impl Drop for SyncRouteSession {
     }
 }
 
+struct ExitCandidateSnapshot {
+    group: PeerGroupIdentity,
+    route_revision: u64,
+    peer_info_revision: u64,
+    candidates: Arc<[(PeerId, u32)]>,
+}
+
 struct PeerRouteServiceImpl {
     my_peer_id: PeerId,
     my_peer_route_id: u64,
@@ -2403,6 +2427,7 @@ struct PeerRouteServiceImpl {
     cost_calculator: std::sync::RwLock<Option<RouteCostCalculator>>,
     route_table: OspfRouteTable,
     route_table_with_cost: OspfRouteTable,
+    exit_candidate_snapshot: parking_lot::Mutex<Option<ExitCandidateSnapshot>>,
     foreign_network_owner_map: DashMap<CoreNetworkIdentity, Vec<PeerId>>,
     foreign_network_my_peer_id_map: DashMap<(String, PeerId), PeerId>,
     synced_route_info: SyncedRouteInfo,
@@ -2461,12 +2486,14 @@ impl PeerRouteServiceImpl {
 
             route_table: OspfRouteTable::new(),
             route_table_with_cost: OspfRouteTable::new(),
+            exit_candidate_snapshot: parking_lot::Mutex::new(None),
             foreign_network_owner_map: DashMap::with_shard_amount(small_map_shard_amount()),
             foreign_network_my_peer_id_map: DashMap::with_shard_amount(small_map_shard_amount()),
 
             synced_route_info: SyncedRouteInfo {
                 default_easytier_version: context.easytier_version(),
                 peer_infos: RwLock::new(OrderedHashMap::new()),
+                exit_candidate_peer_info_revision: AtomicU64::new(0),
                 raw_peer_infos: DashMap::with_shard_amount(small_map_shard_amount()),
                 conn_map: RwLock::new(OrderedHashMap::new()),
                 foreign_network: DashMap::with_shard_amount(small_map_shard_amount()),
@@ -2496,6 +2523,41 @@ impl PeerRouteServiceImpl {
 
             peer_info_last_update: AtomicCell::new(Instant::now()),
         }
+    }
+
+    fn exit_node_ipv4_candidates(&self, group: PeerGroupIdentity) -> Arc<[(PeerId, u32)]> {
+        // Rebuilds take their peer-info snapshot before writing the route maps.
+        // Keep both read guards until the candidate snapshot has been built.
+        let route_revision = self.route_table.exit_candidate_route_revision.read();
+        let peer_infos = self.synced_route_info.peer_infos.read();
+        let peer_info_revision = self
+            .synced_route_info
+            .exit_candidate_peer_info_revision
+            .load(Ordering::Relaxed);
+        let mut cache = self.exit_candidate_snapshot.lock();
+        if let Some(snapshot) = cache.as_ref()
+            && snapshot.route_revision == *route_revision
+            && snapshot.peer_info_revision == peer_info_revision
+            && snapshot.group == group
+        {
+            return snapshot.candidates.clone();
+        }
+
+        let candidates: Arc<[_]> = peer_infos
+            .iter()
+            .filter_map(|(_, info)| {
+                self.route_table
+                    .exit_node_ipv4_hops(self.my_peer_id, info, &group)
+                    .map(|hops| (info.peer_id, hops))
+            })
+            .collect();
+        *cache = Some(ExitCandidateSnapshot {
+            group,
+            route_revision: *route_revision,
+            peer_info_revision,
+            candidates: candidates.clone(),
+        });
+        candidates
     }
 
     fn is_credential_node(&self) -> bool {
@@ -2981,19 +3043,22 @@ impl PeerRouteServiceImpl {
                 .collect(),
         };
 
-        let locked_conn_map = self.synced_route_info.conn_map.read();
         let all_peer_ids = &conn_bitmap.peer_ids;
+        let peer_indices: HashMap<_, _> = all_peer_ids
+            .iter()
+            .enumerate()
+            .map(|(index, peer)| (peer.peer_id, index))
+            .collect();
+        let locked_conn_map = self.synced_route_info.conn_map.read();
         for (peer_idx, peer_id_version) in all_peer_ids.iter().enumerate() {
             let Some(connected) = locked_conn_map.get(&peer_id_version.peer_id) else {
                 continue;
             };
 
-            for (idx, other_peer_id_version) in all_peer_ids.iter().enumerate() {
-                if connected
-                    .connected_peers
-                    .contains(&other_peer_id_version.peer_id)
-                {
-                    let bit_idx = peer_idx * all_peer_ids.len() + idx;
+            let row_start = peer_idx * all_peer_ids.len();
+            for other_peer_id in &connected.connected_peers {
+                if let Some(&column) = peer_indices.get(other_peer_id) {
+                    let bit_idx = row_start + column;
                     conn_bitmap.bitmap[bit_idx / 8] |= 1 << (bit_idx % 8);
                 }
             }
@@ -4705,22 +4770,14 @@ impl Route for PeerRoute {
     }
 
     async fn exit_node_ipv4_candidates(&self, group: &str) -> Vec<(PeerId, u32)> {
+        self.exit_node_ipv4_candidate_snapshot(group).await.to_vec()
+    }
+
+    async fn exit_node_ipv4_candidate_snapshot(&self, group: &str) -> Arc<[(PeerId, u32)]> {
         let Some(group) = self.exit_node_group_identity(group) else {
-            return Vec::new();
+            return Arc::from([]);
         };
-        let service = &self.service_impl;
-        service
-            .synced_route_info
-            .peer_infos
-            .read()
-            .iter()
-            .filter_map(|(_, info)| {
-                service
-                    .route_table
-                    .exit_node_ipv4_hops(self.my_peer_id, info, &group)
-                    .map(|hops| (info.peer_id, hops))
-            })
-            .collect()
+        self.service_impl.exit_node_ipv4_candidates(group)
     }
 
     async fn is_exit_node_ipv4_candidate(&self, group: &str, peer_id: PeerId) -> bool {
@@ -5653,6 +5710,31 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn sparse_connection_bitmap_preserves_sorted_ids_versions_and_bit_order() {
+        let service = test_service_impl(1);
+        for id in [11, 5, 1, 7] {
+            install_peer_info(&service, id, vec![], false);
+        }
+        install_conn_row(&service, 11, [5, 11]);
+        install_conn_row(&service, 5, [1]);
+        install_conn_row(&service, 1, [7, 11]);
+        install_conn_row(&service, 7, []);
+        service.synced_route_info.version.inc();
+        service.update_route_table_and_cached_local_conn_bitmap();
+
+        let bitmap = service.build_conn_bitmap();
+        assert_eq!(
+            bitmap
+                .peer_ids
+                .iter()
+                .map(|peer| (peer.peer_id, peer.version))
+                .collect::<Vec<_>>(),
+            [(1, 1), (5, 1), (7, 1), (11, 1)]
+        );
+        assert_eq!(bitmap.bitmap, [0x1c, 0xa0]);
     }
 
     #[tokio::test]
@@ -6648,7 +6730,13 @@ mod tests {
             suppressed_peer_ids: BTreeSet::new(),
             version: 1,
         };
-        let table = OspfRouteTable::new();
+        let service = test_service_impl(client_id);
+        service
+            .synced_route_info
+            .peer_infos
+            .write()
+            .insert(exit_id, exit.info.clone());
+        let table = &service.route_table;
         table.build_from_snapshot(
             client_id,
             &snapshot,
@@ -6693,6 +6781,62 @@ mod tests {
             .get_or_insert_default()
             .exit_node_ipv4 = false;
         assert_eq!(hops(&withdrawn), None);
+
+        let candidates = service.exit_node_ipv4_candidates(group.clone());
+        assert_eq!(&*candidates, &[(exit_id, 2)]);
+        assert!(Arc::ptr_eq(
+            &candidates,
+            &service.exit_node_ipv4_candidates(group.clone())
+        ));
+        let rotated = PeerGroupIdentity {
+            group_secret: format!("{}-rotated", group.group_secret),
+            ..group.clone()
+        };
+        assert!(service.exit_node_ipv4_candidates(rotated).is_empty());
+        assert_eq!(
+            &*service.exit_node_ipv4_candidates(group.clone()),
+            &[(exit_id, 2)]
+        );
+
+        let disconnected = OspfRouteSnapshot {
+            conn_map: vec![connected(client_id, [relay_id])],
+            version: 2,
+            ..snapshot.clone()
+        };
+        table.build_from_snapshot(
+            client_id,
+            &disconnected,
+            NextHopPolicy::LeastHop,
+            &DefaultRouteCostCalculator,
+        );
+        assert!(service.exit_node_ipv4_candidates(group.clone()).is_empty());
+        table.build_from_snapshot(
+            client_id,
+            &OspfRouteSnapshot {
+                version: 3,
+                ..snapshot
+            },
+            NextHopPolicy::LeastHop,
+            &DefaultRouteCostCalculator,
+        );
+        assert_eq!(
+            &*service.exit_node_ipv4_candidates(group.clone()),
+            &[(exit_id, 2)]
+        );
+
+        withdrawn.version += 1;
+        let raw = raw_route_peer_info(&withdrawn);
+        service
+            .synced_route_info
+            .update_peer_infos(
+                client_id,
+                service.my_peer_route_id,
+                exit_id,
+                &[withdrawn],
+                &[raw],
+            )
+            .unwrap();
+        assert!(service.exit_node_ipv4_candidates(group).is_empty());
     }
 
     #[test]

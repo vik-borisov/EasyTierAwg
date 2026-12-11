@@ -511,9 +511,9 @@ impl Session {
                 return Ok(());
             };
             let mut sent = true;
-            for record in records {
+            for record in records.iter() {
                 if !self
-                    .emit(path, |engine, dst| engine.encapsulate(&record, dst))
+                    .emit(path, |engine, dst| engine.encapsulate(record, dst))
                     .await?
                 {
                     sent = false;
